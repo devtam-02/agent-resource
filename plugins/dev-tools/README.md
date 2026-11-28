@@ -11,6 +11,9 @@ keep the same names. Skills and agents only, no legacy `commands/`.
 | Skill `telegram` — `/dev-tools:telegram [file\|text]` | One local file or a short text message to the configured Telegram group through dev-cli, checked first; the bot token never reaches the plugin. `effort: low`. |
 | Skill `sql-runner` — `/dev-tools:sql-runner --conn <C> "<SQL>"` | SQL on database connections reachable only through a web SQL Runner admin tool (VMS), through its REST API: `connections`, `schemas`, `tables`, `describe`, `query` (row cap, CSV/JSON file), `lint`. Read-only by default; never runs a write on its own: a write needs the user's approval, a dry run whose confirmation code the user types back (`--confirm`), Claude Code's prompt from the `db_write_guard` hook, `--affected-rows` for DML, a connection listed in `SQL_RUNNER_WRITE_CONNECTIONS`, and `--allow-prod` on a production-looking one. `schemas`/`tables`/`describe` are for MySQL/MariaDB; other types (Oracle, PostgreSQL, ...) through `query`. Statements the tool rejects are stopped with the rewrite (`references/gotchas.md`). |
 | Hook `db_write_guard` | PreToolUse on Bash. `sql_runner.py ... --write --confirm` and database clients (`mysql`, `psql`, `mongosh`, `redis-cli`, ...) with a write statement or fed from a file, and migration tools (`flyway migrate`, `liquibase update`, Mongock) make Claude Code ask the user; a direct call to the SQL Runner API is denied. No switch to turn it off. |
+| Skill `project-onboard` — `/dev-tools:project-onboard [repo]` | Reads a repository with one or more `project-scout` agents and writes its knowledge — architecture, layout, conventions, build/test/run, configuration, integrations, pitfalls, each with file:line evidence — into the project ledger through `dev-cli --ledger knowledge` (`<repo>/.dev-cli/ledger/project-onboard/knowledge.md`, never committed). People's `Notes` in that file survive every rerun. Then asks whether any convention should become a lesson. |
+| Hook `ledger_guard` | PreToolUse on Bash, Edit, Write. `dev-cli --ledger promote/retire --confirm` and `dev-cli --ledger push` make Claude Code ask; editing a ledger file by hand or writing one with shell commands is denied, so the ledger changes only through `dev-cli`. |
+| Agent `project-scout` | `model: sonnet`, `effort: medium`. Maps one area of a repository with evidence, read-only; several run in parallel for a big repository. |
 | Agent `log-analyst` | `model: sonnet`, `effort: medium`. Logs of one service on one environment, answered in about 15 lines, so raw log output stays out of the main conversation. Read-only, Bash only. |
 | Agent `jira-reader` | `model: haiku`, `effort: low`. Runs one pull and answers one question about a large result (a sprint, a project). Read-only. |
 | Agent `sql-explorer` | `model: sonnet`, `effort: low`. Read-only exploration through `sql_runner.py` (schema inventory, comparing a schema with a DDL document), answered in about 20 lines. |
@@ -266,3 +269,17 @@ argument; a write runs alone. Output strips control characters; files written wi
 
 Exit codes: 0 ok, 2 bad usage or refused before sending, 3 not configured, 4 connection not found,
 5 network or TLS, 6 the tool refused or failed. Tests: `python3 -m unittest discover -s tests`.
+
+## Ledger
+
+The skills share what they learn through **dev-cli's ledger** (`dev-cli --ledger`, spec
+`instructions/LEDGER_INSTRUCTIONS.md` in dev-cli):
+
+- the project ledger `<repo>/.dev-cli/ledger/<skill>/` (knowledge, entries, lessons), never committed;
+- the global ledger, general lessons kept in agent-resource's `ledger/` (public) and installed into
+  `~/.dev-cli/ledger/` by `dev-cli --agent-resource init`.
+
+The rule `project-ledger` (installed into `~/.claude/rules/dev-cli/`) makes every coding task read
+`dev-cli --ledger brief --skill code ...` first and add an entry afterwards. `code-review:review-pr` does the
+same with `--skill review-pr`. A lesson is only written after the user types back the confirmation code that
+`dev-cli --ledger promote` prints, and the `ledger_guard` hook asks once more.

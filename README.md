@@ -25,6 +25,15 @@ memories/*.md       CLAUDE.md content, imported from ~/.claude/CLAUDE.md through
 | Rule | Purpose |
 |---|---|
 | [`db-write-safety`](rules/db-write-safety.md) | Never write to a database on your own; every write (SQL, DDL, Mongo/Redis writes, migrations) is shown, approved, confirmed with a code typed back by the user, then approved again in Claude Code's prompt (dev-tools hook). |
+| [`project-ledger`](rules/project-ledger.md) | Before changing code, read `dev-cli --ledger brief --skill code` (lessons, project knowledge, earlier entries on the same files); after, add an entry when something non-obvious was learned. Lessons only with a confirmation code the user types back. |
+
+## Ledger
+
+[`ledger/`](ledger/) holds the **global ledger**: general lessons, one folder per skill (`common/`, `code/`,
+`review-pr/`, ...). `dev-cli --agent-resource init` installs a copy into `~/.dev-cli/ledger/`. It changes only
+through `dev-cli --ledger ... --global` (one local commit per write, `dev-cli --ledger push` when you ask).
+This repository is public, so `dev-cli` refuses private-looking text there; project-specific knowledge stays
+in each project's own `.dev-cli/ledger/`, which is never committed.
 
 ## Install
 

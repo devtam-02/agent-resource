@@ -85,6 +85,18 @@ python3 "$D/pr_scan.py" --base origin/<đích> --head origin/<nguồn> [--pr <s�
 DB nhận sai thì chạy lại với `--dialect mariadb|postgresql|...`. Script không in giá trị secret.
 Exit 2: đọc dòng lỗi (thường là ref chưa fetch).
 
+## Bước 3a — Đọc ledger của project
+
+Lấy bài học đã có về các file sắp review: luật đã chốt, entry `hot` cũ, các cờ từng báo sai (`fp`).
+
+```bash
+dev-cli --ledger brief --project "<repo>" --skill review-pr --sections architecture,pitfalls \
+  --files <review_files, ngăn bằng dấu phẩy> --out "$TMP/ledger-brief.md"
+```
+
+- Chưa có ledger, hoặc không có `dev-cli`: bỏ qua bước này, không truyền `LEDGER` ở Bước 3b.
+- Brief chỉ là gợi ý. Mọi kết luận vẫn phải có bằng chứng trong diff.
+
 ## Bước 3b — Review code sâu (subagent, chạy song song)
 
 Ngay sau Bước 3, nếu `review_files` không rỗng, gọi `code-review:code-reviewer` (model Opus, effort medium
@@ -96,6 +108,7 @@ BASE=<range.merge_base>  HEAD=<range.head_sha>
 STACK=<range.stack>
 FILES=<review_files: đường dẫn, đổi nhiều trước; tối đa ~60 dòng>
 INTENT=<tiêu đề + mô tả PR, hoặc subject các commit>
+LEDGER=<$TMP tuyệt đối>/ledger-brief.md   (chỉ khi Bước 3a tạo được file)
 OUT=<$TMP tuyệt đối>/code-review.md
 ```
 
@@ -179,6 +192,27 @@ Quy tắc chấm:
 **Lưu file**: `review-reports/<range.report_name>` trong repo (hoặc thư mục người dùng chỉ định). Đây là
 file duy nhất skill ghi vào repo; không `git add`, không commit. Báo đường dẫn đầy đủ. File trong `$TMP`
 không cần giữ.
+
+## Bước 6b — Ghi bài học vào ledger
+
+Sau khi viết báo cáo, ghi **một** entry vào ledger project. Ledger nằm trong `.dev-cli/`, không vào git.
+Nội dung entry chỉ lấy từ các mục 🔴/🟡 **đã kiểm lại trên code**, và chỉ ghi điều lần review sau cần biết:
+
+- `hot`: chỗ hay hỏng, mở đầu bằng đường dẫn;
+- `pitfall`: kiểu lỗi lặp lại;
+- `fp`: cờ của `pr_scan` hoặc của agent bị xác nhận là báo sai;
+- `env`: cấu hình theo môi trường dễ sai.
+
+Không có gì đáng nhớ thì ghi `- —`. Dùng lại `#tag` đã có trong brief khi cùng loại.
+
+```bash
+printf '%s\n' "<tóm tắt ≤80 ký tự>" "- hot: <path> — <vì sao> #tag" |
+  dev-cli --ledger add --project "<repo>" --skill review-pr --ref "PR #<số>" --entry -
+```
+
+- Lệnh in `promotion candidate`: hỏi người dùng có nâng thành luật không, theo rule `project-ledger` (mã xác
+  nhận do chính người dùng gõ lại).
+- Lỗi do định dạng: sửa rồi chạy lại một lần. Lỗi khác: ghi một dòng trong câu trả lời, không chặn báo cáo.
 
 ## Bước 7 — Gửi Telegram (chỉ khi người dùng yêu cầu)
 
