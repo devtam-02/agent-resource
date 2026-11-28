@@ -193,6 +193,14 @@ python3 skills/telegram/scripts/send_telegram.py doctor
 
 It prints whether each key is set, never its value; the chat id is shown masked (`-100…547`).
 
+### Another group
+
+`send` and `message` take `--group <chat id | @username>` (passed to `dev-cli --group`, dev-cli
+newer than 2026-11-15) to send to a group other than `TELEGRAM_CHAT_ID`, for that send only. The
+saved default topic belongs to the saved group, so it is not used with `--group`; `--topic` still
+applies. Only `TELEGRAM_BOT_TOKEN` has to be saved: without `TELEGRAM_CHAT_ID`, `doctor` passes and
+says every send needs `--group`. The skill uses `--group` only when the user names the group.
+
 ### Messages
 
 `message` sends plain text with `dev-cli --send-telegram --message -`. The text goes through standard

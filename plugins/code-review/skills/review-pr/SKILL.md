@@ -192,7 +192,8 @@ Không tự gửi. Chỉ khi người dùng nói "gửi telegram", "gửi kết 
    ```bash
    python3 "<đường dẫn dev-tools>/skills/telegram/scripts/send_telegram.py" send "<đường dẫn tuyệt đối file .md>" --yes
    ```
-   thêm `--topic <id>` nếu người dùng chỉ định chủ đề; hoặc gọi subagent `dev-tools:telegram-sender` với
+   thêm `--topic <id>` nếu người dùng chỉ định chủ đề, `--group <chat id | @username>` nếu người dùng
+   nêu rõ một nhóm khác nhóm đã lưu; hoặc gọi subagent `dev-tools:telegram-sender` với
    đường dẫn tuyệt đối của file và câu "người dùng yêu cầu gửi file này". Đường dẫn dev-tools:
    `${CLAUDE_PLUGIN_ROOT}/../dev-tools` hoặc `find ~/.claude/plugins -path '*dev-tools*/skills/telegram/scripts/send_telegram.py' | head -1`.
 3. "Đã gửi" chỉ khi lệnh thoát 0 và in `sent.`. Bị từ chối (tên file giống file bí mật, quá 50 MB…) thì

@@ -77,7 +77,8 @@ thì tự chạy `show`, không cần agent.
    - `pull ... --save <file>` ghi JSON. Thêm `--save-format md` để dev-cli render Markdown bằng
      template của nó; cách này truy vấn Jira lần thứ hai.
    - Script không bao giờ ghi đè file đã có: báo exit 4 và bạn đề nghị tên khác.
-   - Gửi file tiếp (Telegram, git) chỉ khi người dùng yêu cầu: `dev-cli --send-telegram -f --path <file>`.
+   - Gửi file tiếp chỉ khi người dùng yêu cầu: Telegram qua skill `dev-tools:telegram` (kiểm tra file
+     trước khi gửi, không gọi thẳng `dev-cli --send-telegram`); git qua `dev-cli --git-save`.
 
 Exit code:
 

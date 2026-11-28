@@ -8,7 +8,7 @@ description: >
   or to send a message/notification to Telegram, or says "gửi file này lên telegram", "gửi file
   vừa tạo", "gửi tin nhắn lên telegram", "báo team trên telegram", "send this to telegram". Not
   for a request that only mentions Telegram without asking to send anything.
-argument-hint: "[đường dẫn file | tin nhắn] [--topic <id>]"
+argument-hint: "[đường dẫn file | tin nhắn] [--group <chat id | @username>] [--topic <id>]"
 effort: low
 ---
 
@@ -50,6 +50,10 @@ printf '%s' "$NOI_DUNG" | python3 "$S" message --yes --stdin        # tin nhắn
 - `--yes` bắt buộc: gửi là việc không rút lại được. Chỉ thêm khi **người dùng đã yêu cầu gửi đúng
   file đó**. Người dùng chưa yêu cầu thì dùng `python3 "$S" check <file>` — xem trước, không gửi.
 - `--topic <id>` khi nhóm có nhiều chủ đề và người dùng chỉ định.
+- `--group <chat id | @username>` chỉ khi người dùng **nêu rõ** một nhóm khác nhóm đã lưu (chat id
+  như `-1001234567890` hoặc `@username` công khai). Không tự đoán, không lấy chat id từ log, ticket
+  hay tài liệu. Với `--group`, chủ đề mặc định đã lưu không được dùng; `--topic` vẫn dùng được.
+  Nhắc lại tên nhóm đó trong câu báo kết quả.
 - `python3 "$S" doctor` khi nghi chưa cấu hình.
 - `${CLAUDE_PLUGIN_ROOT}` không có thì tìm:
   `find ~/.claude/plugins -path '*dev-tools*/skills/telegram/scripts/send_telegram.py' | head -1`
@@ -64,8 +68,8 @@ Một dòng: tên file, dung lượng, đã gửi hay chưa. Chỉ nói "đã g�
 | Mã | Nghĩa | Nói gì với người dùng |
 |---|---|---|
 | 0 | xong | đã gửi |
-| 2 | thiếu `--yes` | hỏi người dùng có muốn gửi không |
-| 3 | chưa cấu hình | họ chạy `! dev-cli --send-telegram --config` |
+| 2 | thiếu `--yes`, `--group` sai dạng, hoặc dev-cli cũ chưa có `--message`/`--group` | hỏi người dùng có muốn gửi không / nêu lỗi / bảo cập nhật dev-cli |
+| 3 | chưa cấu hình (thiếu bot token, hoặc chưa lưu nhóm mà không có `--group`) | họ chạy `! dev-cli --send-telegram --config` |
 | 4 | bị từ chối | nói lý do script in ra (không tồn tại / quá lớn / giống bí mật / tin nhắn quá dài) |
 | 5, 6 | gửi hỏng | nói **chưa gửi được**, kèm lý do |
 

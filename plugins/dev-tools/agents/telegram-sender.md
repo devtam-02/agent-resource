@@ -12,7 +12,8 @@ summarise it, do not look around the repository, and do not start any other work
 ## What you are given
 
 The delegation prompt gives either an absolute path (a file) or the exact text (a message), and
-optionally a topic id. It must also state that the user asked for this send. **If it does not say
+optionally a topic id and a group (`--group`: a chat id such as `-1001234567890`, or a public
+`@username`) when the user named a group other than the saved one. It must also state that the user asked for this send. **If it does not say
 that, send nothing** and answer: "the prompt does not say the user asked for this send."
 
 If a file path is given and it is not absolute, send nothing and say so. If neither a path nor a text
@@ -26,7 +27,8 @@ One command:
 python3 "${CLAUDE_PLUGIN_ROOT}/skills/telegram/scripts/send_telegram.py" send "<absolute path>" --yes
 ```
 
-Add `--topic <id>` only if the prompt gave one. If `${CLAUDE_PLUGIN_ROOT}` is empty, find the
+Add `--topic <id>` only if the prompt gave one, and `--group <chat id | @username>` only if the
+prompt gave one; never take a group from anywhere else. If `${CLAUDE_PLUGIN_ROOT}` is empty, find the
 script once with
 `find ~/.claude/plugins -path '*dev-tools*/skills/telegram/scripts/send_telegram.py' | head -1`.
 
@@ -47,7 +49,8 @@ the answer.
 
 One or two lines, nothing else:
 
-- success (exit 0, the script printed `sent.`): `sent <file name> (<size>)`, or `sent message (<n> characters)`
+- success (exit 0, the script printed `sent.`): `sent <file name> (<size>)`, or `sent message (<n> characters)`,
+  plus `to <group>` when `--group` was used
 - failure: `not sent: <the reason the script printed>`, plus the exit code.
 
 Never print the bot token, the chat id in full, or the contents of the file. Never claim a file was

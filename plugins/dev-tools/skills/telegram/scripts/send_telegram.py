@@ -13,10 +13,14 @@ anything leaves the machine, so the model does not have to reason about it:
 Commands:
   doctor                      dev-cli found, Telegram keys present (values never printed)
   check PATH                  what would be sent; nothing leaves the machine
-  send PATH --yes [--topic N] [--force]          a file, through dev-cli --send-telegram --path
-  message --yes [--text T | --stdin] [--topic N] [--force]
+  send PATH --yes [--group G] [--topic N] [--force]
+                              a file, through dev-cli --send-telegram --path
+  message --yes [--text T | --stdin] [--group G] [--topic N] [--force]
                               a text message, through dev-cli --send-telegram --message -
                               (the text goes through stdin, never through the command line)
+
+--group G (a chat id such as -1001234567890, or a public @username) sends to that group instead of
+TELEGRAM_CHAT_ID, through dev-cli --group; the saved default topic is then not used, --topic still is.
 
 Exit codes: 0 ok, 2 usage / not confirmed, 3 not configured, 4 file refused, 5 send failed;
 other dev-cli codes are passed through. Python 3 standard library only.
@@ -55,6 +59,9 @@ TEXT_SECRET_RES = (
     (re.compile(r"\b[a-z][a-z0-9+.-]*://[^\s/:@]+:[^\s/@]+@"), "a URL with user:password"),
 )
 
+#: A public chat @username, as dev-cli accepts it for --group.
+CHAT_USERNAME_RE = re.compile(r"^@[A-Za-z][A-Za-z0-9_]{3,31}$")
+
 #: Telegram's limit for one text message.
 MAX_MESSAGE_CHARS = 4096
 
@@ -66,8 +73,9 @@ CONTROL_RE = re.compile(
 )
 
 DEV_CLI_HINTS = {
-    2: "dev-cli refused the arguments.",
-    3: "Telegram is not configured. The user runs: ! dev-cli --send-telegram --config",
+    2: "dev-cli refused the arguments (an older dev-cli without --message or --group? update it).",
+    3: "Telegram is not configured (no bot token, or no saved group and no --group). "
+       "The user runs: ! dev-cli --send-telegram --config",
     4: "dev-cli could not read the file.",
     5: "Network error reaching Telegram.",
     6: "Telegram refused the upload (file too large, bot removed from the group, wrong chat id).",
@@ -156,6 +164,32 @@ def mask_chat(value):
     return text if len(text) <= 6 else f"{text[:4]}…{text[-3:]}"
 
 
+def normalize_group(raw):
+    """--group as dev-cli accepts it (chat id or @username), or None. Same rule as dev-cli."""
+    text = "" if raw is None else str(raw).strip()
+    if CHAT_USERNAME_RE.match(text):
+        return text
+    digits = text[1:] if text.startswith("-") else text
+    if not digits.isascii() or not digits.isdigit() or int(digits) == 0:
+        return None
+    return ("-" if text.startswith("-") else "") + str(int(digits))
+
+
+def target(args):
+    """-> (dev-cli options, a line describing where it goes). Values come from args or settings."""
+    options, topic = [], args.topic
+    if args.group:
+        options += ["--group", args.group]
+        where = f"the Telegram group {mask_chat(args.group)} (--group)"
+    else:
+        chat = setting("TELEGRAM_CHAT_ID")[0]
+        where = f"the Telegram group {mask_chat(chat) if chat else '(see dev-cli)'}"
+        topic = topic or setting("TELEGRAM_TOPIC_ID")[0]
+    if args.topic:
+        options += ["--topic", str(args.topic)]
+    return options, where + (f", topic {clean(topic)}" if topic else "")
+
+
 def looks_secret(path):
     """-> a reason, or "" when the name says nothing alarming."""
     name = path.name
@@ -208,18 +242,18 @@ def cmd_doctor(args):
     topic = setting("TELEGRAM_TOPIC_ID")[0]
     if topic:
         print(f"topic id:      {clean(topic)}")
-    if not token or not chat:
+    if not token:
         fail("Telegram is not configured. The user runs: ! dev-cli --send-telegram --config",
              EXIT_CONFIG)
+    if not chat:
+        print("note:          no saved group: every send needs --group <chat id | @username>")
 
 
 def cmd_check(args):
     path, size, reason = inspect(args.path, force=True)
-    chat = setting("TELEGRAM_CHAT_ID")[0]
     print(f"file:    {path}")
     print(f"size:    {human(size)}")
-    print(f"to:      Telegram group {mask_chat(chat) if chat else '(not configured)'}"
-          f"{', topic ' + str(args.topic) if args.topic else ''}")
+    print(f"to:      {target(args)[1]}")
     if reason:
         print(f"WARNING: {reason}. Sending it puts its contents in the group chat. "
               f"Ask the user before using --force.")
@@ -253,13 +287,9 @@ def cmd_message(args):
         fail(f"refusing to send: the text looks like {kind}. Sending it puts it in the group "
              f"chat. Pass --force only if the user, knowing this, asks for it.", EXIT_FILE)
     exe = dev_cli_exe()
-    command = [exe, "--send-telegram", "--message", "-", "-f"]
-    if args.topic:
-        command += ["--topic", str(args.topic)]
-    chat = setting("TELEGRAM_CHAT_ID")[0]
-    print(f"sending a message of {len(body)} characters to the Telegram group "
-          f"{mask_chat(chat) if chat else '(see dev-cli)'}"
-          f"{', topic ' + str(args.topic) if args.topic else ''}...")
+    options, where = target(args)
+    command = [exe, "--send-telegram", "--message", "-", "-f"] + options
+    print(f"sending a message of {len(body)} characters to {where}...")
     if kind:
         print(f"(--force: the text looks like {kind})")
     try:
@@ -280,13 +310,9 @@ def cmd_send(args):
              "there only after the user has asked for this exact file to be sent.", EXIT_USAGE)
     path, size, reason = inspect(args.path, force=args.force)
     exe = dev_cli_exe()
-    command = [exe, "--send-telegram", "-f", "--path", str(path)]
-    if args.topic:
-        command += ["--topic", str(args.topic)]
-    chat = setting("TELEGRAM_CHAT_ID")[0]
-    print(f"sending {path.name} ({human(size)}) to the Telegram group "
-          f"{mask_chat(chat) if chat else '(see dev-cli)'}"
-          f"{', topic ' + str(args.topic) if args.topic else ''}...")
+    options, where = target(args)
+    command = [exe, "--send-telegram", "-f", "--path", str(path)] + options
+    print(f"sending {path.name} ({human(size)}) to {where}...")
     if reason:
         print(f"(--force: {reason})")
     try:
@@ -304,7 +330,7 @@ def cmd_send(args):
 def main():
     parser = argparse.ArgumentParser(
         prog="send_telegram.py",
-        description="Send one local file to the configured Telegram group, through dev-cli.")
+        description="Send one local file or a text message to Telegram, through dev-cli.")
     sub = parser.add_subparsers(dest="command", required=True)
 
     p = sub.add_parser("doctor", help="dev-cli and the Telegram keys")
@@ -313,12 +339,16 @@ def main():
     p = sub.add_parser("check", help="what would be sent; sends nothing")
     p.add_argument("path")
     p.add_argument("--topic", type=int, default=0, help="topic id of a forum group")
+    p.add_argument("--group", default="",
+                   help="send to this group (chat id or @username) instead of the saved one")
     p.set_defaults(func=cmd_check)
 
     p = sub.add_parser("send", help="send the file")
     p.add_argument("path")
     p.add_argument("--yes", action="store_true", help="required: the user asked for this send")
     p.add_argument("--topic", type=int, default=0, help="topic id of a forum group")
+    p.add_argument("--group", default="",
+                   help="send to this group (chat id or @username) instead of the saved one")
     p.add_argument("--force", action="store_true",
                    help="send although the name looks like a credential file")
     p.set_defaults(func=cmd_send)
@@ -329,6 +359,8 @@ def main():
     source.add_argument("--stdin", action="store_true", help="read the message from standard input")
     p.add_argument("--yes", action="store_true", help="required: the user asked for this send")
     p.add_argument("--topic", type=int, default=0, help="topic id of a forum group")
+    p.add_argument("--group", default="",
+                   help="send to this group (chat id or @username) instead of the saved one")
     p.add_argument("--force", action="store_true",
                    help="send although the text looks like a credential")
     p.set_defaults(func=cmd_message)
@@ -336,6 +368,11 @@ def main():
     args = parser.parse_args()
     if getattr(args, "topic", 0) and not 1 <= args.topic <= 10**12:
         fail("--topic is not a topic id", EXIT_USAGE)
+    if getattr(args, "group", ""):
+        group = normalize_group(args.group)
+        if not group:
+            fail("--group is not a chat id (-1001234567890) or a public @username", EXIT_USAGE)
+        args.group = group
     args.func(args)
 
 
