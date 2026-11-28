@@ -92,3 +92,20 @@ nháy kép, chuỗi hex dài) bằng ký hiệu rồi gom theo kết quả đó.
 - Message dựng hoàn toàn từ biến thì gom nhầm. Nhìn cột `Message` (một mẫu thật) trước khi kết luận.
 
 Chỉ `--scan` dòng mới nhất (mặc định 500) được gom; dòng cuối phần in nói rõ khi số dòng thật lớn hơn.
+
+## HTTP thường và CA nội bộ
+
+- URL `http://...` được chấp nhận nguyên trạng: không có TLS thì không cần `CA_BUNDLE`.
+- URL `https://...` với chứng chỉ do CA nội bộ cấp (lỗi `CERTIFICATE_VERIFY_FAILED ... self-signed
+  certificate in certificate chain`, exit 5): khai `APP_LOGS_<BLOCK>_CA_BUNDLE` trỏ tới file PEM của
+  CA đó. Không bao giờ tắt kiểm tra chứng chỉ.
+
+## Gộp cấu hình từ script riêng
+
+Cấu hình kiểu `KIBANA_URL` / `KIBANA_USER` / `KIBANA_PASSWORD` / `INDEX_PATTERN` của một script đọc
+log khác tương ứng thẳng với một block ở đây: `APP_LOGS_<BLOCK>_URL` (bỏ dấu `/` cuối),
+`_USER`, `_PASSWORD`, `_INDEX`, `MODE=kibana` nếu script đó gọi `/api/console/proxy`. Môi trường nào
+dùng block nào thì khai trong `APP_LOGS_BACKENDS` (trang Cài đặt của `dev-cli web` tự làm việc này).
+- Python 3.13+ bật `VERIFY_X509_STRICT` mặc định và từ chối CA nội bộ không có `keyUsage`
+  (`CA cert does not include key usage extension`). Với CA khai trong `CA_BUNDLE`, script bỏ riêng
+  cờ đó; chuỗi chứng chỉ và tên host vẫn được kiểm tra.

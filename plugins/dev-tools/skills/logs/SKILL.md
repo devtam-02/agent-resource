@@ -91,6 +91,25 @@ Tham số khi gọi bằng `/dev-tools:logs`: `$ARGUMENTS`
    hoặc service không log. Chạy `fields` để xem instance thật trong index. **Không** kết luận
    "service chạy bình thường" khi chỉ là không tìm thấy log.
 
+## Bẫy hay gặp
+
+- **Tên instance dùng tên môi trường đầy đủ**: `production-<service>`, không phải `prod-<service>`.
+  Luôn truyền `--env production` (người dùng nói "prod" thì alias tự đổi). Sai tiền tố không báo
+  lỗi, chỉ ra 0 dòng (exit 4), rất dễ tưởng nhầm là "service không log".
+- **Mỗi môi trường có thể nằm trên một Kibana khác**: staging và uat/production thường là hai hệ
+  thống riêng, dữ liệu của môi trường này không có ở hệ thống kia. Ra 0 dòng thì chạy
+  `doctor --env <env>` xem môi trường đó đang đọc block nào (`APP_LOGS_*` hay `APP_LOGS_<X>_*`).
+- **Chi tiết exception nằm ở trường riêng**: với service Java, `message` thường chỉ là câu chung
+  chung ("Application run failed"). `tail --full` in nguyên document mới nhất, gồm
+  `exception.exception_class`, `exception.exception_message`, `exception.stacktrace`,
+  `kubernetes.pod_name`, `kubernetes.container_image`.
+- **Kibana 9.x**: script đã gửi header `x-elastic-internal-origin: Kibana` mà `/api/console/proxy`
+  đòi; thiếu nó Kibana trả 400 "exists but is not available with the current configuration".
+  Tự gọi bằng `curl` thì nhớ thêm header này, và chỉ `/api/console/proxy` dùng được, không phải
+  `/internal/bsearch` hay `/internal/search/es`.
+- **Đếm của Elasticsearch dừng ở 10000** khi query rộng: con số đó nghĩa là "ít nhất", không phải
+  "đúng bằng". Thu hẹp `--since`/`--until` thay vì tin con số.
+
 ## Mã thoát
 
 | Mã | Nghĩa |

@@ -191,7 +191,12 @@ class Backend:
             path = Path(self.ca_bundle).expanduser()
             if not path.is_file():
                 fail(f"{self.prefix}CA_BUNDLE is not a file: {path}", EXIT_CONFIG)
-            return ssl.create_default_context(cafile=str(path))
+            context = ssl.create_default_context(cafile=str(path))
+            # Python 3.13+ turns on VERIFY_X509_STRICT, which refuses internal CAs made
+            # without a keyUsage extension ("CA cert does not include key usage extension").
+            # Only for the CA the user named: the chain and the host name are still checked.
+            context.verify_flags &= ~getattr(ssl, "VERIFY_X509_STRICT", 0)
+            return context
         return ssl.create_default_context()
 
     def search(self, body, timeout):
