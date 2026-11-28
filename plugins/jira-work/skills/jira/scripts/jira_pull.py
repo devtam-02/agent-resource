@@ -267,12 +267,14 @@ def build_filter(args):
 
 # ------------------------------------------------------------------- dev-cli
 
-def run_dev_cli(jql, detail, export=None, out="-"):
+def run_dev_cli(jql, detail, export=None, out="-", site=None):
     exe = dev_cli_bin()
     if not exe:
         fail("dev-cli not found on PATH (install dev-cli, or set JIRA_ISSUES_DEV_CLI in ~/.dev-cli/.env)",
              EXIT_CONFIG)
     cmd = [exe, "--jira-tool", "scan-issues", "--jql", jql, "--out", out, "-f"]
+    if site:
+        cmd += ["--site", site]
     if detail:
         cmd.append("--detail")
     if export:
@@ -456,25 +458,32 @@ def print_issue(report, key):
 # ------------------------------------------------------------------- commands
 
 def cmd_doctor(_args):
-    ok = True
+    """dev-cli found, and every Jira site checked by dev-cli itself (read-only, credentials never shown)."""
     exe = dev_cli_bin()
     print(f"dev-cli: {exe or 'NOT FOUND (install dev-cli or set JIRA_ISSUES_DEV_CLI)'}")
-    ok &= bool(exe)
     env = dev_cli_env_path()
     print(f"settings file: {env} ({'present' if env.is_file() else 'missing'})")
-    for key, required in (("JIRA_BASE_URL", True), ("JIRA_TOKEN", True), ("JIRA_DEFAULT_PROJECT", False),
-                          ("JIRA_CA_BUNDLE", False)):
-        value, source = setting(key)
-        state = f"set ({source})" if value else ("MISSING" if required else "not set")
-        if key == "JIRA_BASE_URL" and value:
-            state += f": {value}"
-        if key == "JIRA_DEFAULT_PROJECT" and value:
-            state += f": {value}"
-        print(f"{key}: {state}")
-        ok &= bool(value) or not required
     print(f"cache: {cache_dir()} ({len(cached_files())} results)")
-    if not ok:
-        print("Configure Jira with: ! dev-cli --jira-tool --config")
+    if not exe:
+        return EXIT_CONFIG
+    proc = subprocess.run([exe, "--jira-tool", "sites", "--out", "-"], stdout=subprocess.PIPE,
+                          stderr=subprocess.PIPE, stdin=subprocess.DEVNULL)
+    try:
+        sites = json.loads(proc.stdout.decode("utf-8")).get("sites") or []
+    except (UnicodeDecodeError, json.JSONDecodeError, AttributeError):
+        sites = []
+    if not sites:
+        print("Jira: no site configured. The user runs: ! dev-cli --jira-tool --config")
+        return EXIT_CONFIG
+    ok = True
+    for site in sites:
+        check = site.get("check") or {}
+        state = (f"OK as {clean(check.get('user'))}, Jira {clean(check.get('version'))}" if check.get("ok")
+                 else f"FAILED ({clean((check.get('error') or {}).get('key'))})")
+        marker = " (default)" if site.get("default") else ""
+        print(f"site {clean(site.get('id'))}{marker}: {clean(site.get('name'))} {clean(site.get('url'))} "
+              f"[{clean(site.get('auth'))}] {state}")
+        ok &= bool(check.get("ok"))
     return 0 if ok else EXIT_CONFIG
 
 
@@ -494,7 +503,7 @@ def save_target(args):
 def cmd_pull(args):
     slug, label, jql = build_filter(args)
     save = save_target(args)
-    raw = run_dev_cli(jql, args.detail)
+    raw = run_dev_cli(jql, args.detail, site=args.site)
     try:
         report = json.loads(raw.decode("utf-8"))
     except (UnicodeDecodeError, json.JSONDecodeError):
@@ -505,7 +514,8 @@ def cmd_pull(args):
     folder = cache_dir()
     folder.mkdir(parents=True, exist_ok=True)
     os.chmod(folder, 0o700)
-    path = folder / f"{datetime.now().strftime('%Y%m%d-%H%M%S')}-{slug}{'-detail' if args.detail else ''}.json"
+    site_part = f"-{args.site}" if args.site else ""
+    path = folder / f"{datetime.now().strftime('%Y%m%d-%H%M%S')}{site_part}-{slug}{'-detail' if args.detail else ''}.json"
     n = 2
     while path.exists():
         path = path.with_name(f"{path.stem}-{n}.json")
@@ -519,7 +529,7 @@ def cmd_pull(args):
     if save:
         if args.save_format == "md":
             # A second, identical query rendered by dev-cli's Markdown template.
-            run_dev_cli(jql, args.detail, export="md", out=str(save))
+            run_dev_cli(jql, args.detail, export="md", out=str(save), site=args.site)
             print(f"Saved Markdown: {save.resolve()}", file=sys.stderr)
         else:
             write_private(save, text, exclusive=True)
@@ -579,6 +589,7 @@ def main(argv=None):
     p.add_argument("--days", type=int, help="window for updated / worked (default 7)")
     p.add_argument("--keys", help="issue keys, comma or space separated")
     p.add_argument("--jql", help="any JQL instead of a preset")
+    p.add_argument("--site", help="Jira site id (dev-cli --jira-tool sites); default: the default site")
     p.add_argument("--detail", action="store_true", help="also description, subtasks, last comments")
     p.add_argument("--save", help="also save the result to this file (never overwrites)")
     p.add_argument("--save-format", choices=("json", "md"), default="json",

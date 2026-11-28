@@ -9,17 +9,24 @@ description: >
   file. Use when the user asks about their Jira issues or a sprint, or says "kéo issue jira", "lấy
   task jira của tôi", "sprint hiện tại có gì", "issue nào quá hạn", "xem chi tiết APP-123", "tuần này
   tôi log work vào đâu", "xuất danh sách issue ra file".
-argument-hint: "[my-open|overdue|updated|worked|reported|sprint|project-open] [--project KEY] [--days N] | KEY-123 ... | \"<JQL>\" [--detail] [--save file]"
+argument-hint: "[my-open|overdue|updated|worked|reported|sprint|project-open] [--project KEY] [--days N] | KEY-123 ... | \"<JQL>\" [--site <id>] [--detail] [--save file]"
 ---
 
 # Kéo issue từ Jira bằng dev-cli
 
-Chỉ đọc Jira. dev-cli giữ URL và token trong `~/.dev-cli/.env` và không bao giờ in token. Skill này
-không đọc, không in, không truyền token.
+Chỉ đọc Jira. dev-cli giữ URL, token và mật khẩu của từng trang Jira trong `~/.dev-cli/.env` và không bao giờ in
+chúng. Skill này không đọc, không in, không truyền thông tin đăng nhập.
+
+**Nhiều trang Jira.** Công ty có nhiều trang; mỗi trang có một id (`dev-cli --jira-tool sites` liệt kê id, tên,
+URL, trạng thái kết nối). Người dùng nói tên trang ("trên Jira ví", "trang core") thì thêm `--site <id>`; không
+nói thì dùng trang mặc định. Không rõ trang nào và các trang cho kết quả khác nhau thì **hỏi**.
+
+"Việc của tôi trên mọi trang", "tạm gác việc X", "theo dõi việc của người Y" là việc của skill
+`jira-work:my-work` (đọc bản sao trong SQLite, nhanh hơn và gộp mọi trang), không phải skill này.
 
 ## Đầu vào
 
-Tham số khi gọi bằng `/dev-tools:jira`: `$ARGUMENTS`
+Tham số khi gọi bằng `/jira-work:jira`: `$ARGUMENTS`
 
 Đổi yêu cầu thành **một** bộ lọc:
 
@@ -45,16 +52,16 @@ Tham số khi gọi bằng `/dev-tools:jira`: `$ARGUMENTS`
 Script `scripts/jira_pull.py` nằm cạnh file SKILL.md này:
 
 ```bash
-J="${CLAUDE_PLUGIN_ROOT}/skills/jira/scripts/jira_pull.py"   # không có biến: find ~/.claude/plugins -path '*dev-tools*/scripts/jira_pull.py'
-python3 "$J" pull <bộ lọc> [--detail] [--limit 60]                  # gọi Jira, lưu cache, in digest
+J="${CLAUDE_PLUGIN_ROOT}/skills/jira/scripts/jira_pull.py"   # không có biến: find ~/.claude/plugins -path '*jira-work*/scripts/jira_pull.py'
+python3 "$J" pull <bộ lọc> [--site <id>] [--detail] [--limit 60]    # gọi Jira, lưu cache, in digest
 python3 "$J" show [last|<file>] [--flag overdue] [--category in-progress|todo|done] \
                   [--assignee <tên>|none] [--status <tên>] [--type <loại>] [--limit N]
 python3 "$J" show --key APP-123                                    # một issue đầy đủ, không gọi Jira
-python3 "$J" doctor                                                # dev-cli + khóa Jira (không in giá trị)
+python3 "$J" doctor                                                # dev-cli + kiểm tra từng trang Jira
 ```
 
 Kết quả lớn (sprint, project, JQL rộng: digest dài hàng trăm dòng) và người dùng chỉ hỏi một ý
-("ai đang ôm nhiều việc nhất", "issue nào của tôi sắp trễ"): giao cho subagent `dev-tools:jira-reader`
+("ai đang ôm nhiều việc nhất", "issue nào của tôi sắp trễ"): giao cho subagent `jira-work:jira-reader`
 (Haiku) với bộ lọc và câu hỏi; agent chạy `pull`/`show` và trả lời ngắn. Hỏi tiếp trên cùng kết quả
 thì tự chạy `show`, không cần agent.
 

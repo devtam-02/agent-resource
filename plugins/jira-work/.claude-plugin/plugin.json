@@ -1,0 +1,13 @@
+{
+  "name": "jira-work",
+  "description": "Jira work management over several Jira sites (Server/Data Center), through dev-cli only. Skill `my-work`: my issues on every site from dev-cli's local copy (today's plan, overdue, in progress, sprint, new), issues of followed colleagues, a personal excluded list for work put aside, followed people. Skill `jira`: pull issues by preset or JQL on one site, cached digest, one issue in full, JSON/Markdown files. Agent jira-reader (Haiku) answers one question about a large result. Read-only on Jira. Formerly the jira skill of dev-tools.",
+  "version": "0.1.0",
+  "author": {
+    "name": "devtam-02"
+  },
+  "keywords": [
+    "jira",
+    "work",
+    "dev-cli"
+  ]
+}

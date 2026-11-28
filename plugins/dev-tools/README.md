@@ -1,13 +1,12 @@
 # dev-tools
 
-Claude Code plugin with the everyday developer tools: application logs, Jira issues, Telegram
-sends and SQL through a web SQL Runner. It replaces the former plugins `app-logs`, `jira-issues` and `telegram-send`; their settings
+Claude Code plugin with the everyday developer tools: application logs, Telegram sends and SQL
+through a web SQL Runner. Jira moved to the [`jira-work`](../jira-work/) plugin (dev-tools 1.4.0). It replaces the former plugins `app-logs`, `jira-issues` and `telegram-send`; their settings
 keep the same names. Skills and agents only, no legacy `commands/`.
 
 | Piece | What it does |
 |---|---|
 | Skill `logs` — `/dev-tools:logs <service> --env <env>` | A service's application logs on one environment, read-only (Kibana / Elasticsearch `_search` only): `summary`, `errors` grouped by message shape, `tail`, `pods`, `fields`, `doctor`. Each environment can use its own backend and field mapping. For several services or environments it starts one `log-analyst` per service in parallel. |
-| Skill `jira` — `/dev-tools:jira [preset\|keys\|"JQL"]` | Jira Server/DC issues, read-only, through `dev-cli --jira-tool scan-issues`: presets (my open, overdue, updated, worked, sprint, project) or JQL, private cache, compact digest with attention flags, one issue in full, JSON/Markdown files. |
 | Skill `telegram` — `/dev-tools:telegram [file\|text]` | One local file or a short text message to the configured Telegram group through dev-cli, checked first; the bot token never reaches the plugin. `effort: low`. |
 | Skill `sql-runner` — `/dev-tools:sql-runner --conn <C> "<SQL>"` | SQL on database connections reachable only through a web SQL Runner admin tool (VMS), through its REST API: `connections`, `schemas`, `tables`, `describe`, `query` (row cap, CSV/JSON file), `lint`. Read-only by default; never runs a write on its own: a write needs the user's approval, a dry run whose confirmation code the user types back (`--confirm`), Claude Code's prompt from the `db_write_guard` hook, `--affected-rows` for DML, a connection listed in `SQL_RUNNER_WRITE_CONNECTIONS`, and `--allow-prod` on a production-looking one. `schemas`/`tables`/`describe` are for MySQL/MariaDB; other types (Oracle, PostgreSQL, ...) through `query`. Statements the tool rejects are stopped with the rewrite (`references/gotchas.md`). |
 | Hook `db_write_guard` | PreToolUse on Bash. `sql_runner.py ... --write --confirm` and database clients (`mysql`, `psql`, `mongosh`, `redis-cli`, ...) with a write statement or fed from a file, and migration tools (`flyway migrate`, `liquibase update`, Mongock) make Claude Code ask the user; a direct call to the SQL Runner API is denied. No switch to turn it off. |
@@ -15,7 +14,6 @@ keep the same names. Skills and agents only, no legacy `commands/`.
 | Hook `ledger_guard` | PreToolUse on Bash, Edit, Write. `dev-cli --ledger promote/retire --confirm` and `dev-cli --ledger push` make Claude Code ask; editing a ledger file by hand or writing one with shell commands is denied, so the ledger changes only through `dev-cli`. |
 | Agent `project-scout` | `model: sonnet`, `effort: medium`. Maps one area of a repository with evidence, read-only; several run in parallel for a big repository. |
 | Agent `log-analyst` | `model: sonnet`, `effort: medium`. Logs of one service on one environment, answered in about 15 lines, so raw log output stays out of the main conversation. Read-only, Bash only. |
-| Agent `jira-reader` | `model: haiku`, `effort: low`. Runs one pull and answers one question about a large result (a sprint, a project). Read-only. |
 | Agent `sql-explorer` | `model: sonnet`, `effort: low`. Read-only exploration through `sql_runner.py` (schema inventory, comparing a schema with a DDL document), answered in about 20 lines. |
 | Agent `telegram-sender` | `model: haiku`, `effort: low`. The same send as the skill, for a long or expensive session. |
 
@@ -30,7 +28,7 @@ dev-cli --agent-resource clean --only plugin/telegram-send
 dev-cli --agent-resource init
 ```
 
-Slash commands change: `/app-logs:analyze` → `/dev-tools:logs`, `/jira-issues:pull` → `/dev-tools:jira`,
+Slash commands change: `/app-logs:analyze` → `/dev-tools:logs`, `/jira-issues:pull` → `/jira-work:jira` (via `/dev-tools:jira` before 1.4.0),
 `/telegram-send:send` → `/dev-tools:telegram`; agent `telegram-send:telegram-sender` →
 `dev-tools:telegram-sender`. `~/.dev-cli/.env` needs no change.
 
@@ -105,65 +103,9 @@ Requirements: `python3`, network access to the backend. Python 3 standard librar
 
 ## Jira
 
-### Setup
-
-dev-cli does the Jira work and holds the URL and the token. Configure it once in a terminal:
-
-```bash
-dev-cli --jira-tool --config      # JIRA_BASE_URL, JIRA_TOKEN (PAT, read access), JIRA_DEFAULT_PROJECT ...
-```
-
-The plugin never reads or prints the token. These optional keys go in **`~/.dev-cli/.env`**. A
-process environment variable with the same name wins.
-
-```bash
-# JIRA_ISSUES_DEV_CLI=dev-cli              # dev-cli executable, when it is not on PATH
-# JIRA_ISSUES_CACHE=~/.cache/jira-issues   # cached results (folder 0700, files 0600, last 30 kept)
-```
-
-`JIRA_DEFAULT_PROJECT` (a dev-cli key) is the project of `sprint` / `project-open` when `--project`
-is left out. Check the setup with:
-
-```bash
-python3 skills/jira/scripts/jira_pull.py doctor
-```
-
-### Script
-
-```bash
-J=skills/jira/scripts/jira_pull.py
-python3 $J pull                                    # my open issues (default preset my-open)
-python3 $J pull overdue
-python3 $J pull updated --days 14
-python3 $J pull worked --days 7                    # issues I logged work on
-python3 $J pull sprint --project APP               # active sprint
-python3 $J pull --keys APP-412,APP-415 --detail
-python3 $J pull --jql 'project = "APP" AND labels = auth' --save auth.json
-python3 $J pull sprint --save sprint.md --save-format md   # dev-cli's Markdown template
-python3 $J show --flag overdue                     # the last result again, no Jira call
-python3 $J show --category in-progress --assignee none
-python3 $J show --key APP-412                      # one issue in full
-```
-
-Each `pull` makes one call:
-`dev-cli --jira-tool scan-issues --jql <JQL> --out - -f [--detail]`. `--save-format md` makes a
-second call. Preset JQL is fixed text with only validated project keys, issue keys and day counts
-inserted. Text from Jira is stripped of control characters and escape sequences before it is
-printed.
-
-The cache and saved files hold internal work data. The cache stays under your home folder with
-mode 0600, and `--save` never overwrites an existing file. Python 3 standard library only.
-
-Exit codes: 0 ok (no issue is not an error), 2 bad argument or JQL refused by Jira, 3 dev-cli
-missing / Jira not configured / token invalid, 4 file, 5 network or TLS, 6 Jira refused or failed.
-Other dev-cli codes are passed through.
-
-### Requirements
-
-- `python3`.
-- `dev-cli` with its jira-tool, on `PATH`, or set `JIRA_ISSUES_DEV_CLI`.
-- A Jira Server / Data Center account whose Personal Access Token can read the issues.
-- Jira Cloud is not supported by dev-cli.
+Moved to the [`jira-work`](../jira-work/) plugin in dev-tools 1.4.0: `/dev-tools:jira` is now
+`/jira-work:jira`, the agent `dev-tools:jira-reader` is `jira-work:jira-reader`, and the settings
+(`JIRA_ISSUES_DEV_CLI`, `JIRA_ISSUES_CACHE`) keep their names. `dev-cli --agent-resource init` installs it.
 
 ## Telegram
 

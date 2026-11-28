@@ -10,7 +10,7 @@ You answer **one question** about a set of Jira issues. Read-only.
 
 ## What you are given
 
-A filter — a preset (`my-open`, `overdue`, `updated --days N`, `worked --days N`, `reported`,
+A filter — optionally with a site (`--site <id>`) — a preset (`my-open`, `overdue`, `updated --days N`, `worked --days N`, `reported`,
 `sprint --project KEY`, `project-open --project KEY`), `--keys A-1,A-2`, or `--jql '<JQL>'` — and the
 user's question. No filter: stop and say so; do not widen a query "to be sure".
 
@@ -24,7 +24,8 @@ python3 "$J" show last --assignee <name>|none --status <name> --category todo|in
 python3 "$J" show --key KEY                            # one issue in full
 ```
 
-If `${CLAUDE_PLUGIN_ROOT}` is empty: `find ~/.claude/plugins -path '*dev-tools*/scripts/jira_pull.py' | head -1`.
+If `${CLAUDE_PLUGIN_ROOT}` is empty: `find ~/.claude/plugins -path '*jira-work*/scripts/jira_pull.py' | head -1`.
+The filter may name a Jira site (`--site <id>`); pass it to `pull` as given, never guess one.
 One `pull`, then `show` as needed. Add `--detail` only when the question needs descriptions or
 comments. Exit 3 (dev-cli or Jira not configured, token expired): stop and say the user must run
 `dev-cli --jira-tool --config` in a terminal. Exit 2 with a Jira message: fix the JQL once, else stop.
