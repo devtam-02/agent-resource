@@ -79,7 +79,22 @@ dev-cli --jira-tool people --site <id> --remove <username>
   không khớp đúng; hỏi người dùng chọn ai.
 - Sau khi thêm, việc của người đó có ở lần `sync` kế tiếp (`my-work --refresh`).
 
-## 4. Lỗi
+## 4. Trên trang web
+
+Một số việc làm trên trang web của dev-cli dễ hơn, hoặc chỉ có ở đó. Khi người dùng muốn làm những việc này, chỉ
+đường tới trang thay vì cố làm trong hội thoại:
+
+- **Kế hoạch hôm nay**: đưa việc vào hoặc bỏ ra (☆), kéo thả để sắp thứ tự, đưa việc còn dở của ngày trước vào
+  hôm nay. Dòng lệnh chưa có lệnh sửa kế hoạch; `my-work` chỉ đọc nhóm `today`.
+- **Ghi chú riêng** cho một việc (chỉ lưu trên máy).
+- **Bỏ qua nhiều việc một lúc** bằng cách tick, hoặc xem và khôi phục danh sách bỏ qua.
+- **Xem chi tiết một việc** (mô tả, comment gần nhất, lịch sử trạng thái) mà không rời danh sách.
+
+Cách mở: người dùng chạy `dev-cli web` trong terminal (in ra địa chỉ có khóa phiên, đừng chép khóa đó vào hội
+thoại), rồi vào mục Jira: `/jira` (Công việc), `/jira/excluded` (Bỏ qua), `/jira/changes` (Thay đổi). Skill
+không tự mở trình duyệt và không tự chạy `dev-cli web`.
+
+## 5. Lỗi
 
 | Exit | Nghĩa | Việc cần làm |
 |---|---|---|

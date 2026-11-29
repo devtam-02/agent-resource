@@ -43,6 +43,10 @@ dev-cli --jira-tool changes --with-own --out -              # cả thay đổi d
 - **Cần nội dung đầy đủ** của một comment hay một việc: dùng skill `jira-work:jira` (`show --key KEY`, hoặc
   `pull --keys KEY --detail`); đoạn trích ở đây chỉ dài tối đa 300 ký tự.
 
+- **Xem lại nhiều thay đổi, lọc theo người hoặc loại, rồi đánh dấu đã xem**: trang `/jira/changes` của
+  `dev-cli web` làm việc này dễ hơn; thanh bên của trang web hiện số thay đổi chưa xem. Gợi ý trang khi danh sách
+  dài; người dùng tự mở `dev-cli web` (địa chỉ có khóa phiên, đừng chép khóa vào hội thoại).
+
 ## 2. Quét ngay
 
 `dev-cli --jira-tool watch --now`: một lượt quét, gửi thông báo theo cấu hình. Chỉ chạy khi người dùng muốn số

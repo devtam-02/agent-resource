@@ -1,7 +1,7 @@
 {
   "name": "jira-work",
-  "description": "Jira work management over several Jira sites (Server/Data Center), through dev-cli only. Skill `my-work`: my issues on every site from dev-cli's local copy (today's plan, overdue, in progress, sprint, new), issues of followed colleagues, a personal excluded list for work put aside, followed people. Skill `changes`: what changed on my issues (status, assignee, fields, comments, new issues) as found by dev-cli's background scan without AI, unseen changes, the scan schedule and timer. Skill `jira`: pull issues by preset or JQL on one site, cached digest, one issue in full, JSON/Markdown files. Agent jira-reader (Haiku) answers one question about a large result. Read-only on Jira. Formerly the jira skill of dev-tools.",
-  "version": "0.2.0",
+  "description": "Jira work management over several Jira sites (Server/Data Center), through dev-cli only. Skill `my-work`: my issues on every site from dev-cli's local copy (today's plan, overdue, in progress, sprint, new), issues of followed colleagues, a personal excluded list for work put aside, followed people. Skill `changes`: what changed on my issues (status, assignee, fields, comments, new issues) as found by dev-cli's background scan without AI, unseen changes, the scan schedule and timer. Skill `jira`: pull issues by preset or JQL on one site, cached digest, one issue in full, JSON/Markdown files. Points to the browser pages of `dev-cli web` (/jira) for what is easier there: ordering today's plan, notes, setting many issues aside, reviewing changes. Agent jira-reader (Haiku) answers one question about a large result. Read-only on Jira. Formerly the jira skill of dev-tools.",
+  "version": "0.3.0",
   "author": {
     "name": "devtam-02"
   },
