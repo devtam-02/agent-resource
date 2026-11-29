@@ -62,7 +62,7 @@ python3 "$J" doctor                                                # dev-cli + k
 
 Kết quả lớn (sprint, project, JQL rộng: digest dài hàng trăm dòng) và người dùng chỉ hỏi một ý
 ("ai đang ôm nhiều việc nhất", "issue nào của tôi sắp trễ"): giao cho subagent `jira-work:jira-reader`
-(Haiku) với bộ lọc và câu hỏi; agent chạy `pull`/`show` và trả lời ngắn. Hỏi tiếp trên cùng kết quả
+(Haiku, cũng đọc được dữ liệu trên máy của dev-cli: my-work, changes, worklog, find, stats) với bộ lọc và câu hỏi; agent chạy `pull`/`show` và trả lời ngắn. Hỏi tiếp trên cùng kết quả
 thì tự chạy `show`, không cần agent.
 
 1. **Lấy.** Chạy `pull`. Script gọi

@@ -147,6 +147,13 @@ không tự chạy `dev-cli web`.
 | 4 | không mở được database | báo đường dẫn trong thông báo |
 | 5, 6 | mạng, TLS, Jira từ chối | báo trang nào lỗi; các trang khác vẫn dùng được |
 
+## Giao cho subagent
+
+Danh sách dài (hơn khoảng 20 việc) mà người dùng chỉ hỏi một ý ("việc nào sắp trễ", "tuần này tôi thiếu bao
+nhiêu giờ", "ai sửa issue X gần nhất"): giao cho `jira-work:jira-reader` (Haiku, chỉ đọc) kèm lệnh dev-cli cần
+đọc và câu hỏi; agent trả lời ngắn. Những việc **thay đổi** dữ liệu (bỏ qua, khôi phục, đánh dấu đã xem, ghi
+ngày nghỉ, đồng bộ) luôn làm ở cuộc trò chuyện chính, không giao cho subagent.
+
 ## Không làm
 
 - Không ghi lên Jira (chuyển trạng thái, comment, gán người). Log work là skill `jira-work:log-work` (kế hoạch,

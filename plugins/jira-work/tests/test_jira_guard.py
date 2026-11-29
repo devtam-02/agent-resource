@@ -38,6 +38,31 @@ class GuardTest(unittest.TestCase):
         self.assertIn("#3, #4", out["permissionDecisionReason"])
         self.assertEqual(bash("curl -X POST https://j/rest/api/2/issue -d @issue.json"), "deny")
 
+    def test_subagents_only_read(self):
+        def as_agent(agent, command):
+            result = guard.check({"tool_name": "Bash", "agent_type": agent, "tool_input": {"command": command}})
+            return result["hookSpecificOutput"]["permissionDecision"] if result else None
+
+        for agent in ("jira-work:jira-reader", "jira-work:jira-parent-finder", "work-evidence"):
+            self.assertIsNone(as_agent(agent, "dev-cli --jira-tool my-work --out -"))
+            self.assertIsNone(as_agent(agent, 'dev-cli --jira-tool create-task --find-parent "refund" --out -'))
+            self.assertIsNone(as_agent(agent, "dev-cli --jira-tool log-work --suggest --date 2026-11-27 --out -"))
+            self.assertIsNone(as_agent(agent, "git -C /repo log --all --since=2026-11-23 --format=%h"))
+            for command in ("dev-cli --jira-tool create-task --plan /tmp/t.json --out -",
+                            "dev-cli --jira-tool create-task --drafts 1,2 --confirm abc123",
+                            "dev-cli --jira-tool log-work --plan /tmp/p.json",
+                            "dev-cli --jira-tool log-work --suggest --date 2026-11-27 --refresh --out -",
+                            "dev-cli --jira-tool changes --mark-seen",
+                            "dev-cli --jira-tool exclude --issue APP-1",
+                            "dev-cli --jira-tool sync",
+                            "dev-cli --jira-tool leave --add 2026-12-24",
+                            "git -C /repo fetch origin",
+                            "git -C /repo checkout main"):
+                self.assertEqual(as_agent(agent, command), "deny", command)
+        # the main conversation and other agents are not limited by this rule
+        self.assertIsNone(bash("dev-cli --jira-tool create-task --plan /tmp/t.json --out -"))
+        self.assertIsNone(as_agent("general-purpose", "dev-cli --jira-tool sync"))
+
     def test_hand_made_writes_to_jira_are_denied(self):
         self.assertEqual(bash("curl -X POST https://jira.example.com/rest/api/2/issue/A-1/worklog -d @w.json"), "deny")
         self.assertEqual(bash("curl --request PUT https://j/rest/api/2/issue/A-1 --data '{}'"), "deny")

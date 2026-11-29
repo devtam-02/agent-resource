@@ -79,6 +79,12 @@ phiên, đừng chép khóa vào hội thoại.
 | 3 | chưa cấu hình trang Jira, sai thông tin đăng nhập | người dùng chạy `! dev-cli --jira-tool --config` |
 | 5, 6 | mạng, TLS, Jira từ chối (một trang) | báo trang nào lỗi; dùng kết quả các trang khác |
 
+## Giao cho subagent
+
+Tìm nhiều người hoặc kết quả dài hàng trăm issue mà người dùng chỉ hỏi một ý: giao cho
+`jira-work:jira-reader` (Haiku, chỉ đọc) kèm lệnh `find` và câu hỏi. Khi nhiều người khớp tên, việc hỏi lại
+người dùng vẫn làm ở cuộc trò chuyện chính.
+
 ## Không làm
 
 - Không ghi gì lên Jira.

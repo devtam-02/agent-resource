@@ -60,6 +60,14 @@ dev-cli --jira-tool log-work --issue core:APP-12 --time 1h30m --date 2026-11-27 
    `source: agent` làm kế hoạch hiện ở đầu giỏ trên trang web ("kế hoạch do agent soạn"). Người dùng cũng có thể
    duyệt và bấm ghi ở đó.
 
+### Nhiều ngày, hoặc người dùng chưa kể đã làm gì
+
+"Log work tuần này", "hôm qua với hôm kia tôi chưa log", hoặc cần đọc commit nhiều repo và report trong
+vault: giao bước thu thập cho subagent `jira-work:work-evidence` (Sonnet, chỉ đọc) với khoảng ngày (và repo,
+thư mục vault nếu người dùng nói). Agent trả về giờ đã log / còn thiếu từng ngày và danh sách việc kèm bằng
+chứng (commit, PR, ghi chú) và issue Jira nếu có. Từ đó tự soạn file kế hoạch ở bước 2. Việc nào chưa có
+issue trên Jira: đề xuất tạo bằng skill `create-task` trước.
+
 ## 3. Xác nhận
 
 - Cho người dùng xem bảng: việc, ngày, giờ, nội dung, cảnh báo (⚠), tổng theo ngày so với giờ phải làm.

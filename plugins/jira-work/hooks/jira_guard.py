@@ -10,6 +10,11 @@
 - reading a Jira token or password (a command naming JIRA_*TOKEN / JIRA_*PASSWORD, or reading ~/.dev-cli/.env)
   -> deny: dev-cli reads them itself, they never belong in the conversation.
 
+- inside a subagent of this plugin (jira-reader, jira-parent-finder, work-evidence) -> deny every command that
+  changes something: log-work / create-task plans and confirmations, --refresh, changes --mark-seen,
+  exclude / include / sync / watch / leave / people changes, and git commands that change a repository.
+  Subagents only read; the main conversation writes (rules/jira-safety.md).
+
 The decision is printed as hook JSON on stdout; nothing printed means "no opinion". There is no switch to
 turn this off (rules/jira-safety.md).
 """
@@ -27,6 +32,14 @@ WRITE_RE = re.compile(
     r"--form\b|--json\b|--post-data|--post-file|--method[= ](?:POST|PUT|PATCH|DELETE)|"
     r"\bhttps?\s+(?:POST|PUT|PATCH|DELETE)\b|requests\.(?:post|put|patch|delete)\s*\(|"
     r"method\s*=\s*['\"](?:POST|PUT|PATCH|DELETE)['\"]|\.(?:post|put|patch|delete)\s*\(", re.I)
+SUBAGENTS = ("jira-reader", "jira-parent-finder", "work-evidence")
+SUBAGENT_WRITE_RE = re.compile(
+    r"--jira-tool(?:=|\s+)(?:exclude|include|sync|watch)\b|"
+    r"--jira-tool(?:=|\s+)(?:log-work|create-task)\b[^|;&]*--(?:plan|plan-id|confirm)\b|"
+    r"--jira-tool(?:=|\s+)(?:leave|people)\b[^|;&]*--(?:add|remove|import)\b|"
+    r"--mark-seen\b|--refresh\b|--install-timer\b|--remove-timer\b|--schedule\b|--jira-tool\s+--config\b|"
+    r"\bgit\b[^|;&]*\s(?:fetch|pull|push|checkout|switch|commit|reset|merge|rebase|stash|cherry-pick|tag|"
+    r"branch\s+-[dDmM]|clean|restore|am|apply)\b")
 SECRET_RE = re.compile(r"\bJIRA_\w*(?:TOKEN|PASSWORD)\b")
 ENV_FILE_RE = re.compile(r"(?:~|\$HOME|/home/[^/\s]+|/root)/\.dev-cli/\.env\b|\.dev-cli/\.env\b")
 ENV_READERS = re.compile(r"\b(cat|less|more|head|tail|grep|egrep|rg|sed|awk|cut|strings|xxd|od|base64|cp|scp|"
@@ -96,10 +109,30 @@ def check_bash(command):
     return None
 
 
+def subagent_of(event):
+    """The name of this plugin's subagent running the tool, or None (main conversation, other agents)."""
+    name = str(event.get("agent_type") or event.get("agent_name") or "")
+    short = name.split(":", 1)[1] if name.startswith("jira-work:") else name
+    return short if short in SUBAGENTS else None
+
+
+def check_subagent(agent, command):
+    if SUBAGENT_WRITE_RE.search(command):
+        return decision("deny", f"Subagent {agent} của jira-work chỉ được đọc. Lệnh thay đổi dữ liệu (log work, tạo "
+                                "task, bản nháp, đánh dấu đã xem, bỏ qua, đồng bộ, git...) chỉ chạy ở cuộc trò "
+                                "chuyện chính, khi người dùng yêu cầu.")
+    return None
+
+
 def check(event):
     tool = event.get("tool_name")
     args = event.get("tool_input") or {}
     if tool == "Bash":
+        agent = subagent_of(event)
+        if agent:
+            found = check_subagent(agent, args.get("command") or "")
+            if found:
+                return found
         return check_bash(args.get("command") or "")
     if tool in ("Read", "Grep"):
         path = str(args.get("file_path") or args.get("path") or "")

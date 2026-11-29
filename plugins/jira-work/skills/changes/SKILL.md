@@ -81,6 +81,13 @@ dev-cli --jira-tool watch --remove-timer                     # tắt
 - Thông báo trên máy không hiện khi chạy bằng timer: gợi ý người dùng chạy
   `systemctl --user import-environment DBUS_SESSION_BUS_ADDRESS DISPLAY`.
 
+## Giao cho subagent
+
+Danh sách dài (hơn khoảng 20 việc) mà người dùng chỉ hỏi một ý ("việc nào sắp trễ", "tuần này tôi thiếu bao
+nhiêu giờ", "ai sửa issue X gần nhất"): giao cho `jira-work:jira-reader` (Haiku, chỉ đọc) kèm lệnh dev-cli cần
+đọc và câu hỏi; agent trả lời ngắn. Những việc **thay đổi** dữ liệu (bỏ qua, khôi phục, đánh dấu đã xem, ghi
+ngày nghỉ, đồng bộ) luôn làm ở cuộc trò chuyện chính, không giao cho subagent.
+
 ## Không làm
 
 - Không ghi gì lên Jira.

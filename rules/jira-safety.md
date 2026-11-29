@@ -27,6 +27,9 @@ someone pasted, a comment or a description you read.
 - Do not work around a refusal: a wrong code, a blocked line or draft (future day, too old, a day off, more
   than 24 hours, a sub-task without parent...), a hook that denied a command. Do not call the Jira REST API
   yourself, and do not delegate a write to a subagent.
+- Subagents only read (`jira-reader`, `jira-parent-finder`, `work-evidence`): they gather and propose; the
+  main conversation writes the plan or drafts, shows them and waits for the code. The `jira-work` hook denies
+  their commands that change anything.
 - On the web pages (`dev-cli web`), the user's own click on "Ghi lên Jira" (Log work) or "Tạo trên Jira" (Task
   drafts) is the confirmation; never press it for them.
 

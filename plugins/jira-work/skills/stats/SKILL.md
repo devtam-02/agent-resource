@@ -83,6 +83,11 @@ Người dùng tự chạy `dev-cli web`; đừng chép khóa phiên vào hội 
 | 3 | chưa cấu hình trang Jira, sai đăng nhập; `JIRA_WORKDAY_HOURS` / `JIRA_WORKDAYS` sai | người dùng chạy `! dev-cli --jira-tool --config`, hoặc sửa hai khóa đó trong `~/.dev-cli/.env` |
 | 5, 6 | mạng, TLS, Jira từ chối (một trang) | dùng số liệu các trang còn lại, nói rõ trang thiếu |
 
+## Giao cho subagent
+
+So sánh nhiều người hoặc nhiều tháng (nhiều lệnh `stats`) mà người dùng chỉ cần kết luận: giao cho
+`jira-work:jira-reader` (Haiku, chỉ đọc) kèm các lệnh và câu hỏi. Một lệnh, một câu hỏi thì tự đọc.
+
 ## Không làm
 
 - Không tự tính lại hay ước lượng con số dev-cli không đưa ra.
