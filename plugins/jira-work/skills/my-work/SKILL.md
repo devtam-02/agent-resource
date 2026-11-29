@@ -128,11 +128,14 @@ Một số việc làm trên trang web của dev-cli dễ hơn, hoặc chỉ có
   sách.
 - **Lưới tuần giờ đã log** (việc × ngày, bấm vào ô để xem từng worklog hoặc ghi giờ vào giỏ), **gợi ý hôm nay**,
   **giỏ log work** và trang xác nhận "Ghi lên Jira" (người dùng tự bấm), **lịch nghỉ** bấm từng ngày.
-- **Lọc theo trạng thái** trên trang Công việc (chỉ hiện / ẩn từng trạng thái, chọn nhiều).
+- **Lọc theo trạng thái** (chỉ hiện / ẩn từng trạng thái) và **sắp xếp** (key, ngày tạo, cập nhật, hạn, ưu tiên)
+  trên trang Công việc.
+- **Quản lý các trang Jira** (thêm, sửa, kiểm tra kết nối), người được theo dõi, lịch quét, giờ làm: trang
+  `/jira/sites`. Token và mật khẩu người dùng tự nhập ở đó hoặc bằng `dev-cli --jira-tool --config`.
 
 Cách mở: người dùng chạy `dev-cli web` trong terminal (in ra địa chỉ có khóa phiên, đừng chép khóa đó vào hội
 thoại), rồi vào mục Jira: `/jira` (Công việc), `/jira/worklog` (Log work), `/jira/changes` (Thay đổi),
-`/jira/stats` (Thống kê), `/jira/find` (Tìm việc), `/jira/excluded` (Bỏ qua). Skill không tự mở trình duyệt và
+`/jira/stats` (Thống kê), `/jira/find` (Tìm việc), `/jira/excluded` (Bỏ qua), `/jira/sites` (Trang Jira). Skill không tự mở trình duyệt và
 không tự chạy `dev-cli web`.
 
 ## 6. Lỗi

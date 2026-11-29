@@ -75,8 +75,9 @@ dev-cli --jira-tool watch --remove-timer                     # tắt
 
   Timer đã cài thì đổi lịch là timer được cập nhật luôn.
 - Không có systemd: lệnh in các dòng crontab; đưa nguyên các dòng đó cho người dùng tự thêm bằng `crontab -e`.
-- Kênh báo (`JIRA_WATCH_NOTIFY`: desktop, telegram, cả hai, hoặc none) và nhóm Telegram nằm trong
-  `~/.dev-cli/.env`. Người dùng tự sửa file đó; skill không đọc và không sửa file.
+- Kênh báo (`JIRA_WATCH_NOTIFY`: desktop, telegram, cả hai, hoặc none), lịch quét và timer cũng chỉnh được ở trang
+  `/jira/sites` của `dev-cli web` (mục "Quét thay đổi chạy nền"). Nhóm Telegram nằm trong `~/.dev-cli/.env`; người
+  dùng tự sửa, skill không đọc và không sửa file đó.
 - Thông báo trên máy không hiện khi chạy bằng timer: gợi ý người dùng chạy
   `systemctl --user import-environment DBUS_SESSION_BUS_ADDRESS DISPLAY`.
 
