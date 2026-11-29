@@ -3,7 +3,8 @@
 Claude Code plugin for Jira work across **several Jira sites** (Server / Data Center). Every call to
 Jira goes through [dev-cli](https://github.com/devtam-02/dev-cli) (`dev-cli --jira-tool ...`): the
 plugin never calls the Jira API itself, never reads the settings file and never sees a token or a
-password. The only write to Jira is log work, behind a dry run and a confirmation code the user types back.
+password. It writes to Jira in two ways only, log work and creating issues from drafts, each behind a dry
+run and a confirmation code the user types back.
 
 | Piece | What it does |
 |---|---|
@@ -12,7 +13,8 @@ password. The only write to Jira is log work, behind a dry run and a confirmatio
 | Skill `find` — `/jira-work:find` | Old issues of a person on every site, deactivated accounts too, through `dev-cli --jira-tool find`: assigned (now or before), reported, logged work, commented; narrowed by words, project, dates. Asks which person when several match; never picks one itself. |
 | Skill `stats` — `/jira-work:stats` | `dev-cli --jira-tool stats` explained: hours by day, week, project, issue or status against required hours (leave days off), log ratio up to today, issues done and their lead time; one colleague or every followed person. dev-cli computes, the skill only reads the numbers. |
 | Skill `log-work` — `/jira-work:log-work` | Log work through `dev-cli --jira-tool log-work`: one issue, or a whole day proposed from `log-work --suggest` (the day's plan, your own Jira changes, commits in `JIRA_LOGWORK_REPOS`, issues in progress) within the hours still missing. Dry run first, the table shown, then the code the user types back; each line checked on Jira (duplicate, permission) before it is written; results per line (written, already there, not sent, maybe sent, refused). |
-| Hook `jira_guard.py` | `ask` before `log-work --confirm` (Claude Code shows what will be written); `deny` for writes to a Jira REST API by hand (curl, httpie, requests…) and for reading `JIRA_*_TOKEN` / `JIRA_*_PASSWORD` or `~/.dev-cli/.env`. |
+| Skill `create-task` — `/jira-work:create-task` | Create issues through `dev-cli --jira-tool create-task`: the request becomes drafts saved on the machine (project, type, summary, description, parent — an issue on Jira or another draft —, assignee, estimate, due, labels, priority, the project's required custom fields found with `--fields`); the table shown, then the code the user types back; parents created first, each draft looked for among the user's recent issues so nothing is created twice. Drafts not confirmed stay saved: the `/jira/tasks` page of `dev-cli web` lists, edits, copies, deletes and creates them. Finds a parent with `--find-parent` (read only). |
+| Hook `jira_guard.py` | `ask` before `log-work --confirm` and `create-task --confirm` (Claude Code shows what will be written); `deny` for writes to a Jira REST API by hand (curl, httpie, requests…) and for reading `JIRA_*_TOKEN` / `JIRA_*_PASSWORD` or `~/.dev-cli/.env`. |
 | Skill `jira` — `/jira-work:jira [preset\|keys\|"JQL"] [--site <id>]` | Issues of one site by preset (my open, overdue, updated, worked, sprint, project) or JQL, through `dev-cli --jira-tool scan-issues`: private cache, compact digest with attention flags, one issue in full, JSON/Markdown files. |
 | Agent `jira-reader` | `model: haiku`, `effort: low`. One pull and one short answer about a large result, so the digest stays out of the main conversation. |
 
@@ -24,7 +26,7 @@ dev-cli --jira-tool sites         # every site: who you are there, Jira version
 dev-cli --jira-tool sync          # first copy of your issues
 dev-cli --jira-tool watch --install-timer   # background scan for changes, desktop notifications
 dev-cli --jira-tool leave --import holidays.txt   # holidays of the year (leave --add for your own days off)
-dev-cli web                                 # the same in the browser: /jira, /jira/worklog, /jira/stats, /jira/find ...
+dev-cli web                                 # the same in the browser: /jira, /jira/worklog, /jira/tasks, /jira/stats ...
 ```
 
 Settings live in dev-cli's `~/.dev-cli/.env` (`JIRA_SITES`, `JIRA_SITE_<ID>_*`; see dev-cli's
@@ -42,4 +44,4 @@ clean: dev-tools stays installed, it only lost these two pieces.
 Spec: dev-cli `instructions/JIRA_WORK_INSTRUCTIONS.md`. Each step of dev-cli brings its skill here:
 `changes` came with the background scan (0.2.0), the pointers to the web pages with `/jira` (0.3.0), `find`,
 `stats` and the missing hours in `my-work` with `worklog`/`leave` (0.4.0), `log-work` with its hook and the
-`jira-safety` rule of agent-resource (0.5.0).
+`jira-safety` rule of agent-resource (0.5.0), `create-task` with the task drafts page (0.6.0).

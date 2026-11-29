@@ -3,6 +3,8 @@
 
 - dev-cli --jira-tool log-work ... --confirm CODE  -> ask: Claude Code shows what will be written and the user
   approves or not (the dry run without --confirm sends nothing and is let through).
+- dev-cli --jira-tool create-task --drafts IDS --confirm CODE -> ask, the same way (drafts, --plan, --list,
+  --find-parent and --fields send nothing).
 - a write to a Jira REST API by hand (curl/wget/httpie/python with POST, PUT, PATCH or DELETE on .../rest/api/
   or .../rest/agile/) -> deny: logging work goes through `dev-cli --jira-tool log-work`.
 - reading a Jira token or password (a command naming JIRA_*TOKEN / JIRA_*PASSWORD, or reading ~/.dev-cli/.env)
@@ -18,6 +20,7 @@ import shlex
 import sys
 
 LOGWORK_RE = re.compile(r"--jira-tool(?:=|\s+)log-work\b")
+CREATE_RE = re.compile(r"--jira-tool(?:=|\s+)create-task\b")
 REST_RE = re.compile(r"/rest/(?:api|agile)/", re.I)
 WRITE_RE = re.compile(
     r"(?:-X|--request)\s*['\"]?(?:POST|PUT|PATCH|DELETE)\b|--data(?:-raw|-binary|-urlencode)?\b|\s-d\s|\s-F\s|"
@@ -64,14 +67,26 @@ def check_log_work(command):
                            "mã xác nhận; mỗi dòng sẽ được kiểm tra trùng trên Jira trước khi ghi.")
 
 
+def check_create_task(command):
+    if not CREATE_RE.search(command) or "--confirm" not in command:
+        return None
+    try:
+        words = shlex.split(command)
+    except ValueError:
+        words = command.split()
+    drafts = option(words, "--drafts") or "?"
+    return decision("ask", f"TẠO ISSUE TRÊN JIRA từ bản nháp #{drafts.replace(',', ', #')}. Chỉ đồng ý khi bạn đã đọc "
+                           "bảng bản nháp và tự gõ mã xác nhận; mỗi bản nháp sẽ được dò trùng trên Jira trước khi tạo.")
+
+
 def check_bash(command):
-    found = check_log_work(command)
+    found = check_log_work(command) or check_create_task(command)
     if found:
         return found
     if REST_RE.search(command) and WRITE_RE.search(command):
         return decision("deny", "Không ghi thẳng lên REST API của Jira. Log work đi qua "
-                                "`dev-cli --jira-tool log-work` (kế hoạch, mã xác nhận, chống trùng); dev-cli không "
-                                "có lệnh sửa issue khác.")
+                                "`dev-cli --jira-tool log-work`, tạo task đi qua `dev-cli --jira-tool create-task` "
+                                "(bản nháp, mã xác nhận, chống trùng); dev-cli không có lệnh sửa issue khác.")
     if SECRET_RE.search(command):
         return decision("deny", "Không đọc hay in token/mật khẩu Jira. dev-cli tự đọc chúng từ ~/.dev-cli/.env; "
                                 "cấu hình bằng `dev-cli --jira-tool --config` (người dùng tự chạy).")

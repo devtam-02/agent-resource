@@ -26,6 +26,18 @@ class GuardTest(unittest.TestCase):
         self.assertIn("#17", out["permissionDecisionReason"])
         self.assertEqual(bash('dev-cli --jira-tool log-work --issue core:APP-1 --time 1h30m --confirm abc123'), "ask")
 
+    def test_create_task_asks_only_when_it_creates(self):
+        self.assertIsNone(bash("dev-cli --jira-tool create-task --plan /tmp/t.json --out -"))
+        self.assertIsNone(bash("dev-cli --jira-tool create-task --drafts 3,4 --out -"))
+        self.assertIsNone(bash('dev-cli --jira-tool create-task --find-parent "refund" --out -'))
+        self.assertIsNone(bash("dev-cli --jira-tool create-task --fields APP --type Sub-task --out -"))
+        result = guard.check({"tool_name": "Bash", "tool_input": {
+            "command": "dev-cli --jira-tool create-task --drafts 3,4 --confirm a1b2c3"}})
+        out = result["hookSpecificOutput"]
+        self.assertEqual(out["permissionDecision"], "ask")
+        self.assertIn("#3, #4", out["permissionDecisionReason"])
+        self.assertEqual(bash("curl -X POST https://j/rest/api/2/issue -d @issue.json"), "deny")
+
     def test_hand_made_writes_to_jira_are_denied(self):
         self.assertEqual(bash("curl -X POST https://jira.example.com/rest/api/2/issue/A-1/worklog -d @w.json"), "deny")
         self.assertEqual(bash("curl --request PUT https://j/rest/api/2/issue/A-1 --data '{}'"), "deny")
