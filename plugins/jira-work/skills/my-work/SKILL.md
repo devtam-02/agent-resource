@@ -42,6 +42,7 @@ dev-cli --jira-tool my-work --with-excluded --out -       # hiện cả việc �
   - nhắc việc bằng `site:KEY` khi có nhiều trang, kèm `url`;
   - không chép cả danh sách khi người dùng chỉ hỏi một ý.
 - **Ghi chú cuối câu trả lời, khi có:**
+  - `unseen_changes` > 0: "có N thay đổi chưa xem"; người dùng muốn xem thì dùng skill `jira-work:changes`;
   - `excluded_hidden` > 0: "đang ẩn N việc bỏ qua";
   - trang có `sync_error`: tên trang và lỗi.
 - **Danh sách rất dài** (vài trăm việc) và câu hỏi chỉ một ý: lọc JSON bằng `python3 -c` hoặc `jq` ngay trong lệnh,
