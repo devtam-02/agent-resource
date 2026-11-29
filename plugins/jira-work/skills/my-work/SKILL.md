@@ -126,7 +126,9 @@ Một số việc làm trên trang web của dev-cli dễ hơn, hoặc chỉ có
 - **Bỏ qua nhiều việc một lúc** bằng cách tick, hoặc xem và khôi phục danh sách bỏ qua.
 - **Xem chi tiết một việc** (mô tả, comment gần nhất, lịch sử trạng thái, worklog của tôi) mà không rời danh
   sách.
-- **Lưới tuần giờ đã log** (việc × ngày, bấm vào ô để xem từng worklog) và **lịch nghỉ** bấm từng ngày.
+- **Lưới tuần giờ đã log** (việc × ngày, bấm vào ô để xem từng worklog hoặc ghi giờ vào giỏ), **gợi ý hôm nay**,
+  **giỏ log work** và trang xác nhận "Ghi lên Jira" (người dùng tự bấm), **lịch nghỉ** bấm từng ngày.
+- **Lọc theo trạng thái** trên trang Công việc (chỉ hiện / ẩn từng trạng thái, chọn nhiều).
 
 Cách mở: người dùng chạy `dev-cli web` trong terminal (in ra địa chỉ có khóa phiên, đừng chép khóa đó vào hội
 thoại), rồi vào mục Jira: `/jira` (Công việc), `/jira/worklog` (Log work), `/jira/changes` (Thay đổi),
@@ -144,8 +146,8 @@ không tự chạy `dev-cli web`.
 
 ## Không làm
 
-- Không ghi lên Jira (log work, chuyển trạng thái, comment, gán người). Phần log work sẽ có skill riêng, đi qua
-  mã xác nhận.
+- Không ghi lên Jira (chuyển trạng thái, comment, gán người). Log work là skill `jira-work:log-work` (kế hoạch,
+  mã xác nhận người dùng gõ lại); skill này chỉ đọc giờ.
 - Không khai hay xóa ngày nghỉ khi người dùng chưa nói.
 - Không bỏ qua hay hiện lại việc khi người dùng chưa nói.
 - Không đọc `~/.dev-cli/.env` hay `work.db` trực tiếp; chỉ qua `dev-cli`.

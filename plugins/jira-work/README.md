@@ -3,7 +3,7 @@
 Claude Code plugin for Jira work across **several Jira sites** (Server / Data Center). Every call to
 Jira goes through [dev-cli](https://github.com/devtam-02/dev-cli) (`dev-cli --jira-tool ...`): the
 plugin never calls the Jira API itself, never reads the settings file and never sees a token or a
-password. Read-only on Jira for now; log work comes in a later version, behind a confirmation code.
+password. The only write to Jira is log work, behind a dry run and a confirmation code the user types back.
 
 | Piece | What it does |
 |---|---|
@@ -11,6 +11,8 @@ password. Read-only on Jira for now; log work comes in a later version, behind a
 | Skill `changes` — `/jira-work:changes` | What changed on my issues on every site — new issues, status and assignee changes, other fields, new or edited comments, issues leaving my scope — as recorded by dev-cli's background scan (`dev-cli --jira-tool watch`, no AI involved), read locally; marks them seen; turns the scan on or off (systemd user timer) and changes its schedule when asked; the `/jira/changes` page for long lists. |
 | Skill `find` — `/jira-work:find` | Old issues of a person on every site, deactivated accounts too, through `dev-cli --jira-tool find`: assigned (now or before), reported, logged work, commented; narrowed by words, project, dates. Asks which person when several match; never picks one itself. |
 | Skill `stats` — `/jira-work:stats` | `dev-cli --jira-tool stats` explained: hours by day, week, project, issue or status against required hours (leave days off), log ratio up to today, issues done and their lead time; one colleague or every followed person. dev-cli computes, the skill only reads the numbers. |
+| Skill `log-work` — `/jira-work:log-work` | Log work through `dev-cli --jira-tool log-work`: one issue, or a whole day proposed from `log-work --suggest` (the day's plan, your own Jira changes, commits in `JIRA_LOGWORK_REPOS`, issues in progress) within the hours still missing. Dry run first, the table shown, then the code the user types back; each line checked on Jira (duplicate, permission) before it is written; results per line (written, already there, not sent, maybe sent, refused). |
+| Hook `jira_guard.py` | `ask` before `log-work --confirm` (Claude Code shows what will be written); `deny` for writes to a Jira REST API by hand (curl, httpie, requests…) and for reading `JIRA_*_TOKEN` / `JIRA_*_PASSWORD` or `~/.dev-cli/.env`. |
 | Skill `jira` — `/jira-work:jira [preset\|keys\|"JQL"] [--site <id>]` | Issues of one site by preset (my open, overdue, updated, worked, sprint, project) or JQL, through `dev-cli --jira-tool scan-issues`: private cache, compact digest with attention flags, one issue in full, JSON/Markdown files. |
 | Agent `jira-reader` | `model: haiku`, `effort: low`. One pull and one short answer about a large result, so the digest stays out of the main conversation. |
 
@@ -39,5 +41,5 @@ clean: dev-tools stays installed, it only lost these two pieces.
 
 Spec: dev-cli `instructions/JIRA_WORK_INSTRUCTIONS.md`. Each step of dev-cli brings its skill here:
 `changes` came with the background scan (0.2.0), the pointers to the web pages with `/jira` (0.3.0), `find`,
-`stats` and the missing hours in `my-work` with `worklog`/`leave` (0.4.0); next is `log-work` with its hook and
-rule (step 6).
+`stats` and the missing hours in `my-work` with `worklog`/`leave` (0.4.0), `log-work` with its hook and the
+`jira-safety` rule of agent-resource (0.5.0).
