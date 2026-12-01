@@ -11,9 +11,13 @@
 ## 1. Ai ghi gì
 
 **Người dùng sửa được mọi tài liệu chữ** (report, plan, ticket, project, mục "Tóm tắt" của task) trực tiếp trong
-Obsidian, lúc nào cũng được. Không có checksum hay khóa: sau khi sửa, **người dùng quyết định việc tiếp theo**
-(ví dụ: sửa plan xong thì bảo agent đánh giá lại report). Agent không tự chuyển bước, không tự làm lại tài liệu
-người dùng vừa sửa; trước khi làm tiếp, agent đọc lại các file `show --brief` báo là đã đổi.
+Obsidian, lúc nào cũng được. Không có khóa: sau khi sửa, **người dùng quyết định việc tiếp theo** (ví dụ: sửa plan
+xong thì bảo agent đánh giá lại report). Agent không tự chuyển bước, không tự làm lại tài liệu người dùng vừa sửa.
+
+dev-cli giữ **mốc** của mỗi tài liệu (hash cả file, hash từng mục, bản sao) ở lần agent biết gần nhất, nên biết
+người dùng đã sửa **mục nào**. Trước khi làm tiếp, agent chạy `dev-cli --workflow diff --doc <doc> --seen` cho tài
+liệu `show --brief` báo là đã đổi, và đọc phần diff thay vì đọc lại cả file. Agent ghi vào tài liệu có thay đổi
+chưa xem thì hook chặn.
 
 Phía agent: subagent không ghi file nào trong vault, chúng đọc và trả nội dung (mục 9); cuộc trò chuyện chính
 hoặc dev-cli ghi.
@@ -173,8 +177,8 @@ Mọi mục trừ "Tóm tắt" là khối sinh, dựng lại từ frontmatter v�
 - "Tóm tắt" 2–4 dòng: việc gì, vì sao, kết quả mong muốn. Không chép report. Agent đặt bằng
   `dev-cli --workflow summary --text -` (stdin); người dùng sửa thẳng trong Obsidian.
 - Agent đổi bước, thêm câu hỏi, thêm nợ bằng lệnh (`step`, `log --kind ask`, `log --kind debt`), không sửa file.
-- Mục Trạng thái có cột "Tài liệu sửa gần nhất": file nào đổi sau dòng log cuối của agent (người dùng vừa sửa
-  trong Obsidian). dev-cli ghi một dòng `edit` vào log khi phát hiện, để lần sau agent biết phải đọc lại.
+- Mục Trạng thái có cột "Tài liệu sửa gần nhất": file và mục người dùng sửa so với mốc (hash khác), chưa được agent
+  xem. dev-cli ghi một dòng `edit` vào log khi phát hiện; agent xem bằng `diff`, rồi `--seen` đặt mốc mới.
 
 <!-- /standards:task -->
 
@@ -211,8 +215,9 @@ trả lời (phân tích). Plan dựa trên report; reviewer đọc report để
 - §7: mỗi câu hỏi cũng ghi bằng `log --kind ask` (để hiện ở 00-task); trả lời rồi thì `log --kind answer`.
 - §8: liệt kê cả nguồn **không** đọc được và lý do.
 - Phát hiện mới khi đã sang bước sau: thêm vào §5 với ngày (`(thêm 03/12)`), ghi `log --kind finding`.
-- Người dùng yêu cầu "đánh giá lại report" (thường sau khi sửa plan): đọc plan và log, sửa những chỗ report không
-  còn đúng, ghi ngày ở chỗ sửa, báo lại người dùng đã đổi gì; không tự sửa plan theo.
+- Người dùng yêu cầu "đánh giá lại report" (thường sau khi sửa plan): đọc `diff` của plan (phần người dùng vừa sửa)
+  và log, sửa những chỗ report không còn đúng, ghi ngày ở chỗ sửa, báo lại người dùng đã đổi gì; không tự sửa plan
+  theo.
 
 **`check` kiểm:** đủ mục theo loại, không còn gợi ý `hd:`, bảng R / C / T có ít nhất một dòng đã điền, §5 có ít
 nhất một (F), không có mẫu bí mật, cỡ file.
@@ -242,8 +247,10 @@ ngoài code · 7 Kiểm thử · 8 Rủi ro và hoàn tác · 9 Quyết định 
 - §9: quyết định đã chốt (D, ai chốt, ngày). Câu hỏi chưa chốt để ở log (`ask`).
 - §10: chỉ thêm. Agent đổi hướng plan thì thêm một dòng `- vN · ngày · đổi gì · vì sao`. Người dùng sửa trong
   Obsidian thì ghi nếu muốn; dev-cli vẫn ghi dòng `edit` vào log.
-- Người dùng yêu cầu "đánh giá lại plan" (thường sau khi sửa report, hoặc khi code thực tế khác plan): đọc report
-  và log, đề xuất chỗ sửa, sửa khi người dùng đồng ý.
+- Người dùng yêu cầu "đánh giá lại plan" (thường sau khi sửa report, hoặc khi code thực tế khác plan): đọc `diff`
+  của report và log, đề xuất chỗ sửa, sửa khi người dùng đồng ý.
+- Người dùng sửa bảng §4: `diff` in thay đổi theo ID (`T3 estimate 1d → 2d`, `thêm T5`, `bỏ T2`); việc đã tạo Jira
+  mà đổi estimate hay bị bỏ thì nhắc người dùng (Jira không tự đổi theo).
 
 **`check` kiểm:** đủ 10 mục, không còn gợi ý, bảng §4 có ít nhất một dòng đủ ID / repo / việc / estimate, ID
 không trùng, estimate đúng dạng, repo trong §4 có trong `repos` của task, §10 có dòng của phiên bản hiện tại,
@@ -266,7 +273,7 @@ Resume đọc 20 dòng cuối.
 | Loại | Trường | Ai ghi | Ví dụ |
 |---|---|---|---|
 | `step` | bước cũ → bước mới · ghi chú | dev-cli (`step`) | `step · plan → code · người dùng bảo làm code` |
-| `edit` | tài liệu · ai sửa | dev-cli khi thấy file đổi | `edit · plan · người dùng sửa trong Obsidian` |
+| `edit` | tài liệu · các mục đổi (+/− dòng) · ai sửa | dev-cli (`refresh`), một dòng mỗi lần đổi | `edit · plan · §4 Việc (+2 −1), §8 Rủi ro và hoàn tác (+1) · người dùng sửa` |
 | `branch` | repo · nhánh · từ nhánh gốc | `log --kind branch` | `branch · shop-api · feat/gui-trung · từ origin/staging` |
 | `commit` | repo@hash · nhánh · [T] · tiêu đề | hook / `log --sync` | `commit · shop-api@a1b2c3d · feat/gui-trung · [T2] · chặn gửi trùng` |
 | `test` | repo · pass/fail · lệnh hoặc tóm tắt | chính | `test · shop-api · pass · ./mvnw test (212 test)` |
