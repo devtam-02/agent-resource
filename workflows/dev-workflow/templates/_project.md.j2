@@ -3,8 +3,8 @@ workflow: {{ workflow }}
 project: {{ project }}
 name: {{ project_name | yaml_str }}
 repos: [{{ repos | map(attribute='name') | join(', ') }}]
-jira_site: {{ jira_site }}
-jira_project: {{ jira_project }}
+jira_site:{{ ' ' ~ jira_site if jira_site else '' }}
+jira_project:{{ ' ' ~ jira_project if jira_project else '' }}
 environments: [{{ environments | join(', ') }}]
 ticket_stages: [{{ stages | map(attribute='target') | join(', ') }}]
 onboarded: {{ created }}

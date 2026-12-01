@@ -40,7 +40,7 @@
     "debts": "templates/blocks/debts.md.j2",
     "recent": "templates/blocks/recent.md.j2"
   },
-  "log_labels": {"due": "hạn", "from": "từ"},
+  "log_labels": {"due": "hạn", "from": "từ", "edit_user": "người dùng sửa", "edit_sync": "từ máy khác"},
   "task_summary": "Tóm tắt",
   "defaults": {
     "environments": ["staging", "uat", "production"],

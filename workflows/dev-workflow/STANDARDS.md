@@ -14,10 +14,11 @@
 Obsidian, lúc nào cũng được. Không có khóa: sau khi sửa, **người dùng quyết định việc tiếp theo** (ví dụ: sửa plan
 xong thì bảo agent đánh giá lại report). Agent không tự chuyển bước, không tự làm lại tài liệu người dùng vừa sửa.
 
-Mỗi project có một **kho git cục bộ** (ngoài vault, không remote): agent ghi xong thì dev-cli commit đứng tên agent;
-file đổi mà chưa commit là người dùng sửa, nên dev-cli biết **mục nào** đổi. Trước khi làm tiếp, agent chạy
-`dev-cli --workflow diff --doc <doc> --seen` cho tài liệu `show --brief` báo là đã đổi, đọc phần diff thay vì đọc lại
-cả file; `--seen` commit phần đó đứng tên người dùng. Agent ghi vào tài liệu có thay đổi chưa xem thì hook chặn.
+Mỗi project có một **kho git cục bộ** (ngoài vault, không remote): agent ghi xong thì dev-cli commit đứng tên agent
+(agent tự Write / Edit thì gọi `dev-cli --workflow seen --doc <doc>` ngay sau đó); file đổi ngoài dev-cli là người
+dùng sửa, dev-cli commit đứng tên người dùng, ghi một dòng `edit` nêu **mục nào** đổi và đánh dấu "chưa xem". Trước
+khi làm tiếp, agent chạy `dev-cli --workflow diff --doc <doc> --seen` cho tài liệu `show --brief` báo là đã đổi, đọc
+phần diff thay vì đọc lại cả file. Agent ghi vào tài liệu có thay đổi chưa xem thì hook chặn.
 Lịch sử từng tài liệu: `dev-cli --workflow history --doc <doc>`.
 
 Phía agent: subagent không ghi file nào trong vault, chúng đọc và trả nội dung (mục 9); cuộc trò chuyện chính
@@ -180,7 +181,7 @@ Mọi mục trừ "Tóm tắt" là khối sinh, dựng lại từ frontmatter v�
 - Agent đổi bước, thêm câu hỏi, thêm nợ bằng lệnh (`step`, `log --kind ask`, `log --kind debt`), không sửa file.
 - Mục Trạng thái có cột "Tài liệu sửa gần nhất": file và mục người dùng sửa so với commit cuối trong kho git của
   project, chưa được agent xem. dev-cli ghi một dòng `edit` vào log khi phát hiện; agent xem bằng `diff`, rồi
-  `--seen` commit phần đó đứng tên người dùng.
+  `--seen` xoá dấu "chưa xem".
 
 <!-- /standards:task -->
 
