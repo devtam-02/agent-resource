@@ -42,6 +42,8 @@
   },
   "log_labels": {"due": "hạn", "from": "từ", "edit_user": "người dùng sửa", "edit_sync": "từ máy khác"},
   "task_summary": "Tóm tắt",
+  "facts_tables": {"plan_changes": "plan#6", "work_items_hotfix": "report#6.1"},
+  "facts_vault_notes": {"code_changes": "code-changes/{repo}"},
   "defaults": {
     "environments": ["staging", "uat", "production"],
     "ticket_stages": ["uat", "production"]

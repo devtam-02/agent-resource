@@ -38,6 +38,7 @@ report  →  plan  →  code + log  →  ticket  →  done
 Uses: `dev-tools` (project-onboard, log-analyst, sql-explorer), `obsidian-vault`, `code-review`,
 `app-config-review` and `jira-work` (optional). Spec: dev-cli `instructions/WORKFLOWS_INSTRUCTIONS.md`.
 
-Status: dev-cli runs it up to step 1b of the spec: tasks, log, generated blocks of `00-task.md` from
-`templates/blocks/`, onboarding, checks, steps, the project's document history (`diff`, `history`, `undo`). The
-commit hook, the ticket and the Claude Code side of this workflow (skills, read-only agents, hooks) come next.
+Status: dev-cli runs all of it (spec steps 1a–1c): tasks, log, generated blocks of `00-task.md` from
+`templates/blocks/`, onboarding, checks, steps, the project's document history (`diff`, `history`, `undo`),
+commits in the log (`log --commit` for the hook, `log --sync`), the ticket (`ticket --facts`, `ticket --write`).
+The Claude Code side of this workflow (skills, read-only agents, the hooks) comes next.
