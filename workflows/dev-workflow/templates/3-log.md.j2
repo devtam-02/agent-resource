@@ -1,0 +1,12 @@
+---
+workflow: {{ workflow }}
+task: {{ task }}
+doc: log
+tags: [{{ workflow }}, {{ project }}, log]
+---
+# Log: {{ title }}
+
+> Task: [[{{ path }}/00-task|{{ task }}]] · Ghi nối bằng `dev-cli --workflow log` (và hook khi commit). Người dùng thêm dòng tay được, cùng dạng; không sửa dòng cũ.
+> Dòng: `- YYYY-MM-DD HH:MM · loại · nội dung`. Loại và trường: quy chuẩn mục 6.
+
+- {{ now | replace('T', ' ') }} · step · mở task {{ task }} ({{ type }}{% if from_task %}, từ {{ from_task }}{% endif %})

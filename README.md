@@ -5,6 +5,7 @@ Personal Claude Code resources, installed on a machine by
 
 ```text
 plugins/<name>/     Claude Code plugins (skills, agents, hooks; no legacy commands/)
+workflows/<name>/   workflows: workflow.json (fixed name) + standards + templates, and their Claude Code side
 rules/*.md          rules, copied to ~/.claude/rules/dev-cli/
 memories/*.md       CLAUDE.md content, imported from ~/.claude/CLAUDE.md through one @import line
 ```
@@ -20,6 +21,18 @@ memories/*.md       CLAUDE.md content, imported from ~/.claude/CLAUDE.md through
 | [`dev-tools`](plugins/dev-tools/) | Everyday developer tools. Skill `logs`: a service's application logs on one environment (Kibana / Elasticsearch, read-only), summary, errors grouped by message shape, recent lines, pods; agent `log-analyst` (Sonnet) per service in parallel. Skill `telegram`: one file or a short message to the configured Telegram group through dev-cli, checked first; agent `telegram-sender` (Haiku). Skill `sql-runner`: SQL through a web SQL Runner tool's REST API, read-only by default, writes only after confirmation; agent `sql-explorer` (Sonnet). Formerly `app-logs`, `jira-issues` and `telegram-send`; Jira moved to `jira-work` in 1.4.0. |
 | [`jira-work`](plugins/jira-work/) | Jira work over several Jira sites, all through dev-cli. Skill `my-work`: my issues on every site from dev-cli's local copy (today's plan, overdue, in progress, sprint, new), issues of followed colleagues, a personal excluded list for work put aside. Skill `changes`: what changed on my issues, found by dev-cli's background scan (no AI), the scan schedule. Skill `find`: old issues of a person (former colleagues too). Skill `stats`: hours against required hours, issues done, lead time; `my-work` answers the hours still missing and records leave days. Skill `log-work` and skill `create-task` (issues drafted on the machine, a parent on Jira or another draft, the `/jira/tasks` page): the only two writes to Jira, always a dry run and a code the user types back (hook). Skill `jira`: issues of one site by preset or JQL, cached digest; read-only agents `jira-reader` (Haiku), `jira-parent-finder` and `work-evidence` (Sonnet). Points to the `/jira` pages of `dev-cli web` for today's plan, notes, bulk set-aside, the week grid, the log-work basket and charts. |
 | [`obsidian-vault`](plugins/obsidian-vault/) | An Obsidian vault without Obsidian open: skill `read` (search by text, tag, property; a note, a section, outline, links, backlinks), skill `write` (create, append under a heading, daily note, properties; never overwrites unless asked, never touches `.obsidian/`), skill `sync` (Git Vault Sync through the Obsidian CLI, waits for commit and push; status and conflicts). Agents `vault-reader` and `vault-syncer` on Haiku. |
+
+## Workflows
+
+A workflow is a multi-step process that reuses the plugins above, with its state in the Obsidian vault, one
+folder per task. Each folder under `workflows/` is one workflow, identified by its `workflow.json` (fixed name,
+dev-cli's definition standard: dev-cli `instructions/WORKFLOWS_INSTRUCTIONS.md`, section 3). dev-cli only finds and
+manages workflows (`dev-cli --workflow`, the Workflows page of `dev-cli web`); how a workflow is configured lives
+here.
+
+| Workflow | Purpose |
+|---|---|
+| [`dev-workflow`](workflows/dev-workflow/) | One task from analysis to production: report → plan → code with a log kept by a hook → ticket (upcode guide). Types feature, bug, hotfix, analysis. Every document is edited freely in Obsidian; the user decides what comes next. Requires the projects' ledger knowledge. Definition only for now. |
 
 ## Rules
 

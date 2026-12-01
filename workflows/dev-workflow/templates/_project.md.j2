@@ -1,0 +1,40 @@
+---
+workflow: {{ workflow }}
+project: {{ project }}
+name: {{ project_name | yaml_str }}
+repos: [{{ repos | map(attribute='name') | join(', ') }}]
+jira_site: {{ jira_site }}
+jira_project: {{ jira_project }}
+environments: [{{ environments | join(', ') }}]
+ticket_stages: [{{ stages | map(attribute='target') | join(', ') }}]
+onboarded: {{ created }}
+updated: {{ now }}
+tags: [{{ workflow }}, {{ project }}, project]
+---
+# Project: {{ project_name }}
+
+## Repo
+
+<!-- workflow:repos -->
+| Repo | Nhánh gốc | Knowledge (ledger) |
+|---|---|---|
+{% for r in repos %}
+| {{ r.name }} | {{ r.base }} | {{ r.knowledge }} |
+{% endfor %}
+<!-- /workflow:repos -->
+
+## Quy ước git
+
+<!-- hd: tiền tố nhánh; nhánh gốc cho tính năng, lỗi và hotfix; mẫu commit message; có dòng Co-Authored-By hay không; ai đứng tên; push khi nào; hook pre-commit đặc biệt và cách xử lý. Lấy từ ledger knowledge (Conventions) và git log, người dùng xác nhận. -->
+
+## Cấu hình và upcode
+
+<!-- hd: repo cấu hình của từng môi trường (tên repo, không URL có mật khẩu); ai commit ở môi trường nào (thường staging: dev; uat, production: chỉ đề xuất); ai deploy; mẫu commit message của repo cấu hình. -->
+
+## Không làm
+
+<!-- hd: điều cấm riêng của project, ngoài các rule chung (db-write-safety, jira-safety). Ví dụ: không stash ở repo X, hỏi trước khi fetch nhánh release. -->
+
+## Ghi chú
+
+<!-- hd: của người dùng; agent chỉ thêm khi người dùng bảo. -->

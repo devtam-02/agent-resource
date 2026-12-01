@@ -1,0 +1,64 @@
+---
+workflow: {{ workflow }}
+task: {{ task }}
+doc: plan
+tags: [{{ workflow }}, {{ project }}, plan]
+---
+# Plan: {{ title }}
+
+> Task: [[{{ path }}/00-task|{{ task }}]] · Report: [[{{ path }}/1-report|1-report]] · Người dùng sửa tự do trong Obsidian; đổi hướng lớn thì ghi mục 10.
+
+## 1. Mục tiêu và tiêu chí xong
+
+<!-- hd: mục tiêu 1–3 dòng. Tiêu chí xong đo được: test nào pass, số liệu nào đạt, lên môi trường nào. -->
+
+## 2. Phạm vi
+
+<!-- hd: trong phạm vi / ngoài phạm vi / giả định. Việc ngoài phạm vi nhưng cần làm: ghi thành nợ (`log --kind debt`) hoặc task khác. -->
+
+## 3. Giải pháp
+
+<!-- hd: phương án đã chọn từ report §6 và lý do; thay đổi chính theo từng repo; sơ đồ nếu cần. Không chép lại report, chỉ link: [[{{ path }}/1-report#6. Hướng xử lý đề xuất]]. -->
+
+## 4. Việc
+
+<!-- hd: mỗi việc một dòng. ID T1, T2… không đổi và không dùng lại; việc bỏ thì gạch (~~T3~~) và ghi lý do ở mục 10. Estimate dạng 2h, 1d; quá 2d thì tách. Cột Jira điền khi đã tạo task (jira-work:create-task). -->
+
+| ID | Repo | Việc | Estimate | Phụ thuộc | Jira |
+|---|---|---|---|---|---|
+| T1 | | | | | |
+
+## 5. Thứ tự và nhánh
+
+<!-- hd: thứ tự làm và thứ tự deploy; nhánh của từng repo theo quy ước trong [[{{ root }}/{{ project }}/_project#Quy ước git]] (tiền tố, nhánh gốc). -->
+
+## 6. Thay đổi ngoài code
+
+<!-- hd: những gì ticket phải nhắc khi upcode. Một dòng mỗi thay đổi. Không có loại nào thì ghi "Không". -->
+
+| Loại | Repo | Thay đổi | Môi trường | Tương thích ngược |
+|---|---|---|---|---|
+| cấu hình | | | | |
+| database | | | | |
+| kafka | | | | |
+| api | | | | |
+
+## 7. Kiểm thử
+
+<!-- hd: test tự động theo việc (T1…); kịch bản kiểm trên staging và kết quả mong đợi; lệnh chạy test của từng repo. -->
+
+## 8. Rủi ro và hoàn tác
+
+| Rủi ro | Khả năng | Ảnh hưởng | Cách giảm | Hoàn tác |
+|---|---|---|---|---|
+| | | | | |
+
+## 9. Quyết định
+
+<!-- hd: D1, D2…: điều đã chốt, ai chốt, ngày. Câu hỏi chưa chốt để ở log (`--kind ask`), không để ở đây. -->
+
+## 10. Thay đổi kế hoạch
+
+<!-- hd: chỉ thêm, mới nhất ở cuối: `- v2 · YYYY-MM-DD · đổi gì · vì sao`. Agent ghi khi chính nó đổi hướng plan; người dùng sửa trong Obsidian thì ghi nếu muốn. -->
+
+- v1 · {{ created }} · bản đầu

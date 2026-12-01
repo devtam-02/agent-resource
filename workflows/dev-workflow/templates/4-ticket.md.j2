@@ -1,0 +1,72 @@
+---
+workflow: {{ workflow }}
+task: {{ task }}
+doc: ticket
+generated: {{ now }}
+tags: [{{ workflow }}, {{ project }}, ticket]
+---
+# Ticket: {{ title }}
+
+> Task: [[{{ path }}/00-task|{{ task }}]] · Sinh bằng `dev-cli --workflow ticket --write` từ facts; sau đó người dùng sửa tự do. Chỉ sinh lại khi người dùng yêu cầu (bản cũ được lưu, mục "Ghi chú của người" được giữ).
+
+## 1. Tóm tắt thay đổi
+
+<!-- hd: 3–5 dòng bằng lời nghiệp vụ (BA và Test đọc được, không tên class): thay đổi gì, ai thấy khác, rủi ro chính. -->
+
+## 2. Phạm vi
+
+<!-- hd: một dòng mỗi repo, lấy từ `ticket --facts` (không chép tay hash). -->
+
+| Repo | Nhánh | PR | Commit | Việc | Image / tag |
+|---|---|---|---|---|---|
+{% for r in repos %}
+| {{ r.name }} | | | | | |
+{% endfor %}
+{% for s in stages %}
+
+## {{ loop.index + 2 }}. Chặng {{ s.source }} → {{ s.target }}
+
+### {{ loop.index + 2 }}.1. Điều kiện trước
+
+<!-- hd: checklist phải xong trước chặng này: nghiệm thu ở {{ s.source }}, PR đã duyệt, DBA đã nhận yêu cầu, người duyệt cấu hình… -->
+
+- [ ] <!-- hd: việc cần xong trước chặng -->
+
+### {{ loop.index + 2 }}.2. Nhánh và PR
+
+<!-- hd: PR nào vào nhánh nào (hoặc cherry-pick commit nào cho hotfix), ai merge. -->
+
+### {{ loop.index + 2 }}.3. Cấu hình
+
+<!-- hd: khối copy được theo từng service và repo cấu hình; secret thay bằng `<secret>`. {% if s.target != 'staging' %}Môi trường {{ s.target }}: chỉ đề xuất, người có quyền commit.{% endif %} Không có thì ghi "Không". -->
+
+### {{ loop.index + 2 }}.4. Database
+
+<!-- hd: thứ tự các câu lệnh (nội dung nằm trong assets/*.sql), ai chạy (DBA), thời gian ước tính, kiểm trước và sau (câu đọc). Theo rule db-write-safety. Không có thì ghi "Không". -->
+
+### {{ loop.index + 2 }}.5. Thứ tự deploy
+
+<!-- hd: đánh số; cấu hình và DB trước code; bên nhận (consumer) trước bên gửi khi đổi message; nêu điểm dừng nếu bước trước lỗi. -->
+
+1. <!-- hd: bước đầu tiên -->
+
+### {{ loop.index + 2 }}.6. Kiểm sau deploy
+
+<!-- hd: kiểm cụ thể, làm được ngay: mẫu log cần thấy / không được thấy, số liệu, câu đọc dữ liệu, chức năng cần thử; ai kiểm. -->
+
+- [ ] <!-- hd: điều cần kiểm, ai kiểm -->
+
+### {{ loop.index + 2 }}.7. Hoàn tác
+
+| Bước | Cách hoàn tác | Mất gì khi hoàn tác |
+|---|---|---|
+| | | |
+{% endfor %}
+
+## {{ stages | length + 3 }}. Ghi chú của người
+
+<!-- hd: của người dùng; giữ nguyên qua mỗi lần sinh lại. -->
+
+## {{ stages | length + 4 }}. Nguồn
+
+<!-- hd: `ticket --facts` lúc sinh; báo cáo code-changes của từng repo [[đường dẫn]]; kết quả app-config-review; các dòng log đã dùng. -->

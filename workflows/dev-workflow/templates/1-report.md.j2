@@ -1,0 +1,82 @@
+---
+workflow: {{ workflow }}
+task: {{ task }}
+doc: report
+tags: [{{ workflow }}, {{ project }}, report]
+---
+# Report: {{ title }}
+
+> Task: [[{{ path }}/00-task|{{ task }}]] · {{ type_label }} · {{ created }}
+
+## 1. Tóm tắt
+
+<!-- hd: 3–5 dòng, viết sau cùng: kết luận chính, mức ảnh hưởng, hướng xử lý khuyến nghị. -->
+
+## 2. Bối cảnh và phạm vi
+
+<!-- hd: nguồn yêu cầu (Jira, sự cố, người yêu cầu); repo và service liên quan; môi trường; trong phạm vi / ngoài phạm vi. -->
+{% if type == 'feature' %}
+
+## 3. Yêu cầu
+
+<!-- hd: mỗi yêu cầu một dòng, đánh số R1, R2…; tiêu chí chấp nhận đo được cho từng R; ràng buộc (API, hiệu năng, tương thích ngược, dữ liệu cũ). -->
+
+| ID | Yêu cầu | Tiêu chí chấp nhận |
+|---|---|---|
+| R1 | | |
+{% elif type in ['bug', 'hotfix'] %}
+
+## 3. Hiện tượng
+
+<!-- hd: lỗi gì, từ khi nào, môi trường nào; cách tái hiện (các bước, dữ liệu mẫu đã che); bằng chứng: log, số liệu, ảnh trong assets/; ảnh hưởng: bao nhiêu khách / giao dịch / bản ghi, mức nghiêm trọng. -->
+{% else %}
+
+## 3. Câu hỏi cần trả lời
+
+<!-- hd: các câu hỏi bản phân tích phải trả lời, đánh số C1, C2…, mỗi câu kèm lý do cần trả lời. -->
+
+| ID | Câu hỏi | Vì sao cần |
+|---|---|---|
+| C1 | | |
+{% endif %}
+
+## 4. Luồng hiện tại
+
+<!-- hd: các bước của luồng liên quan, mỗi bước có tham chiếu `repo:path:line`; sơ đồ mermaid khi có từ 4 bên trở lên. Chỉ phần liên quan, không mô tả cả hệ thống. -->
+
+## 5. {{ {'feature': 'Phân tích', 'bug': 'Nguyên nhân', 'hotfix': 'Nguyên nhân', 'analysis': 'Phát hiện'}[type] }}
+
+<!-- hd: mỗi kết luận một dòng, gắn (F) kèm bằng chứng hoặc (S) nếu là suy luận. {% if type in ['bug', 'hotfix'] %}Tìm nguyên nhân gốc, không dừng ở triệu chứng; nêu vì sao lỗi không bị bắt sớm hơn (test, review, giám sát).{% elif type == 'feature' %}Chỗ cần đổi trong từng repo, dữ liệu và API bị ảnh hưởng.{% else %}Trả lời từng C bằng bằng chứng.{% endif %} -->
+{% if type == 'analysis' %}
+
+## 6. Kết luận và việc tiếp theo
+
+<!-- hd: trả lời ngắn từng câu C1, C2…; khuyến nghị; việc tiếp theo đề xuất, mỗi việc ghi loại (feature / bug / hotfix) để mở task mới bằng `dev-cli --workflow new --from {{ task }}`. -->
+
+| Câu hỏi | Trả lời ngắn | Độ chắc |
+|---|---|---|
+| C1 | | |
+{% else %}
+
+## 6. Hướng xử lý đề xuất
+
+<!-- hd: 1–3 phương án; mỗi phương án: làm gì, ưu và nhược, rủi ro, cỡ việc. Ghi rõ phương án khuyến nghị và lý do. -->
+{% if type == 'hotfix' %}
+
+### 6.1. Kế hoạch ngắn
+
+<!-- hd: hotfix không có 2-plan.md: bảng này là plan. ID T1, T2… không đổi về sau. Nhánh hotfix theo _project.md (thường tách từ nhánh release). -->
+
+| ID | Repo | Việc | Estimate | Kiểm | Hoàn tác |
+|---|---|---|---|---|---|
+| T1 | | | | | |
+{% endif %}
+{% endif %}
+
+## 7. Câu hỏi mở
+
+<!-- hd: điều chưa rõ cần người quyết. Mỗi câu cũng ghi bằng `dev-cli --workflow log --kind ask` để hiện ở 00-task. Không có thì ghi "Không có". -->
+
+## 8. Nguồn
+
+<!-- hd: những gì đã đọc: ghi chú [[đường dẫn đầy đủ]], issue Jira, log (service, môi trường, khoảng thời gian), file code, báo cáo code-changes; nguồn không đọc được và lý do. -->

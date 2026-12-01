@@ -1,0 +1,113 @@
+{
+  "schema": "dev-cli/workflow",
+  "schema_version": 1,
+  "name": "dev-workflow",
+  "version": "0.1.0",
+  "title": "Dev workflow: report → plan → code → ticket",
+  "description": "One developer takes one task from analysis to production: a report, a plan, code with a log kept by scripts and hooks, then a ticket (upcode guide) built from facts. Every document can be reviewed and edited by the user in Obsidian; the user decides what comes next. State lives in the Obsidian vault, one folder per task.",
+  "vault_root": "dev-workflow",
+  "readme": "README.md",
+  "standards": "STANDARDS.md",
+  "requires": {
+    "vault": true,
+    "project_onboard": {
+      "required": true,
+      "stale_commits": 50
+    },
+    "plugins": [
+      {"name": "dev-tools", "min": "1.4.0", "uses": ["project-onboard", "project-scout", "log-analyst", "sql-explorer"]},
+      {"name": "obsidian-vault", "uses": ["vault-reader", "vault-syncer"]},
+      {"name": "code-review", "uses": ["code-reviewer", "service-changes"]},
+      {"name": "app-config-review", "optional": true, "uses": ["app-config-review"]},
+      {"name": "jira-work", "min": "0.7.0", "optional": true, "uses": ["create-task", "log-work", "jira-parent-finder", "work-evidence"]}
+    ]
+  },
+  "documents": {
+    "task": {"file": "00-task.md", "template": "templates/00-task.md.j2", "label": "Task", "writer": "script", "max_kb": 8},
+    "report": {"file": "1-report.md", "template": "templates/1-report.md.j2", "label": "Report", "writer": "agent+user", "max_kb": 25},
+    "plan": {"file": "2-plan.md", "template": "templates/2-plan.md.j2", "label": "Plan", "writer": "agent+user", "max_kb": 30},
+    "log": {"file": "3-log.md", "template": "templates/3-log.md.j2", "label": "Log", "writer": "script", "append_only": true, "max_line": 300},
+    "ticket": {"file": "4-ticket.md", "template": "templates/4-ticket.md.j2", "label": "Ticket", "writer": "agent+user", "max_kb": 25, "keep_sections": ["Ghi chú của người"]}
+  },
+  "project_document": {"file": "_project.md", "template": "templates/_project.md.j2", "writer": "script+user"},
+  "index_document": {"file": "_index.md", "template": "templates/_index.md.j2", "writer": "script", "done_days": 30},
+  "defaults": {
+    "environments": ["staging", "uat", "production"],
+    "ticket_stages": ["uat", "production"]
+  },
+  "types": {
+    "feature": {
+      "label": "Tính năng",
+      "steps": ["report", "plan", "code", "ticket", "done"],
+      "documents": ["task", "report", "plan", "log", "ticket"],
+      "work_items": "plan#4"
+    },
+    "bug": {
+      "label": "Lỗi",
+      "steps": ["report", "plan", "code", "ticket", "done"],
+      "documents": ["task", "report", "plan", "log", "ticket"],
+      "work_items": "plan#4"
+    },
+    "hotfix": {
+      "label": "Hotfix",
+      "steps": ["report", "code", "ticket", "done"],
+      "documents": ["task", "report", "log", "ticket"],
+      "work_items": "report#6.1",
+      "auto_debts": {
+        "after_step": "code",
+        "hours": 48,
+        "items": [
+          "Bổ sung test tự động cho thay đổi của hotfix",
+          "Viết đủ nguyên nhân gốc trong 1-report.md §5 (vì sao lỗi không bị bắt sớm hơn)"
+        ]
+      }
+    },
+    "analysis": {
+      "label": "Phân tích",
+      "steps": ["report", "done"],
+      "documents": ["task", "report", "log"],
+      "work_items": null
+    }
+  },
+  "step_checks": {
+    "report": [
+      {"id": "doc_complete", "doc": "report", "level": "warn"},
+      {"id": "no_secrets", "doc": "report", "level": "block"},
+      {"id": "work_items", "level": "warn", "types": ["hotfix"]},
+      {"id": "asks_open", "level": "warn"}
+    ],
+    "plan": [
+      {"id": "doc_complete", "doc": "plan", "level": "warn"},
+      {"id": "no_secrets", "doc": "plan", "level": "block"},
+      {"id": "work_items", "level": "warn"},
+      {"id": "asks_open", "level": "warn"}
+    ],
+    "code": [
+      {"id": "branch_per_repo", "level": "warn"},
+      {"id": "commits_synced", "level": "warn"},
+      {"id": "tests_after_last_commit", "level": "warn"},
+      {"id": "review_no_blocker", "level": "warn"},
+      {"id": "pr_per_repo", "level": "warn"},
+      {"id": "items_done", "level": "warn"}
+    ],
+    "ticket": [
+      {"id": "doc_complete", "doc": "ticket", "level": "warn"},
+      {"id": "no_secrets", "doc": "ticket", "level": "block"},
+      {"id": "ticket_after_last_commit", "level": "warn"},
+      {"id": "deployed", "env": "production", "level": "warn"},
+      {"id": "debts_open", "level": "warn"}
+    ]
+  },
+  "actions": [
+    {"id": "write-report", "label": "Viết hoặc bổ sung report", "steps": ["report"], "reads": [], "writes": "report"},
+    {"id": "plan-from-report", "label": "Sinh plan từ report", "steps": ["report", "plan"], "reads": ["report"], "writes": "plan", "types": ["feature", "bug"]},
+    {"id": "review-report", "label": "Đánh giá lại report (theo plan hay phát hiện mới)", "steps": ["plan", "code"], "reads": ["plan", "log"], "writes": "report"},
+    {"id": "review-plan", "label": "Đánh giá lại plan (theo report đã sửa hay code thực tế)", "steps": ["plan", "code"], "reads": ["report", "log"], "writes": "plan", "types": ["feature", "bug"]},
+    {"id": "code", "label": "Code theo plan", "steps": ["code"], "reads": ["plan", "report"], "writes": null},
+    {"id": "ticket-from-facts", "label": "Sinh hoặc sinh lại ticket", "steps": ["code", "ticket"], "reads": ["plan", "report", "log"], "writes": "ticket"},
+    {"id": "review-ticket", "label": "Đối chiếu ticket với code và cấu hình", "steps": ["ticket"], "reads": ["ticket", "log"], "writes": "ticket"},
+    {"id": "jira-from-plan", "label": "Tạo task Jira từ bảng việc", "steps": ["plan", "code"], "reads": ["plan"], "writes": null},
+    {"id": "next-step", "label": "Chuyển sang bước sau", "steps": ["report", "plan", "code", "ticket"], "reads": [], "writes": "task"}
+  ],
+  "log_kinds": ["step", "branch", "commit", "test", "review", "pr", "deploy", "start", "done", "drop", "note", "finding", "decision", "edit", "ask", "answer", "debt", "debt-done", "cmd", "jira", "sync"]
+}

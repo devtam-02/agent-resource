@@ -1,0 +1,78 @@
+---
+workflow: {{ workflow }}
+project: {{ project }}
+task: {{ task }}
+type: {{ type }}
+title: {{ title | yaml_str }}
+status: {{ steps[0] }}
+repos: [{{ repos | map(attribute='name') | join(', ') }}]
+jira: [{{ jira | join(', ') }}]
+from:{% if from_task %} {{ from_task }}{% endif %}
+report_done:
+plan_done:
+code_done:
+ticket_done:
+env_staging:
+env_uat:
+env_production:
+created: {{ created }}
+updated: {{ now }}
+tags: [{{ workflow }}, {{ project }}, {{ type }}]
+---
+# {{ title }}
+
+<!-- workflow:links -->
+{% for doc in docs if doc != 'task' %}[[{{ path }}/{{ files[doc] | replace('.md', '') }}|{{ doc_labels[doc] }}]] · {% endfor %}[[{{ root }}/{{ project }}/_project|Project]]
+<!-- /workflow:links -->
+
+## Tóm tắt
+
+<!-- hd: 2–4 dòng: việc gì, vì sao, kết quả mong muốn. Cập nhật khi phạm vi đổi. Không chép report. Người dùng sửa tự do. -->
+
+## Trạng thái
+
+<!-- workflow:state -->
+| Loại | Bước | Tài liệu sửa gần nhất | Gợi ý việc tiếp theo |
+|---|---|---|---|
+| {{ type_label }} | {{ steps[0] }} | | Viết {{ files[steps[0]] }}; người dùng xem trong Obsidian rồi quyết việc tiếp theo |
+<!-- /workflow:state -->
+{% if 'ticket' in docs %}
+
+## Repo và nhánh
+
+<!-- workflow:repos -->
+| Repo | Nhánh gốc | Nhánh làm | Commit | PR | {{ environments | join(' | ') }} |
+|---|---|---|---|---|{% for e in environments %}---|{% endfor %}
+
+{% for r in repos %}
+| {{ r.name }} | {{ r.base }} | | 0 | |{% for e in environments %} |{% endfor %}
+
+{% endfor %}
+<!-- /workflow:repos -->
+{% endif %}
+{% if 'plan' in docs or type == 'hotfix' %}
+
+## Tiến độ
+
+<!-- workflow:progress -->
+_Chưa có việc: điền bảng việc trong {{ files['plan'] if 'plan' in docs else files['report'] + ' §6.1' }}._
+<!-- /workflow:progress -->
+{% endif %}
+
+## Cần quyết
+
+<!-- workflow:asks -->
+_Không có._
+<!-- /workflow:asks -->
+
+## Nợ
+
+<!-- workflow:debts -->
+_Không có._
+<!-- /workflow:debts -->
+
+## Gần đây
+
+<!-- workflow:recent -->
+- {{ now | replace('T', ' ') }} · step · mở task ({{ type }})
+<!-- /workflow:recent -->

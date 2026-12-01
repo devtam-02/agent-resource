@@ -1,0 +1,33 @@
+---
+workflow: {{ workflow }}
+doc: index
+updated: {{ now }}
+tags: [{{ workflow }}, index]
+---
+# {{ workflow_title }}
+
+> Sinh lại bằng `dev-cli --workflow refresh` sau mỗi lệnh đổi trạng thái; sửa tay sẽ bị ghi đè.
+
+## Đang mở
+{% for p in projects %}
+
+### [[{{ root }}/{{ p.project }}/_project|{{ p.name }}]]
+
+| Task | Loại | Bước | Cần quyết | Nợ quá hạn | Cập nhật |
+|---|---|---|---|---|---|
+{% for t in p.open %}
+| [[{{ root }}/{{ p.project }}/{{ t.task }}/00-task\|{{ t.task }}]] | {{ t.type }} | {{ t.status }} | {{ t.asks }} | {{ t.overdue }} | {{ t.updated }} |
+{% else %}
+| _Không có_ | | | | | |
+{% endfor %}
+{% endfor %}
+
+## Xong trong {{ done_days }} ngày qua
+
+| Task | Project | Loại | Xong |
+|---|---|---|---|
+{% for t in done %}
+| [[{{ root }}/{{ t.project }}/{{ t.task }}/00-task\|{{ t.task }}]] | {{ t.project }} | {{ t.type }} | {{ t.closed }} |
+{% else %}
+| _Không có_ | | | |
+{% endfor %}
