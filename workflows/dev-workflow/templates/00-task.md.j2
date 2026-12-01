@@ -4,10 +4,11 @@ project: {{ project }}
 task: {{ task }}
 type: {{ type }}
 title: {{ title | yaml_str }}
-status: {{ steps[0] }}
+status: {{ status }}
 repos: [{{ repos | map(attribute='name') | join(', ') }}]
 jira: [{{ jira | join(', ') }}]
 from:{% if from_task %} {{ from_task }}{% endif %}
+
 report_done:
 plan_done:
 code_done:
@@ -22,7 +23,7 @@ tags: [{{ workflow }}, {{ project }}, {{ type }}]
 # {{ title }}
 
 <!-- workflow:links -->
-{% for doc in docs if doc != 'task' %}[[{{ path }}/{{ files[doc] | replace('.md', '') }}|{{ doc_labels[doc] }}]] · {% endfor %}[[{{ root }}/{{ project }}/_project|Project]]
+{% include 'templates/blocks/links.md.j2' %}
 <!-- /workflow:links -->
 
 ## Tóm tắt
@@ -32,47 +33,39 @@ tags: [{{ workflow }}, {{ project }}, {{ type }}]
 ## Trạng thái
 
 <!-- workflow:state -->
-| Loại | Bước | Tài liệu sửa gần nhất | Gợi ý việc tiếp theo |
-|---|---|---|---|
-| {{ type_label }} | {{ steps[0] }} | | Viết {{ files[steps[0]] }}; người dùng xem trong Obsidian rồi quyết việc tiếp theo |
+{% include 'templates/blocks/state.md.j2' %}
 <!-- /workflow:state -->
 {% if 'ticket' in docs %}
 
 ## Repo và nhánh
 
 <!-- workflow:repos -->
-| Repo | Nhánh gốc | Nhánh làm | Commit | PR | {{ environments | join(' | ') }} |
-|---|---|---|---|---|{% for e in environments %}---|{% endfor %}
-
-{% for r in repos %}
-| {{ r.name }} | {{ r.base }} | | 0 | |{% for e in environments %} |{% endfor %}
-
-{% endfor %}
+{% include 'templates/blocks/repos.md.j2' %}
 <!-- /workflow:repos -->
 {% endif %}
-{% if 'plan' in docs or type == 'hotfix' %}
+{% if type_spec.work_items %}
 
 ## Tiến độ
 
 <!-- workflow:progress -->
-_Chưa có việc: điền bảng việc trong {{ files['plan'] if 'plan' in docs else files['report'] + ' §6.1' }}._
+{% include 'templates/blocks/progress.md.j2' %}
 <!-- /workflow:progress -->
 {% endif %}
 
 ## Cần quyết
 
 <!-- workflow:asks -->
-_Không có._
+{% include 'templates/blocks/asks.md.j2' %}
 <!-- /workflow:asks -->
 
 ## Nợ
 
 <!-- workflow:debts -->
-_Không có._
+{% include 'templates/blocks/debts.md.j2' %}
 <!-- /workflow:debts -->
 
 ## Gần đây
 
 <!-- workflow:recent -->
-- {{ now | replace('T', ' ') }} · step · mở task ({{ type }})
+{% include 'templates/blocks/recent.md.j2' %}
 <!-- /workflow:recent -->

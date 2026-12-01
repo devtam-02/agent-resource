@@ -1,0 +1,11 @@
+{% set hints = {
+  'report': 'Viết ' ~ files['report'] ~ '; người dùng xem trong Obsidian rồi quyết việc tiếp theo',
+  'plan': 'Viết ' ~ files['plan'] ~ ' từ report; người dùng xem, sửa, rồi quyết khi nào sang code',
+  'code': 'Code theo bảng việc, test, review, mở PR; người dùng quyết khi nào sang ticket',
+  'ticket': 'Sinh ' ~ files['ticket'] ~ ' từ facts; upcode theo từng chặng',
+  'done': 'Xong',
+  'dropped': 'Đã dừng',
+} %}
+| Loại | Bước | Tài liệu sửa gần nhất | Gợi ý việc tiếp theo |
+|---|---|---|---|
+| {{ type_label }} | {{ status }} | {% for e in edited %}{{ e.file }}{% if e.sections %} ({{ e.sections | join(', ') }}){% endif %}{% if not loop.last %}, {% endif %}{% else %}—{% endfor %} | {{ hints.get(status, '') }} |

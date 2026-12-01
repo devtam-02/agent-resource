@@ -1,0 +1,10 @@
+| Repo | Nhánh gốc | Nhánh làm | Commit | PR | {{ environments | join(' | ') }} |
+|---|---|---|---|---|{% for e in environments %}---|{% endfor %}
+
+{% for r in repos %}
+| {{ r.name }} | {{ r.base }} | {{ r.branch }} | {{ r.commits }} | {{ r.pr }} |{% for e in environments %} {{ r.env.get(e, '') }} |{% endfor %}
+
+{% else %}
+| _Chưa có repo_ | | | | |{% for e in environments %} |{% endfor %}
+
+{% endfor %}

@@ -31,6 +31,17 @@
   },
   "project_document": {"file": "_project.md", "template": "templates/_project.md.j2", "writer": "script+user"},
   "index_document": {"file": "_index.md", "template": "templates/_index.md.j2", "writer": "script", "done_days": 30},
+  "task_blocks": {
+    "links": "templates/blocks/links.md.j2",
+    "state": "templates/blocks/state.md.j2",
+    "repos": "templates/blocks/repos.md.j2",
+    "progress": "templates/blocks/progress.md.j2",
+    "asks": "templates/blocks/asks.md.j2",
+    "debts": "templates/blocks/debts.md.j2",
+    "recent": "templates/blocks/recent.md.j2"
+  },
+  "log_labels": {"due": "hạn", "from": "từ"},
+  "task_summary": "Tóm tắt",
   "defaults": {
     "environments": ["staging", "uat", "production"],
     "ticket_stages": ["uat", "production"]

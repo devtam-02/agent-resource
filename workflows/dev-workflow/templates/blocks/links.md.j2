@@ -1,0 +1,1 @@
+{% for doc in docs if doc != 'task' %}[[{{ path }}/{{ files[doc] | replace('.md', '') }}|{{ doc_labels[doc] }}]] · {% endfor %}[[{{ root }}/{{ project }}/_project|Project]]

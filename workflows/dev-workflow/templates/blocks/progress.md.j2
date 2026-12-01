@@ -1,0 +1,10 @@
+{% set status_labels = {'todo': 'chưa làm', 'doing': 'đang làm', 'done': 'xong', 'dropped': 'bỏ'} %}
+{% if items %}
+| ID | Repo | Việc | Estimate | Trạng thái | Commit | Cập nhật |
+|---|---|---|---|---|---|---|
+{% for i in items %}
+| {{ i.id }} | {{ i.repo }} | {{ i.title }} | {{ i.estimate }} | {{ status_labels[i.status] }} | {{ i.commits }} | {{ i.updated }} |
+{% endfor %}
+{% else %}
+_Chưa có việc: điền bảng việc trong {{ items_source }}._
+{% endif %}

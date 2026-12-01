@@ -1,0 +1,5 @@
+{% for a in asks %}
+- **{{ a.id }}** {{ a.text }} _({{ a.at }})_
+{% else %}
+_Không có._
+{% endfor %}
