@@ -33,12 +33,17 @@ report  →  plan  →  code + log  →  ticket  →  done
 |---|---|
 | `workflow.json` | the definition dev-cli reads (fixed name): task types, steps, checks, documents, actions, required plugins |
 | `STANDARDS.md` | how each document is written; `dev-cli --workflow standards dev-workflow <doc>` prints one part |
-| `templates/*.md.j2` | the documents `dev-cli --workflow new` creates |
+| `templates/*.md.j2`, `templates/blocks/` | the documents `dev-cli --workflow new` creates; the parts of `00-task.md` dev-cli rebuilds |
+| `.claude-plugin/plugin.json` | the Claude Code side, installed by `dev-cli --agent-resource init` like a plugin |
+| `skills/run/` | `/dev-workflow:run`: create or resume a task, do the one thing asked; `steps/` holds one guide per step, loaded only for the current one |
+| `skills/onboard/` | `/dev-workflow:onboard`: doctor, ledger knowledge first, onboard, fill `_project.md` with the user |
+| `agents/workflow-scout.md` | Sonnet, read-only: code, config and notes for the report |
+| `agents/ticket-writer.md` | Sonnet, read-only: the ticket draft from `ticket --facts`, written to a temporary file |
+| `hooks/workflow_hook.py` | commits into the log (no tokens); the agent's writes recorded as the agent's; no hand edits of `00-task.md` / `3-log.md` / `_index.md`; no overwrite of user edits not read yet; subagents never write; one line at session start when the repository has a task |
+| `tests/` | the hook's tests (`python3 -m pytest workflows/dev-workflow/tests`) |
 
 Uses: `dev-tools` (project-onboard, log-analyst, sql-explorer), `obsidian-vault`, `code-review`,
 `app-config-review` and `jira-work` (optional). Spec: dev-cli `instructions/WORKFLOWS_INSTRUCTIONS.md`.
 
-Status: dev-cli runs all of it (spec steps 1a–1c): tasks, log, generated blocks of `00-task.md` from
-`templates/blocks/`, onboarding, checks, steps, the project's document history (`diff`, `history`, `undo`),
-commits in the log (`log --commit` for the hook, `log --sync`), the ticket (`ticket --facts`, `ticket --write`).
-The Claude Code side of this workflow (skills, read-only agents, the hooks) comes next.
+Limits: an agent edit of `_project.md` is not recorded as the agent's (no task to attach it to), so it shows as the
+user's edit in the project's history.

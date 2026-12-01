@@ -1,0 +1,43 @@
+---
+name: onboard
+description: >
+  Onboard a project into the dev-workflow workflow: check the machine (`dev-cli --workflow doctor dev-workflow`),
+  make sure every repository of the project has its dev-cli ledger knowledge (run /dev-tools:project-onboard first
+  where it is missing), onboard the project (`dev-cli --workflow onboard`), then fill the project file
+  (`_project.md`: git conventions, configuration and upcode, what not to do) with the user. Use when the user says
+  "onboard project vào dev-workflow", "dùng workflow cho project X", "thêm repo vào project", or when
+  `dev-cli --workflow new` says the project is not onboarded.
+argument-hint: "<slug project> <đường dẫn repo ...>"
+---
+
+# dev-workflow: onboard một project
+
+1. **Máy có chạy được không**
+   ```bash
+   dev-cli --workflow doctor dev-workflow
+   ```
+   `FAIL` (vault chưa cấu hình, thiếu plugin bắt buộc): nói người dùng cách sửa (`OBSIDIAN_VAULT` trong cấu hình
+   dev-cli, `dev-cli --agent-resource init`), dừng.
+
+2. **Project gồm những repo nào**: hỏi người dùng slug ngắn (`[a-z0-9-]`, ≤ 24 ký tự), tên hiển thị, các repo
+   (đường dẫn), Jira (site, project key) nếu có. Chạy thử, không ghi gì:
+   ```bash
+   dev-cli --workflow onboard dev-workflow --project <slug> --repo <path> [--repo <path> ...] [--name "<tên>"] \
+     [--base <nhánh gốc>] [--jira-site <id> --jira-project <KEY>]
+   ```
+
+3. **Repo thiếu ledger knowledge** (dòng `!`, exit 3): onboard dev-cli cho repo đó trước bằng skill
+   `/dev-tools:project-onboard` (chạy trong repo đó), rồi quay lại bước 2. Knowledge cũ (`~`): nói với người dùng,
+   vẫn onboard được.
+
+4. **Onboard**: người dùng đồng ý thì chạy lại lệnh ở bước 2 với `--yes`. dev-cli ghi `projects.json`, tạo
+   `_project.md` và kho git của project (ngoài vault, không push).
+
+5. **Điền `_project.md`** cùng người dùng:
+   - "Quy ước git": đọc `dev-cli --ledger brief --skill code --sections conventions --project <repo>` của từng repo
+     và `git log --oneline -20` để thấy tiền tố nhánh, nhánh gốc, mẫu commit message; đề xuất, người dùng xác nhận.
+   - "Cấu hình và upcode", "Không làm": hỏi người dùng (repo cấu hình theo môi trường, ai commit / deploy, điều cấm).
+   - Ghi bằng Edit các mục chữ, không đụng frontmatter và khối `<!-- workflow:repos -->`. Không ghi đường dẫn máy,
+     token, URL có mật khẩu.
+
+6. Báo kết quả và bước tiếp theo: tạo task bằng `/dev-workflow:run`.
