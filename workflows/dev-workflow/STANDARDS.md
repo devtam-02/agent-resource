@@ -14,10 +14,11 @@
 Obsidian, lúc nào cũng được. Không có khóa: sau khi sửa, **người dùng quyết định việc tiếp theo** (ví dụ: sửa plan
 xong thì bảo agent đánh giá lại report). Agent không tự chuyển bước, không tự làm lại tài liệu người dùng vừa sửa.
 
-dev-cli giữ **mốc** của mỗi tài liệu (hash cả file, hash từng mục, bản sao) ở lần agent biết gần nhất, nên biết
-người dùng đã sửa **mục nào**. Trước khi làm tiếp, agent chạy `dev-cli --workflow diff --doc <doc> --seen` cho tài
-liệu `show --brief` báo là đã đổi, và đọc phần diff thay vì đọc lại cả file. Agent ghi vào tài liệu có thay đổi
-chưa xem thì hook chặn.
+Mỗi project có một **kho git cục bộ** (ngoài vault, không remote): agent ghi xong thì dev-cli commit đứng tên agent;
+file đổi mà chưa commit là người dùng sửa, nên dev-cli biết **mục nào** đổi. Trước khi làm tiếp, agent chạy
+`dev-cli --workflow diff --doc <doc> --seen` cho tài liệu `show --brief` báo là đã đổi, đọc phần diff thay vì đọc lại
+cả file; `--seen` commit phần đó đứng tên người dùng. Agent ghi vào tài liệu có thay đổi chưa xem thì hook chặn.
+Lịch sử từng tài liệu: `dev-cli --workflow history --doc <doc>`.
 
 Phía agent: subagent không ghi file nào trong vault, chúng đọc và trả nội dung (mục 9); cuộc trò chuyện chính
 hoặc dev-cli ghi.
@@ -177,8 +178,9 @@ Mọi mục trừ "Tóm tắt" là khối sinh, dựng lại từ frontmatter v�
 - "Tóm tắt" 2–4 dòng: việc gì, vì sao, kết quả mong muốn. Không chép report. Agent đặt bằng
   `dev-cli --workflow summary --text -` (stdin); người dùng sửa thẳng trong Obsidian.
 - Agent đổi bước, thêm câu hỏi, thêm nợ bằng lệnh (`step`, `log --kind ask`, `log --kind debt`), không sửa file.
-- Mục Trạng thái có cột "Tài liệu sửa gần nhất": file và mục người dùng sửa so với mốc (hash khác), chưa được agent
-  xem. dev-cli ghi một dòng `edit` vào log khi phát hiện; agent xem bằng `diff`, rồi `--seen` đặt mốc mới.
+- Mục Trạng thái có cột "Tài liệu sửa gần nhất": file và mục người dùng sửa so với commit cuối trong kho git của
+  project, chưa được agent xem. dev-cli ghi một dòng `edit` vào log khi phát hiện; agent xem bằng `diff`, rồi
+  `--seen` commit phần đó đứng tên người dùng.
 
 <!-- /standards:task -->
 
@@ -273,7 +275,7 @@ Resume đọc 20 dòng cuối.
 | Loại | Trường | Ai ghi | Ví dụ |
 |---|---|---|---|
 | `step` | bước cũ → bước mới · ghi chú | dev-cli (`step`) | `step · plan → code · người dùng bảo làm code` |
-| `edit` | tài liệu · các mục đổi (+/− dòng) · ai sửa | dev-cli (`refresh`), một dòng mỗi lần đổi | `edit · plan · §4 Việc (+2 −1), §8 Rủi ro và hoàn tác (+1) · người dùng sửa` |
+| `edit` | tài liệu · các mục đổi (+/− dòng) · người dùng sửa / từ máy khác | dev-cli (`refresh`), một dòng mỗi lần đổi | `edit · plan · §4 Việc (+2 −1), §8 Rủi ro và hoàn tác (+1) · người dùng sửa` |
 | `branch` | repo · nhánh · từ nhánh gốc | `log --kind branch` | `branch · shop-api · feat/gui-trung · từ origin/staging` |
 | `commit` | repo@hash · nhánh · [T] · tiêu đề | hook / `log --sync` | `commit · shop-api@a1b2c3d · feat/gui-trung · [T2] · chặn gửi trùng` |
 | `test` | repo · pass/fail · lệnh hoặc tóm tắt | chính | `test · shop-api · pass · ./mvnw test (212 test)` |
@@ -318,7 +320,7 @@ deploy · Kiểm sau deploy · Hoàn tác) · Ghi chú của người · Nguồn
    cấu hình / migration đổi, báo cáo code-changes mới nhất của từng repo trong vault.
 2. Agent `ticket-writer` đọc facts, plan §6, báo cáo code-changes, kết quả app-config-review; trả bản ticket.
 3. Cuộc trò chuyện chính xem lại, rồi `dev-cli --workflow ticket --write <file>`: kiểm, giữ "Ghi chú của người"
-   của bản cũ, lưu bản cũ vào `assets/ticket-<thời điểm>.md`, ghi nguyên tử, thêm dòng log.
+   của bản cũ, ghi nguyên tử, commit vào kho git của project (bản cũ nằm trong lịch sử), thêm dòng log.
 4. Sau đó người dùng (và agent) sửa thẳng file. Chỉ sinh lại (bước 1–3) khi người dùng yêu cầu, ví dụ sau khi có
    commit mới; yêu cầu "đối chiếu ticket" thì agent sửa từng chỗ lệch, không sinh lại cả file.
 

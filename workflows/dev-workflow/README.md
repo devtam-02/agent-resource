@@ -19,6 +19,9 @@ report  →  plan  →  code + log  →  ticket  →  done
 - **You stay in charge:** every document can be reviewed and edited in Obsidian at any time. The agent proposes,
   you decide what comes next ("write the plan from the report", "re-check the report against my plan", "move
   to code"). Nothing is locked, nothing moves on by itself.
+- **Who changed what:** each project has a local git repository (outside the vault, no remote, never pushed).
+  Agent edits are committed as the agent; your edits show up as changes git sees, by section, and are committed
+  as yours once the agent has read them. History and undo of an agent edit come with it.
 - **Scripts do the mechanical part** (`dev-cli --workflow`): folders, state, the commit log (a hook, no tokens),
   checks, the facts of the ticket. Read-only subagents gather; the main conversation writes.
 - **Before a project can use it:** every repository of the project has its dev-cli ledger knowledge
