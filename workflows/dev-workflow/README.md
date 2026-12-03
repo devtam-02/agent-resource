@@ -24,6 +24,9 @@ report  →  plan  →  code + log  →  ticket  →  done
   as yours once the agent has read them. History and undo of an agent edit come with it.
 - **Scripts do the mechanical part** (`dev-cli --workflow`): folders, state, the commit log (a hook, no tokens),
   checks, the facts of the ticket. Read-only subagents gather; the main conversation writes.
+- **The vault is synced after every request** (agent `vault-sync`): Git Vault Sync through Obsidian; when Obsidian
+  is closed or the plugin fails, the changes are committed and pushed with git instead (never forced; a
+  conflict is left for you to resolve in Obsidian).
 - **Before a project can use it:** every repository of the project has its dev-cli ledger knowledge
   (`/dev-tools:project-onboard`), then `dev-cli --workflow onboard dev-workflow --project <slug> --repo …`.
 
@@ -39,8 +42,10 @@ report  →  plan  →  code + log  →  ticket  →  done
 | `skills/onboard/` | `/dev-workflow:onboard`: doctor, ledger knowledge first, onboard, fill `_project.md` with the user |
 | `agents/workflow-scout.md` | Sonnet, read-only: code, config and notes for the report |
 | `agents/ticket-writer.md` | Sonnet, read-only: the ticket draft from `ticket --facts`, written to a temporary file |
+| `agents/vault-sync.md` | Haiku, in the background after every request: syncs the vault through `scripts/vault_sync.py` |
+| `scripts/vault_sync.py` | Git Vault Sync first; when it fails (not a conflict), `git commit` + `git push` of the vault's pending notes, never forced, never the sync plugin's settings or secret-looking files |
 | `hooks/workflow_hook.py` | commits into the log (no tokens); the agent's writes recorded as the agent's; no hand edits of `00-task.md` / `3-log.md` / `_index.md`; no overwrite of user edits not read yet; subagents never write; one line at session start when the repository has a task |
-| `tests/` | the hook's tests (`python3 -m pytest workflows/dev-workflow/tests`) |
+| `tests/` | the hook's and the sync script's tests (`python3 -m pytest workflows/dev-workflow/tests`) |
 
 Uses: `dev-tools` (project-onboard, log-analyst, sql-explorer), `obsidian-vault`, `code-review`,
 `app-config-review` and `jira-work` (optional). Spec: dev-cli `instructions/WORKFLOWS_INSTRUCTIONS.md`.

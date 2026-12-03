@@ -32,7 +32,7 @@ here.
 
 | Workflow | Purpose |
 |---|---|
-| [`dev-workflow`](workflows/dev-workflow/) | One task from analysis to production: report → plan → code with a log kept by a hook → ticket (upcode guide). Types feature, bug, hotfix, analysis. Every document is edited freely in Obsidian; the user decides what comes next. Requires the projects' ledger knowledge. Skills `run`, `onboard`; read-only agents `workflow-scout`, `ticket-writer` (Sonnet); hooks log commits without tokens and keep the vault's documents safe. |
+| [`dev-workflow`](workflows/dev-workflow/) | One task from analysis to production: report → plan → code with a log kept by a hook → ticket (upcode guide). Types feature, bug, hotfix, analysis. Every document is edited freely in Obsidian; the user decides what comes next. Requires the projects' ledger knowledge. Skills `run`, `onboard`; read-only agents `workflow-scout`, `ticket-writer` (Sonnet); agent `vault-sync` (Haiku) syncs the vault after every request (Git Vault Sync, else git commit + push); hooks log commits without tokens and keep the vault's documents safe. |
 
 ## Rules
 
