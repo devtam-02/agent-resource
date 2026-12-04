@@ -12,6 +12,9 @@ keep the same names. Skills and agents only, no legacy `commands/`.
 | Hook `db_write_guard` | PreToolUse on Bash. `sql_runner.py ... --write --confirm` and database clients (`mysql`, `psql`, `mongosh`, `redis-cli`, ...) with a write statement or fed from a file, and migration tools (`flyway migrate`, `liquibase update`, Mongock) make Claude Code ask the user; a direct call to the SQL Runner API is denied. No switch to turn it off. |
 | Skill `project-onboard` — `/dev-tools:project-onboard [repo]` | Reads a repository with one or more `project-scout` agents and writes its knowledge — architecture, layout, conventions, build/test/run, configuration, integrations, pitfalls, each with file:line evidence — into the project ledger through `dev-cli --ledger knowledge`: the Obsidian vault's `dev-ledger/<project>/<repo>/project-onboard/knowledge.md` (or `<repo>/.dev-cli/ledger/` without a vault, never committed). People's `Notes` in that file survive every rerun. Then asks whether any convention should become a lesson and syncs the vault. |
 | Hook `ledger_guard` | PreToolUse on Bash, Edit, Write. `dev-cli --ledger promote/retire --confirm` `dev-cli --ledger migrate/move --confirm` and `dev-cli --ledger push` make Claude Code ask; editing a ledger file by hand (the vault's `dev-ledger/` included) or writing one with shell commands or obsidian-vault is denied, so the ledger changes only through `dev-cli`. |
+| Skill `sonar` — `/dev-tools:sonar [report\|scan\|gate\|issues] [--branch B \| --pr N]` | SonarQube for the repository: `doctor`, `find` (project key from `pom.xml`, `sonar-project.properties` or Gradle, branches and their gate), `gate`, `measures`, `issues` (grouped by rule, file, severity; `--new-code`), `hotspots`, `report` (one Markdown file plus JSON, short rule descriptions), then fix suggestions written from the code; code changes only when the user asks. `scan` runs Maven, Gradle or sonar-scanner and pushes the analysis, only with `--yes` after the user approved the printed plan; it waits for the server and shows the new gate. Only GET otherwise. |
+| Hook `sonar_guard` | PreToolUse on Bash. `sonar.py scan --yes` and direct analyses (`mvn sonar:sonar`, `gradle sonar`, `sonar-scanner`) make Claude Code ask; a token on the command line (`-Dsonar.token=`) and SonarQube Web API calls that change something (issue transitions, project delete, tokens...) are denied. |
+| Agent `sonar-analyst` | `model: sonnet`, `effort: medium`. Reads a `sonar.py report` JSON and the code at each location, writes fix suggestions per rule (diffs, likely false positives, missing tests) into one file. Read-only on the repository. |
 | Agent `project-scout` | `model: sonnet`, `effort: medium`. Maps one area of a repository with evidence, read-only; several run in parallel for a big repository. |
 | Agent `log-analyst` | `model: sonnet`, `effort: medium`. Logs of one service on one environment, answered in about 15 lines, so raw log output stays out of the main conversation. Read-only, Bash only. |
 | Agent `sql-explorer` | `model: sonnet`, `effort: low`. Read-only exploration through `sql_runner.py` (schema inventory, comparing a schema with a DDL document), answered in about 20 lines. |
@@ -211,6 +214,39 @@ argument; a write runs alone. Output strips control characters; files written wi
 
 Exit codes: 0 ok, 2 bad usage or refused before sending, 3 not configured, 4 connection not found,
 5 network or TLS, 6 the tool refused or failed. Tests: `python3 -m unittest discover -s tests`.
+
+## SonarQube
+
+### Setup
+
+```bash
+dev-cli --sonar --config   # URL, token (hidden), optional CA bundle; checks them read-only
+dev-cli --sonar            # what is set (token masked), server version, edition, token valid
+```
+
+Settings (dev-cli's `.env`, or the process environment, which wins): `SONAR_URL`, `SONAR_TOKEN`,
+`SONAR_CA_BUNDLE`, and for `scan` the optional `SONAR_MAVEN` (path of mvn), `SONAR_MAVEN_PLUGIN` (pin the
+plugin, e.g. `org.sonarsource.scanner.maven:sonar-maven-plugin:<version>:sonar`), `SONAR_SCANNER`,
+`SONAR_TIMEOUT`. A user token (My Account > Security) is enough: it reads what the user can browse and analyses
+where the user has Execute Analysis.
+
+### Script
+
+```bash
+S=plugins/dev-tools/skills/sonar/scripts/sonar.py
+python3 $S doctor
+python3 $S find --path ~/code/shop-api
+python3 $S gate --project com.example:shop-api --branch feature/x
+python3 $S report --project com.example:shop-api --new-code --out /tmp/sonar
+python3 $S scan --path ~/code/shop-api            # plan only
+python3 $S scan --path ~/code/shop-api --yes      # after the user approved the plan; the hook asks again
+```
+
+The token goes to the scanner through `SONARQUBE_SCANNER_PARAMS`, `SONAR_TOKEN` and `SONAR_HOST_URL`, never
+through argv; the build log is written with the token scrubbed. Without `--branch` an analysis replaces the
+main-branch results on the server; on Community edition, which has no branches, use `--project-key` for a
+separate project. Exit codes: 0 ok, 2 usage or plan only, 3 not configured or token refused, 4 not found,
+5 network/TLS, 6 server refused or analysis failed.
 
 ## Ledger
 
