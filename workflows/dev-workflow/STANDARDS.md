@@ -1,6 +1,6 @@
 # Quy chuẩn tài liệu của dev-workflow
 
-> Áp dụng cho mọi file trong `<vault>/dev-workflow/`: `_project.md`, `00-task.md`, `1-report.md`, `2-plan.md`,
+> Áp dụng cho mọi file trong `<vault>/workflows/dev-workflow/`: `_project.md`, `00-task.md`, `1-report.md`, `2-plan.md`,
 > `3-log.md`, `4-ticket.md`, `_index.md`. Agent đọc phần cần dùng bằng
 > `dev-cli --workflow standards dev-workflow <doc>`: lệnh in mục 1, mục 2 và mục của `<doc>`, không in cả file.
 > `dev-cli --workflow check` kiểm phần máy kiểm được; phần còn lại là trách nhiệm của người viết.

@@ -2,7 +2,7 @@
 name: run
 description: >
   Run the dev-workflow workflow for one task: report → plan → code + log → ticket, every document in the Obsidian
-  vault (dev-workflow/<project>/<YYYY-MM-DD-slug>/), kept by dev-cli (`dev-cli --workflow`). Creates or resumes a
+  vault (workflows/dev-workflow/<project>/<YYYY-MM-DD-slug>/), kept by dev-cli (`dev-cli --workflow`). Creates or resumes a
   task, reads what the user changed in Obsidian (by section), then does exactly the one thing the user asks:
   write or extend the report, write the plan from the report, re-check the report or the plan after the user
   edited the other, code against the plan, build the ticket from facts, move to the next step. Never moves a step
