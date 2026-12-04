@@ -93,8 +93,10 @@ Lệnh báo lỗi định dạng (thiếu mục, quá dài, giống bí mật): 
 ## 6. Đồng bộ vault
 
 Ledger nằm trong vault thì cuối cùng giao agent `dev-workflow:vault-sync` chạy nền (Git Vault Sync, không được
-thì git commit + push). Không có agent đó thì dùng `obsidian-vault:vault-syncer`. Báo lại đúng dòng agent trả
-về. Ledger nằm trong repo thì bỏ qua bước này.
+thì git commit + push; luôn kéo remote về trước). Không có agent đó thì dùng `obsidian-vault:vault-syncer`. Báo
+lại đúng dòng agent trả về. Agent báo conflict (exit 7, chưa đổi gì): hỏi người dùng chọn một trong các lựa chọn
+agent trả về, theo mục "Conflict: người dùng quyết" của skill `obsidian-vault:sync`; không tự chọn. Ledger nằm
+trong repo thì bỏ qua bước này.
 
 ## Không làm
 

@@ -1,6 +1,6 @@
 ---
 name: vault-syncer
-description: Runs the Obsidian vault sync (Git Vault Sync through the Obsidian CLI) and waits for the commit and the push, on the cheapest model, so the main conversation does not wait up to 90 seconds. Use when notes were just written and the user wants them synced. Reports one or two lines; never runs git push itself and never resolves conflicts.
+description: Runs the Obsidian vault sync (Git Vault Sync through the Obsidian CLI) and waits for the commit and the push, on the cheapest model, so the main conversation does not wait up to 90 seconds. Pulls the remote's new commits first (nothing is changed when that would conflict). Use when notes were just written and the user wants them synced. Reports one or two lines, or on a conflict the files and the options for the user to choose from; never runs git push itself and never resolves conflicts.
 tools: Bash
 model: haiku
 effort: low
@@ -20,8 +20,10 @@ Report one or two lines:
 - exit 0: the line the script printed (`synced: ...`);
 - exit 5: `chưa đồng bộ: Obsidian chưa mở hoặc thiếu CLI` + the script's reason;
 - exit 6: `đã chạy sync nhưng chưa commit/đẩy kịp` + the files it named; do not retry;
-- exit 7: `vault có conflict: <files>`; do not touch them;
+- exit 7: `vault có conflict, chưa đổi gì:` then the files and the `options` lines exactly as the script printed
+  them; do not touch the files, do not run `resolve`: the main conversation asks the user which option;
 - other: `lỗi <code>: <message>`.
 
-Never run `git` commands that change the vault (add, commit, push, merge, reset, checkout), never read
+Never run `git` commands that change the vault (add, commit, push, pull, merge, reset, checkout), nor
+`vault.py pull` or `resolve` on your own, never read
 `.obsidian/plugins/*/data.json`, never retry more than once, never pass anything the prompt did not ask for.

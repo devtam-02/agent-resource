@@ -16,7 +16,7 @@
     },
     "plugins": [
       {"name": "dev-tools", "min": "1.4.0", "uses": ["project-onboard", "project-scout", "log-analyst", "sql-explorer"]},
-      {"name": "obsidian-vault", "uses": ["vault-reader", "vault-syncer"]},
+      {"name": "obsidian-vault", "min": "0.2.0", "uses": ["vault-reader", "vault-syncer"]},
       {"name": "code-review", "uses": ["code-reviewer", "service-changes"]},
       {"name": "app-config-review", "optional": true, "uses": ["app-config-review"]},
       {"name": "jira-work", "min": "0.7.0", "optional": true, "uses": ["create-task", "log-work", "jira-parent-finder", "work-evidence"]}

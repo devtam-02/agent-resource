@@ -48,5 +48,8 @@ argument-hint: "<slug project> <đường dẫn repo ...>"
    - Ghi bằng Edit các mục chữ, không đụng frontmatter và khối `<!-- workflow:repos -->`. Không ghi đường dẫn máy,
      token, URL có mật khẩu.
 
-6. **Đồng bộ vault**: giao cho agent `dev-workflow:vault-sync` (Haiku, chạy nền); Git Vault Sync trước, không được
-   thì tự commit + push vault. Báo kết quả và bước tiếp theo: tạo task bằng `/dev-workflow:run`.
+6. **Đồng bộ vault**: giao cho agent `dev-workflow:vault-sync` (Haiku, chạy nền). Agent kéo remote về trước, rồi
+   chạy Git Vault Sync; không được thì tự commit + push vault. Báo kết quả và bước tiếp theo: tạo task bằng
+   `/dev-workflow:run`. Agent báo conflict (exit 7, chưa đổi gì): đưa người dùng các lựa chọn agent trả về bằng AskUserQuestion
+   (giữ cả hai / giữ bản trên máy / lấy bản remote / để sau), áp dụng đúng lựa chọn rồi đồng bộ lại, theo mục
+   "Conflict: người dùng quyết" của skill `obsidian-vault:sync`. Không tự chọn.

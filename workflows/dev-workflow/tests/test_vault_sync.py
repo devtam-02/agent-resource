@@ -1,5 +1,7 @@
 """vault_sync.py: Git Vault Sync first; when it fails (not a conflict), git commit + push of the vault."""
 
+import contextlib
+import io
 import os
 import subprocess
 import sys
@@ -88,6 +90,25 @@ class VaultSyncTest(unittest.TestCase):
         subjects = self.remote_log().splitlines()
         self.assertIn("dev-workflow fallback", subjects[0])
         self.assertEqual(subjects[1], "other machine")
+
+    def test_same_lines_changed_on_both_sides_changes_nothing_and_gives_the_options(self):
+        other = self.tmp / "other2"
+        subprocess.run(["git", "clone", "-q", str(self.remote), str(other)], check=True, capture_output=True)
+        git(other, "config", "user.email", "o@example.invalid")
+        git(other, "config", "user.name", "o")
+        (other / "a.md").write_text("remote\n")
+        git(other, "commit", "-qam", "other machine")
+        git(other, "push", "-q")
+        (self.vault / "a.md").write_text("local\n")
+        head = git(self.vault, "rev-parse", "HEAD")
+        out = io.StringIO()
+        with contextlib.redirect_stdout(out):
+            self.assertEqual(vault_sync.main([]), 7)
+        for word in ("a.md", "both", "local", "remote", "later", "resolve"):
+            self.assertIn(word, out.getvalue())
+        self.assertEqual(git(self.vault, "rev-parse", "HEAD"), head)
+        self.assertEqual((self.vault / "a.md").read_text(), "local\n")
+        self.assertEqual(self.remote_log().splitlines()[0], "other machine")
 
     def test_no_fallback_flag_only_reports(self):
         (self.vault / "e.md").write_text("e\n")

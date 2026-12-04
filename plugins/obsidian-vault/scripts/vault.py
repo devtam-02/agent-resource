@@ -24,17 +24,28 @@ Settings (~/.dev-cli/.env, or the process environment):
   vault.py write NOTE (--stdin | --file F) [--prop K=V ...] [--overwrite]
   vault.py append NOTE (--stdin | --text T | --file F) [--section HEADING] [--create]
   vault.py prop NOTE [--set K=V] [--list K=A,B] [--add K=V] [--unset K]
-  vault.py sync [--timeout N] [--no-wait]
+  vault.py sync [--timeout N] [--no-wait] [--no-pull]
+  vault.py pull [--check]
+  vault.py resolve --keep both|local|remote [--set FILE=both|local|remote ...]
 
 NOTE is a path relative to the vault (folder/note.md, the .md may be left out) or a bare note name,
 resolved like a wikilink. .obsidian/, .git/ and .trash/ are never read or written.
 
 Exit codes: 0 ok, 2 usage or bad name, 3 vault not configured or not found, 4 note not found, ambiguous,
 or already exists, 5 Obsidian not running or its CLI missing (nothing synced), 6 sync started but not
-committed/pushed in time, 7 the vault has merge conflicts.
+committed/pushed in time, or the remote could not be reached, 7 the vault has merge conflicts, or pulling
+the remote would make some (nothing changed: `pull --check` lists them with the options, `resolve` applies the
+user's choice).
+
+Pull first: `sync` (and `pull`) fetches the remote and, when it has new commits, brings them in before the
+local changes are committed and pushed. It first works out, without touching any file (`git merge-tree` of
+the local state, uncommitted changes included, against the remote), whether that would conflict; when it
+would, nothing is changed and the user picks one option per file: keep both versions, keep this machine's,
+take the remote's, or leave it for later.
 """
 
 import argparse
+import contextlib
 import datetime
 import fnmatch
 import json
@@ -43,6 +54,7 @@ import re
 import shutil
 import subprocess
 import sys
+import tempfile
 import time
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
@@ -814,6 +826,300 @@ def cmd_prop(args):
     return 0
 
 
+# ---------------------------------------------------------------- pull before commit/push, conflicts
+
+LOCK_WAIT = 15
+NEVER_STAGE = (".git/", ".obsidian/plugins/git-vault-sync/")
+STRATEGIES = ("both", "local", "remote")
+OPTIONS = (
+    ("both", "giữ cả hai: gộp nội dung hai phía vào cùng ghi chú (không mất dòng nào), xem lại sau"),
+    ("local", "giữ bản trên máy này; bản remote được lưu vào thư mục backup"),
+    ("remote", "lấy bản remote; bản trên máy này được lưu vào thư mục backup"),
+    ("later", "chưa làm gì: để nguyên, tự giải quyết trong Obsidian (Git Vault Sync) hoặc quyết sau"),
+)
+
+
+def git_env(root, *args, timeout=120):
+    """git with prompts off (a fetch must never wait for a password) -> (code, stdout, stderr)."""
+    env = dict(os.environ, GIT_TERMINAL_PROMPT="0", GIT_ASKPASS="true", SSH_ASKPASS="true",
+               GIT_SSH_COMMAND=os.environ.get("GIT_SSH_COMMAND", "ssh -o BatchMode=yes"))
+    try:
+        proc = subprocess.run(["git", "-C", root, *args], capture_output=True, text=True, timeout=timeout,
+                              env=env, stdin=subprocess.DEVNULL)
+    except (OSError, subprocess.TimeoutExpired):
+        return 1, "", "timeout"
+    return proc.returncode, proc.stdout.rstrip("\n"), proc.stderr.strip()
+
+
+def wait_for_lock(root, seconds=LOCK_WAIT):
+    lock = os.path.join(root, ".git", "index.lock")
+    deadline = time.monotonic() + seconds
+    while os.path.exists(lock):
+        if time.monotonic() >= deadline:
+            raise VaultError(f"git của vault đang bận (.git/index.lock) sau {seconds} giây: Obsidian đang đồng bộ? "
+                             "chạy lại sau", 6)
+        time.sleep(1)
+
+
+def operation_in_progress(root):
+    """'merge' / 'rebase' / None: an unfinished git operation in the vault."""
+    gitdir = git(root, "rev-parse", "--absolute-git-dir")[1]
+    if not gitdir:
+        return None
+    if os.path.isdir(os.path.join(gitdir, "rebase-merge")) or os.path.isdir(os.path.join(gitdir, "rebase-apply")):
+        return "rebase"
+    if os.path.exists(os.path.join(gitdir, "MERGE_HEAD")):
+        return "merge"
+    return None
+
+
+def stageable(root, items=None):
+    """Pending paths that may be committed: never the sync plugin's settings (token), .git/ or secret names."""
+    paths = []
+    for _, path in (items if items is not None else pending(root)):
+        name = os.path.basename(path).lower()
+        if path.startswith(NEVER_STAGE) or name in (".env",) or name.startswith(".env.") or \
+                name.endswith((".pem", ".key", ".p12", ".pfx", ".token")) or "credential" in name or "secret" in name:
+            continue
+        paths.append(path)
+    return paths
+
+
+def _local_state(root):
+    """A commit holding the local state, uncommitted tracked changes included, made without touching any file
+    or ref (`git stash create`); HEAD when there is nothing uncommitted."""
+    code, out = git(root, "stash", "create", "vault.py pull --check")
+    return out.strip() if code == 0 and out.strip() else "HEAD"
+
+
+def preview_pull(root, fetch=True):
+    """What pulling the remote would do, nothing changed. -> dict(upstream, ahead, behind, incoming, conflicts)."""
+    if fetch and git(root, "remote")[1]:
+        code, _, err = git_env(root, "fetch", "--quiet")
+        if code:
+            raise VaultError(f"không fetch được remote của vault ({clean(err.splitlines()[-1]) if err else 'lỗi'}): "
+                             "chưa kéo, chưa đẩy gì", 6)
+    ahead, behind, upstream = ahead_behind(root)
+    result = {"upstream": upstream, "ahead": ahead or 0, "behind": behind or 0, "incoming": [], "conflicts": []}
+    if not upstream or not behind:
+        return result
+    base = git(root, "merge-base", "HEAD", upstream)[1]
+    result["incoming"] = [p for p in git(root, "diff", "--name-only", base, upstream)[1].splitlines() if p]
+    local = _local_state(root)
+    code, out, _ = git_env(root, "merge-tree", "--write-tree", "--name-only", "--no-messages", local, upstream)
+    if code == 1:
+        result["conflicts"] = [line for line in out.splitlines()[1:] if line.strip()]
+    elif code not in (0, 1):
+        raise VaultError("không kiểm tra trước được việc gộp (git merge-tree, cần git 2.38+): chưa kéo gì", 6)
+    # A new file here and a file of the same name coming in: git would refuse to overwrite it.
+    untracked = {p for xy, p in porcelain(root) if xy == "??"}
+    result["conflicts"] += sorted(untracked & set(result["incoming"]) - set(result["conflicts"]))
+    return result
+
+
+def conflict_message(files, upstream):
+    lines = [f"remote ({upstream}) và máy này cùng sửa {len(files)} file, kéo về sẽ conflict; chưa đổi gì: "
+             + ", ".join(files[:20]) + (f" và {len(files) - 20} file khác" if len(files) > 20 else ""),
+             "options (người dùng chọn, có thể khác nhau cho từng file):"]
+    lines += [f"  {i}. {name:<6} — {text}" for i, (name, text) in enumerate(OPTIONS, 1)]
+    lines.append("áp dụng: vault.py resolve --keep both|local|remote [--set <file>=local ...]")
+    return "\n".join(lines)
+
+
+def pull(root):
+    """Bring the remote's new commits in before anything is committed or pushed. -> one line.
+
+    Raises VaultError 7 (nothing changed) when that would conflict, 6 when the remote cannot be reached.
+    """
+    if not is_git(root):
+        return "pull: vault không phải git repo, bỏ qua"
+    wait_for_lock(root)
+    if conflicts(root) or operation_in_progress(root):
+        bad = conflicts(root)
+        raise VaultError("vault đang dở một lần gộp" + (": " + ", ".join(bad) if bad else "") +
+                         "\n" + conflict_message(bad or ["(đang dở merge/rebase)"], "remote"), 7)
+    info = preview_pull(root)
+    if not info["upstream"]:
+        return "pull: vault chưa có nhánh remote, bỏ qua"
+    if not info["behind"]:
+        return f"pull: đã mới nhất so với {info['upstream']}"
+    if info["conflicts"]:
+        raise VaultError(conflict_message(info["conflicts"], info["upstream"]), 7)
+    wait_for_lock(root)
+    code, _, err = git_env(root, "-c", "core.hooksPath=/dev/null", "pull", "--quiet", "--rebase", "--autostash",
+                           "--no-edit")
+    if code or conflicts(root):
+        bad = conflicts(root)
+        if operation_in_progress(root) == "rebase":
+            git(root, "rebase", "--abort")
+        raise VaultError("kéo về bị dừng giữa chừng (đã trả lại như cũ): " + (", ".join(bad) or clean(err)[:200]) +
+                         "\n" + conflict_message(bad or info["incoming"], info["upstream"]), 7)
+    return f"pull: đã kéo {info['behind']} commit từ {info['upstream']} ({len(info['incoming'])} file)"
+
+
+def _backup_dir():
+    base, _ = setting("OBSIDIAN_BACKUP_DIR", "~/.cache/obsidian-vault/backups")
+    return os.path.join(os.path.expanduser(base), datetime.datetime.now().strftime("%Y%m%d-%H%M%S") + "-conflict")
+
+
+def _stage_blob(root, stage, path):
+    """Bytes of one side of a conflicted file (1 base, 2 local, 3 remote), or None when that side deleted it."""
+    try:
+        proc = subprocess.run(["git", "-C", root, "show", f":{stage}:{path}"], capture_output=True, timeout=30)
+    except (OSError, subprocess.TimeoutExpired):
+        return None
+    return proc.stdout if proc.returncode == 0 else None
+
+
+def _keep_copy(backups, path, data, side):
+    if data is None:
+        return None
+    dest = os.path.join(backups, side, path)
+    os.makedirs(os.path.dirname(dest), exist_ok=True)
+    with open(dest, "wb") as fh:
+        fh.write(data)
+    return dest
+
+
+def _write_bytes(root, path, data):
+    full = os.path.join(root, path)
+    os.makedirs(os.path.dirname(full), exist_ok=True)
+    with open(full, "wb") as fh:
+        fh.write(data)
+
+
+def _union(base, local, remote):
+    """Both sides of a text file, every line kept (git merge-file --union). None for binary files."""
+    if any(b and b"\0" in b for b in (base, local, remote)):
+        return None
+    with tempfile.TemporaryDirectory() as tmp:
+        names = []
+        for name, data in (("local", local), ("base", base or b""), ("remote", remote)):
+            path = os.path.join(tmp, name)
+            with open(path, "wb") as fh:
+                fh.write(data)
+            names.append(path)
+        subprocess.run(["git", "merge-file", "--union", "-q", *names], capture_output=True, timeout=30)
+        with open(names[0], "rb") as fh:
+            return fh.read()
+
+
+def _resolve_one(root, path, strategy, backups):
+    base, local, remote = (_stage_blob(root, n, path) for n in (1, 2, 3))
+    if strategy == "both" and path.startswith(".obsidian/"):
+        strategy = "local"        # app settings and layout: merging both makes no sense, keep this machine's
+    if strategy == "both":
+        if local is None or remote is None:
+            strategy = "local" if local is not None else "remote"
+        else:
+            merged = _union(base, local, remote)
+            if merged is None:    # binary: keep this machine's, and the remote's next to it
+                stem, ext = os.path.splitext(path)
+                other = f"{stem} (remote){ext}"
+                _write_bytes(root, path, local)
+                _write_bytes(root, other, remote)
+                git(root, "add", "--", path, other)
+                return f"{path}: giữ bản máy này, bản remote lưu cạnh: {other}"
+            _write_bytes(root, path, merged)
+            git(root, "add", "--", path)
+            return f"{path}: đã gộp hai phía"
+    keep, drop, drop_side = (local, remote, "remote") if strategy == "local" else (remote, local, "local")
+    saved = _keep_copy(backups, path, drop, drop_side)
+    if keep is None:
+        git(root, "rm", "-q", "--cached", "--ignore-unmatch", "--", path)
+        with contextlib.suppress(OSError):
+            os.remove(os.path.join(root, path))
+    else:
+        _write_bytes(root, path, keep)
+        git(root, "add", "--", path)
+    kept = "máy này" if strategy == "local" else "remote"
+    return f"{path}: giữ bản {kept}" + (f", bản kia lưu ở {saved}" if saved else "")
+
+
+def resolve_conflicts(root, keep, overrides=None):
+    """Merge the remote in with the user's choice for each conflicting file, then commit (never push). -> lines."""
+    overrides = dict(overrides or {})
+    for value in [keep, *overrides.values()]:
+        if value not in STRATEGIES:
+            raise VaultError(f"cách xử lý không hợp lệ: {value} (both, local, remote)", 2)
+    if not is_git(root):
+        raise VaultError("vault không phải git repo", 3)
+    wait_for_lock(root)
+    state = operation_in_progress(root)
+    if state == "rebase":
+        raise VaultError("vault đang dở một lần rebase (do Obsidian/Git Vault Sync?): hoàn tất hoặc hủy nó trong "
+                         "Obsidian, hoặc người dùng đồng ý thì `git -C <vault> rebase --abort`, rồi chạy lại", 7)
+    stamp = datetime.datetime.now().strftime("%Y-%m-%d %H:%M:%S")
+    lines = []
+    if state is None:
+        info = preview_pull(root)
+        if not info["upstream"] or not info["behind"]:
+            return ["không có gì để gộp: vault đã có mọi commit của remote"]
+        paths = stageable(root)
+        if paths:
+            for i in range(0, len(paths), 100):
+                git(root, "add", "-A", "--", *paths[i:i + 100])
+            code, _ = git(root, "-c", "core.hooksPath=/dev/null", "commit", "-q", "-m",
+                          f"vault sync {stamp} (trước khi gộp remote)")
+            if code:
+                raise VaultError("không commit được thay đổi trên máy trước khi gộp", 6)
+            lines.append(f"đã commit {len(paths)} thay đổi trên máy")
+        untracked = [p for xy, p in porcelain(root) if xy == "??" and p in set(info["incoming"])]
+        backups = _backup_dir()
+        for path in untracked:   # still untracked (secret-looking or plugin files): move aside, never lose them
+            with open(os.path.join(root, path), "rb") as fh:
+                _keep_copy(backups, path, fh.read(), "local-untracked")
+            os.remove(os.path.join(root, path))
+            lines.append(f"{path}: file chưa theo dõi trùng tên với remote, đã chuyển vào {backups}")
+        git_env(root, "-c", "core.hooksPath=/dev/null", "merge", "--no-ff", "--no-commit", info["upstream"])
+    backups = _backup_dir()
+    for path in conflicts(root):
+        lines.append(_resolve_one(root, path, overrides.get(path, keep), backups))
+    if conflicts(root):
+        raise VaultError("vẫn còn conflict: " + ", ".join(conflicts(root)), 7)
+    if operation_in_progress(root) == "merge":
+        code, _ = git(root, "-c", "core.hooksPath=/dev/null", "commit", "-q", "--no-edit", "-m",
+                      f"vault sync {stamp}: gộp remote (giữ {keep}"
+                      + (", " + ", ".join(f"{k}={v}" for k, v in overrides.items()) if overrides else "") + ")")
+        if code:
+            raise VaultError("không commit được lần gộp", 6)
+    head = git(root, "log", "-1", "--format=%h %s")[1]
+    lines.append(f"đã gộp, HEAD {head}; chưa đẩy: chạy `vault.py sync` để đẩy lên")
+    return lines
+
+
+def cmd_pull(args):
+    root = vault_root()
+    if args.check:
+        if not is_git(root):
+            raise VaultError("vault không phải git repo", 3)
+        info = preview_pull(root)
+        if not info["upstream"]:
+            print("vault chưa có nhánh remote")
+            return 0
+        print(f"so với {info['upstream']}: chưa đẩy {info['ahead']} commit, chưa kéo {info['behind']} commit "
+              f"({len(info['incoming'])} file)")
+        if info["conflicts"]:
+            print(conflict_message(info["conflicts"], info["upstream"]))
+            return 7
+        print("kéo về không conflict" if info["behind"] else "đã mới nhất")
+        return 0
+    print(pull(root))
+    return 0
+
+
+def cmd_resolve(args):
+    overrides = {}
+    for item in args.set or []:
+        path, sep, value = item.rpartition("=")
+        if not sep or not path:
+            raise VaultError(f"--set cần dạng <file>=both|local|remote: {item}", 2)
+        overrides[path] = value
+    for line in resolve_conflicts(vault_root(), args.keep, overrides):
+        print(line)
+    return 0
+
+
 def run_sync_command(root):
     cli = setting("OBSIDIAN_CLI", "obsidian")[0]
     command = setting("OBSIDIAN_SYNC_COMMAND", "git-vault-sync:sync")[0]
@@ -837,14 +1143,21 @@ def run_sync_command(root):
     return command
 
 
-def sync(root, timeout, wait=True, poll=2.0):
-    """-> one line describing the result; raises VaultError with code 5/6/7."""
+def sync(root, timeout, wait=True, poll=2.0, pull_first=True):
+    """-> one line describing the result; raises VaultError with code 5/6/7.
+
+    ``pull_first``: bring the remote's new commits in before the plugin commits and pushes (nothing is changed
+    when that would conflict: code 7 with the options).
+    """
     git_repo = is_git(root)
+    pulled = ""
     if git_repo:
         bad = conflicts(root)
         if bad:
-            raise VaultError("vault đang có conflict, chưa đồng bộ: " + ", ".join(bad) +
-                             " (giải quyết trong Obsidian: Git Vault Sync, hoặc nhờ sửa khi người dùng yêu cầu)", 7)
+            raise VaultError("vault đang có conflict, chưa đồng bộ: " + ", ".join(bad) + "\n" +
+                             conflict_message(bad, "remote"), 7)
+        if pull_first:
+            pulled = pull(root)
     before = git(root, "rev-parse", "HEAD")[1] if git_repo else ""
     had_pending = bool(pending(root)) if git_repo else True
     command = run_sync_command(root)
@@ -872,7 +1185,8 @@ def sync(root, timeout, wait=True, poll=2.0):
     if ahead:
         raise VaultError(f"đã commit ({head}) nhưng sau {timeout} giây vẫn chưa đẩy {ahead} commit lên {upstream}", 6)
     changed = "commit mới" if git(root, "rev-parse", "HEAD")[1] != before else "không có commit mới"
-    return f"synced: {changed}, HEAD {head}{state}"
+    note = f" ({pulled.split(': ', 1)[1]})" if pulled.startswith("pull: đã kéo") else ""
+    return f"synced: {changed}, HEAD {head}{state}{note}"
 
 
 def cmd_sync(args):
@@ -881,7 +1195,7 @@ def cmd_sync(args):
     if timeout is None:
         raw = setting("OBSIDIAN_SYNC_TIMEOUT", "90")[0]
         timeout = int(raw) if raw.isdigit() else 90
-    print(sync(root, timeout, wait=not args.no_wait))
+    print(sync(root, timeout, wait=not args.no_wait, pull_first=not args.no_pull))
     return 0
 
 
@@ -956,7 +1270,17 @@ def main(argv=None):
     p = sub.add_parser("sync", help="run the vault's sync plugin in Obsidian and wait for commit and push")
     p.add_argument("--timeout", type=int)
     p.add_argument("--no-wait", action="store_true")
+    p.add_argument("--no-pull", action="store_true", help="do not bring the remote's new commits in first")
     p.set_defaults(func=cmd_sync)
+
+    p = sub.add_parser("pull", help="bring the remote's new commits in (nothing changed if that would conflict)")
+    p.add_argument("--check", action="store_true", help="only tell what pulling would do, and the conflicts")
+    p.set_defaults(func=cmd_pull)
+
+    p = sub.add_parser("resolve", help="merge the remote in with the user's choice per conflicting file, commit")
+    p.add_argument("--keep", required=True, choices=STRATEGIES, help="for every conflicting file")
+    p.add_argument("--set", action="append", metavar="FILE=STRATEGY", help="another choice for one file")
+    p.set_defaults(func=cmd_resolve)
 
     args = parser.parse_args(argv)
     try:

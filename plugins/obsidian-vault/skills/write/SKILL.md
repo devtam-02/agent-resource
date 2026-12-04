@@ -40,7 +40,8 @@ nháy (`<<'EOF'`). `--text` chỉ cho một dòng.
    sao lưu ở `OBSIDIAN_BACKUP_DIR` (mặc định `~/.cache/obsidian-vault/backups`), báo đường dẫn đó.
 5. **Báo lại** đường dẫn ghi chú (dạng `[[...]]`) và việc đã làm, một hai dòng.
 6. **Đồng bộ** khi người dùng muốn đẩy lên git ("ghi rồi đồng bộ", "sync luôn"): skill
-   `obsidian-vault:sync`, hoặc subagent `obsidian-vault:vault-syncer` chạy nền. Không tự đồng bộ khi
+   `obsidian-vault:sync`, hoặc subagent `obsidian-vault:vault-syncer` chạy nền (kéo remote về trước; conflict
+   thì người dùng chọn cách xử lý, theo mục "Conflict: người dùng quyết" của skill `sync`). Không tự đồng bộ khi
    không được yêu cầu, trừ khi script in dòng `auto-sync: on` (người dùng đặt `OBSIDIAN_AUTO_SYNC=on`
    trong `~/.dev-cli/.env`): khi đó chạy `sync` một lần sau lần ghi cuối của lượt này.
 

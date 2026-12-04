@@ -259,6 +259,129 @@ class VaultTest(unittest.TestCase):
         self.assertEqual(code, 7)
         self.assertFalse(os.path.exists(os.path.join(self.tmp.name, "ran")))
 
+    # -- pull before commit/push, conflicts
+
+    def other_machine(self, changes, message="other machine"):
+        """Another clone of the vault commits ``changes`` ({path: text}) and pushes them."""
+        other = os.path.join(self.tmp.name, "other")
+        if not os.path.isdir(other):
+            subprocess.run(["git", "clone", "-q", os.path.join(self.tmp.name, "remote.git"), other], check=True)
+            git(other, "config", "user.email", "o@example.com")
+            git(other, "config", "user.name", "o")
+        for rel, text in changes.items():
+            path = os.path.join(other, *rel.split("/"))
+            os.makedirs(os.path.dirname(path), exist_ok=True)
+            with open(path, "w", encoding="utf-8") as fh:
+                fh.write(text)
+        git(other, "add", "-A")
+        git(other, "commit", "-q", "-m", message)
+        git(other, "push", "-q", "origin", "main")
+
+    def read(self, rel):
+        with open(os.path.join(self.root, *rel.split("/")), encoding="utf-8") as fh:
+            return fh.read()
+
+    def head(self):
+        return subprocess.run(["git", "-C", self.root, "rev-parse", "HEAD"], capture_output=True, text=True).stdout
+
+    def test_pull_brings_remote_commits_in_before_anything_is_committed(self):
+        self.make_git_vault()
+        self.other_machine({"From other.md": "x\n"})
+        self.note("Welcome.md", "# Welcome\nlocal edit\n")
+        code, out, _ = self.run_cli("pull")
+        self.assertEqual(code, 0)
+        self.assertIn("đã kéo 1 commit", out)
+        self.assertTrue(os.path.exists(os.path.join(self.root, "From other.md")))
+        self.assertIn("local edit", self.read("Welcome.md"))          # still uncommitted, untouched
+        self.assertIn(" M Welcome.md", subprocess.run(["git", "-C", self.root, "status", "--porcelain"],
+                                                      capture_output=True, text=True).stdout)
+
+    def test_same_note_different_places_is_no_conflict(self):
+        self.make_git_vault()
+        self.other_machine({"work/Meeting.md": self.read("work/Meeting.md").replace("- item one", "- item zero")})
+        self.note("work/Meeting.md", self.read("work/Meeting.md").replace("Text about", "More text about"))
+        code, out, _ = self.run_cli("pull", "--check")
+        self.assertEqual(code, 0, out)
+        self.assertEqual(self.run_cli("pull")[0], 0)
+        text = self.read("work/Meeting.md")
+        self.assertIn("- item zero", text)
+        self.assertIn("More text about", text)
+
+    def test_a_conflict_changes_nothing_and_lists_the_options(self):
+        self.make_git_vault()
+        self.other_machine({"work/Plan.md": "remote line\n"})
+        self.note("work/Plan.md", "local line\n")
+        before = self.head()
+        code, out, _ = self.run_cli("pull", "--check")
+        self.assertEqual(code, 7)
+        for word in ("work/Plan.md", "both", "local", "remote", "later", "vault.py resolve"):
+            self.assertIn(word, out)
+        code, _, err = self.run_cli("pull")
+        self.assertEqual(code, 7)
+        self.assertIn("options", err)
+        self.assertEqual(self.head(), before)
+        self.assertEqual(self.read("work/Plan.md"), "local line\n")
+        self.assertEqual(subprocess.run(["git", "-C", self.root, "stash", "list"], capture_output=True,
+                                        text=True).stdout, "")
+
+    def test_sync_pulls_first_and_stops_on_a_conflict_without_running_the_plugin(self):
+        self.make_git_vault()
+        self.other_machine({"work/Plan.md": "remote line\n"})
+        self.note("work/Plan.md", "local line\n")
+        self.fake_cli('touch "%s/ran"; echo Executed' % self.tmp.name)
+        code, _, err = self.run_cli("sync", "--timeout", "1")
+        self.assertEqual(code, 7)
+        self.assertIn("options", err)
+        self.assertFalse(os.path.exists(os.path.join(self.tmp.name, "ran")))
+
+    def test_sync_pulls_first_then_the_plugin_pushes(self):
+        self.make_git_vault()
+        self.other_machine({"From other.md": "x\n"})
+        self.note("work/Plan.md", "changed\n")
+        r = self.root
+        self.fake_cli(f'git -C "{r}" add -- work >/dev/null && git -C "{r}" commit -qm sync && '
+                      f'git -C "{r}" push -q origin main 2>/dev/null\necho "Executed: git-vault-sync:sync"')
+        code, out, err = self.run_cli("sync", "--timeout", "5")
+        self.assertEqual(code, 0, err)
+        self.assertIn("đã kéo 1 commit", out)
+        self.assertIn("đã đẩy lên remote", out)
+
+    def test_resolve_keep_both_merges_every_line_and_commits(self):
+        self.make_git_vault()
+        self.other_machine({"work/Plan.md": "remote line\n", "New.md": "new\n"})
+        self.note("work/Plan.md", "local line\n")
+        code, out, err = self.run_cli("resolve", "--keep", "both")
+        self.assertEqual(code, 0, err)
+        text = self.read("work/Plan.md")
+        self.assertIn("local line", text)
+        self.assertIn("remote line", text)
+        self.assertNotIn("<<<<<<<", text)
+        self.assertTrue(os.path.exists(os.path.join(self.root, "New.md")))
+        self.assertEqual(vault.conflicts(self.root), [])
+        self.assertEqual(vault.operation_in_progress(self.root), None)
+        ahead, behind, _ = vault.ahead_behind(self.root)
+        self.assertEqual((behind, ahead > 0), (0, True))
+        self.assertIn("vault.py sync", out)
+
+    def test_resolve_local_and_remote_keep_the_other_side_in_the_backups(self):
+        self.make_git_vault()
+        self.other_machine({"work/Plan.md": "remote plan\n", "Welcome.md": "remote welcome\n"})
+        self.note("work/Plan.md", "local plan\n")
+        self.note("Welcome.md", "local welcome\n")
+        code, out, err = self.run_cli("resolve", "--keep", "local", "--set", "Welcome.md=remote")
+        self.assertEqual(code, 0, err)
+        self.assertEqual(self.read("work/Plan.md"), "local plan\n")
+        self.assertEqual(self.read("Welcome.md"), "remote welcome\n")
+        backups = os.path.join(self.tmp.name, "backups")
+        saved = {os.path.relpath(os.path.join(d, f), backups).split(os.sep, 1)[1]
+                 for d, _, files in os.walk(backups) for f in files}
+        self.assertEqual(saved, {os.path.join("remote", "work", "Plan.md"), os.path.join("local", "Welcome.md")})
+
+    def test_resolve_rejects_an_unknown_choice(self):
+        self.make_git_vault()
+        code, _, _ = self.run_cli("resolve", "--keep", "both", "--set", "a.md=mine")
+        self.assertEqual(code, 2)
+
     def test_status_and_doctor_never_print_the_token(self):
         self.make_git_vault()
         code, out, _ = self.run_cli("status")

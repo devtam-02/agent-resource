@@ -1,10 +1,15 @@
 #!/usr/bin/env python3
 """Sync the Obsidian vault at the end of every dev-workflow request.
 
-1. The normal way: obsidian-vault's ``vault.py sync`` (Git Vault Sync through the Obsidian CLI, waits for the
-   commit and the push).
+1. The normal way: obsidian-vault's ``vault.py sync``: bring the remote's new commits in first, then Git Vault
+   Sync through the Obsidian CLI, waiting for the commit and the push.
 2. When that fails for any reason but a conflict (Obsidian closed, no CLI, the plugin too slow, the command
-   failed): commit the vault's pending changes with git and push them, never forced.
+   failed): pull the remote first (``vault.py pull``), then commit the vault's pending changes with git and push
+   them, never forced.
+
+Pulling never makes a conflict: it is worked out first, without touching any file, and when the remote and
+this machine changed the same lines nothing is done (exit 7) and the options are printed for the user to pick
+(``vault.py resolve --keep both|local|remote``).
 
 Never stages the sync plugin's settings (``.obsidian/plugins/git-vault-sync/data.json`` holds a token), the
 plugin's ``excludePaths`` or files whose name looks like a secret; never resolves a conflict; never force-pushes.
@@ -75,7 +80,14 @@ def fallback(v, root, reason):
         return 6, f"chưa đồng bộ ({reason}); git của vault đang bận (index.lock) sau {LOCK_WAIT} giây"
     bad = v.conflicts(root)
     if bad:
-        return 7, "vault có conflict, không tự commit: " + ", ".join(bad)
+        options = v.conflict_message(bad, "remote") if hasattr(v, "conflict_message") else ""
+        return 7, "vault có conflict, không tự commit: " + ", ".join(bad) + ("\n" + options if options else "")
+    pulled = ""
+    if hasattr(v, "pull"):
+        try:
+            pulled = v.pull(root)
+        except v.VaultError as exc:
+            return exc.code, f"chưa đồng bộ ({reason}): {exc}"
 
     paths, skipped = [], []
     for _, path in v.pending(root):
@@ -101,7 +113,15 @@ def fallback(v, root, reason):
         return 6, f"{note} nhưng vault không có nhánh remote để đẩy ({reason})"
     v.git(root, "fetch", "-q", timeout=60)
     ahead, behind, upstream = v.ahead_behind(root)
-    if behind:
+    if behind and hasattr(v, "pull"):
+        # The remote moved between the pull and the commit: the same check again, now on the commit.
+        try:
+            v.pull(root)
+        except v.VaultError as exc:
+            where = f"commit {committed} chỉ ở máy, chưa đẩy" if committed else "chưa đẩy"
+            return exc.code, f"{where}: {exc}"
+        ahead, behind, upstream = v.ahead_behind(root)
+    elif behind:
         code, _ = v.git(root, "pull", "-q", "--rebase", "--autostash", timeout=120)
         if code or v.conflicts(root):
             v.git(root, "rebase", "--abort")
@@ -117,7 +137,8 @@ def fallback(v, root, reason):
     head = v.git(root, "log", "-1", "--format=%h %s")[1]
     tail = f"; bỏ qua {len(skipped)} file: {', '.join(skipped[:5])}" if skipped else ""
     files = f"{len(paths)} file" if paths else "commit có sẵn"
-    return 0, f"fallback: git commit + push ({files}), HEAD {head}, đã đẩy lên {upstream} (vì {reason}){tail}"
+    got = f"; {pulled.split(': ', 1)[1]}" if pulled.startswith("pull: đã kéo") else ""
+    return 0, f"fallback: git commit + push ({files}), HEAD {head}, đã đẩy lên {upstream} (vì {reason}){got}{tail}"
 
 
 def main(argv=None):

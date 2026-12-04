@@ -92,12 +92,16 @@ bước trước: `step <bước> --yes`. Dừng hẳn: `close --status dropped 
 ## 5. Kết thúc mỗi lượt
 
 - **Luôn đồng bộ vault** khi xong một yêu cầu (đã ghi xong mọi tài liệu và lệnh dev-cli của lượt này): giao cho
-  agent `dev-workflow:vault-sync` (Haiku, chạy nền, `run_in_background`), không tự chờ. Agent thử Git Vault Sync
-  trước; không được (Obsidian đóng, thiếu CLI, plugin chậm) thì tự `git commit` + `git push` phần đổi của vault (không
-  force, không đụng `.obsidian/plugins/git-vault-sync/`, bỏ qua file trông như bí mật). Không gọi agent khi còn
+  agent `dev-workflow:vault-sync` (Haiku, chạy nền, `run_in_background`), không tự chờ. Agent luôn kéo dữ liệu
+  remote về trước. Việc kéo được tính trước, không đổi file nào; nếu sẽ conflict thì dừng và báo các lựa chọn.
+  Sau đó agent chạy Git Vault Sync; không được (Obsidian đóng, thiếu CLI, plugin chậm) thì tự `git commit` +
+  `git push` phần đổi của vault (không force, không đụng `.obsidian/plugins/git-vault-sync/`, bỏ qua file trông như bí mật). Không gọi agent khi còn
   subagent khác đang ghi nháp cho lượt này, và chỉ gọi một lần mỗi lượt.
 - Một đoạn ngắn: đã làm gì, tài liệu nào đổi, câu hỏi nào đang chờ (A…), việc tiếp theo nên làm. Khi agent sync
-  báo về: một dòng kết quả; conflict (exit 7) hoặc chưa đẩy được (exit 6) thì nói rõ cho người dùng, không tự xử lý.
+  báo về: một dòng kết quả; chưa đẩy được (exit 6) thì nói rõ cho người dùng, không tự xử lý.
+- Agent báo conflict (exit 7, chưa đổi gì): đưa người dùng các lựa chọn agent trả về bằng AskUserQuestion
+  (giữ cả hai / giữ bản trên máy / lấy bản remote / để sau), áp dụng đúng lựa chọn rồi đồng bộ lại, theo mục
+  "Conflict: người dùng quyết" của skill `obsidian-vault:sync`. Không tự chọn.
 
 ## Không làm
 
