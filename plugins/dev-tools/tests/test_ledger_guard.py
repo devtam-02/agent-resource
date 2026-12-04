@@ -54,6 +54,31 @@ class LedgerGuardTest(unittest.TestCase):
         for path in ("/src/agent-resource/ledger/README.md", "/repo/docs/ledger.md", "/repo/src/ledger/Ledger.java"):
             self.assertIsNone(decide("Write", file_path=path), path)
 
+    def test_the_vault_ledger_is_guarded_too(self):
+        for path in ("/vault/dev-ledger/shop/order-service/code/ledger.md",
+                     "/vault/dev-ledger/shop/_project/code/lessons.md",
+                     "/vault/dev-ledger/_personal/common/lessons.md",
+                     "/vault/dev-ledger/_repos/x/_repo.md", "/vault/dev-ledger/_index.md"):
+            self.assertEqual(decide("Write", file_path=path), "deny", path)
+        self.assertIsNone(decide("Write", file_path="/vault/dev-workflow/shop/_project.md"))
+        for command in ("echo x >> ~/vault/dev-ledger/shop/api/code/ledger.md",
+                        "rm -rf /vault/dev-ledger/_repos/api",
+                        'python3 "$V" write dev-ledger/shop/api/code/lessons.md --text x',
+                        'python3 scripts/vault.py append dev-ledger/_personal/common/lessons.md --text x'):
+            self.assertEqual(decide("Bash", command=command), "deny", command)
+        for command in ('python3 "$V" read dev-ledger/shop/api/project-onboard/knowledge.md',
+                        "cat /vault/dev-ledger/_index.md", "dev-cli --ledger migrate",
+                        "dev-cli --ledger move --in-project shop",
+                        "printf 'x' | dev-cli --ledger add --shared --skill code --ref T-1 --entry -"):
+            self.assertIsNone(decide("Bash", command=command), command)
+
+    def test_migrate_and_move_ask_with_a_code(self):
+        self.assertEqual(decide("Bash", command="dev-cli --ledger migrate --confirm AB12CD"), "ask")
+        result = guard.check({"tool_name": "Bash", "tool_input": {
+            "command": "dev-cli --ledger move --in-project shop --confirm=AB12CD"}})
+        self.assertEqual(result["hookSpecificOutput"]["permissionDecision"], "ask")
+        self.assertIn("shop", result["hookSpecificOutput"]["permissionDecisionReason"])
+
     def test_main_prints_json_or_nothing(self):
         event = {"tool_name": "Write", "tool_input": {"file_path": "/r/.dev-cli/ledger/code/lessons.md"}}
         out = io.StringIO()

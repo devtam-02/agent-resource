@@ -3,20 +3,23 @@ name: project-onboard
 description: >
   Read a code repository and write what a developer needs before changing it — architecture, layout,
   coding conventions, how to build/test/run, configuration, integrations, pitfalls — into the project
-  ledger (`dev-cli --ledger knowledge`, `<repo>/.dev-cli/ledger/project-onboard/knowledge.md`, never
-  committed), with file:line evidence. Every later coding task reads it first (rule project-ledger).
+  ledger (`dev-cli --ledger knowledge`: the Obsidian vault's `dev-ledger/<project>/<repo>/project-onboard/
+  knowledge.md`, or `<repo>/.dev-cli/ledger/` without a vault), with file:line evidence, then syncs the vault. Every later coding task reads it first (rule project-ledger).
   People's Notes in that file are kept across runs. Use when the user says "đọc hiểu project", "onboard
   project", "tìm hiểu kiến trúc repo", "quy tắc viết code của repo này", "cập nhật knowledge", "học
   project này", "onboard this repo", or when the ledger brief says there is no knowledge or it is stale
   and the user agrees.
-argument-hint: "[đường dẫn repo] [--area <thư mục,...>]"
+argument-hint: "[đường dẫn repo] [--project <slug>] [--area <thư mục,...>]"
 ---
 
 # Đọc hiểu project và ghi vào ledger
 
-Kết quả là `knowledge.md` của project: 8 mục cố định, mỗi khẳng định có bằng chứng `file:dòng`. Mọi việc viết
+Kết quả là `knowledge.md` của repo: 8 mục cố định, mỗi khẳng định có bằng chứng `file:dòng`. Mọi việc viết
 code sau này đọc file đó qua `dev-cli --ledger brief` (rule `project-ledger`). Spec:
-`dev-cli/instructions/LEDGER_INSTRUCTIONS.md`.
+`dev-cli/instructions/LEDGER_INSTRUCTIONS.md` (mục 4.0: ledger trong vault).
+
+**Nơi lưu.** Có vault Obsidian thì ledger nằm ở `<vault>/dev-ledger/<project>/<repo>/`. Repo chưa thuộc project
+nào nằm ở `dev-ledger/_repos/<repo>/`. dev-cli tự chọn thư mục, không tự ghép đường dẫn.
 
 ## 1. Kiểm tra
 
@@ -27,6 +30,15 @@ dev-cli --ledger status --project "<repo>"
 - **Không nằm trong kho git**: dừng, nói với người dùng.
 - **Knowledge còn mới** (dưới 20 commit, không đổi file build): hỏi người dùng có chạy lại không. Không thì dừng.
 - **Không có `dev-cli`**: dừng, nói người dùng cài dev-cli.
+- **Dòng đầu cho biết ledger nằm trong vault.** Xem repo thuộc project nào:
+  - dòng `belongs to no project yet` mà người dùng đã nêu project (`--project <slug>`, hoặc "repo này của
+    project shop"): mọi lệnh ghi bên dưới thêm `--in-project <slug>`;
+  - chưa nêu project: hỏi một câu "repo này thuộc project nào (slug), hay để chưa thuộc project?". Không đoán.
+- **Dòng `still in .dev-cli/ledger, not migrated`**: chưa ghi được vào vault.
+  1. Chạy `dev-cli --ledger migrate --project "<repo>"` (không có `--confirm`) và cho người dùng xem kế hoạch
+     cùng mã.
+  2. Chỉ khi chính tin nhắn của người dùng có mã đó mới chạy lại với `--confirm <mã>`.
+  3. Người dùng không muốn chuyển: dừng.
 
 ## 2. Chia vùng
 
@@ -60,7 +72,7 @@ Không tự đọc lại các vùng đó trong lúc agent đang chạy.
 - **Không đưa vào**: giá trị secret, dữ liệu khách hàng, mật khẩu. Chỉ ghi tên key.
 
 ```bash
-dev-cli --ledger knowledge --project "<repo>" --path <file đã gộp>
+dev-cli --ledger knowledge --project "<repo>" --path <file đã gộp> [--in-project <slug>]
 ```
 
 Lệnh báo lỗi định dạng (thiếu mục, quá dài, giống bí mật): sửa đúng chỗ đó rồi chạy lại.
@@ -75,9 +87,18 @@ Lệnh báo lỗi định dạng (thiếu mục, quá dài, giống bí mật): 
   3. Chạy lại với `--confirm <mã>`.
 - Người dùng muốn ghi chú riêng (ví dụ "hỏi DBA trước khi đổi bảng X"): `dev-cli --ledger knowledge --note -`
   (đọc từ stdin), **chỉ khi họ yêu cầu**.
+- Luật chung cho mọi repo của project: thêm `--shared` vào lệnh `promote`. Thói quen riêng của người dùng:
+  thêm `--personal`.
+
+## 6. Đồng bộ vault
+
+Ledger nằm trong vault thì cuối cùng giao agent `dev-workflow:vault-sync` chạy nền (Git Vault Sync, không được
+thì git commit + push). Không có agent đó thì dùng `obsidian-vault:vault-syncer`. Báo lại đúng dòng agent trả
+về. Ledger nằm trong repo thì bỏ qua bước này.
 
 ## Không làm
 
 - Không sửa code hay cấu hình của repo, không commit, không tạo branch.
-- Không sửa tay file trong `.dev-cli/ledger/`: chỉ đi qua `dev-cli --ledger` (hook chặn sửa tay).
+- Không sửa tay file ledger (`dev-ledger/` trong vault, hay `.dev-cli/ledger/`), không ghi bằng obsidian-vault:
+  chỉ đi qua `dev-cli --ledger` (hook chặn).
 - Không ghi vào ledger toàn cục (`--global`) từ skill này: knowledge luôn là của project.

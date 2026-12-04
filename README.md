@@ -48,7 +48,8 @@ here.
 `review-pr/`, ...). `dev-cli --agent-resource init` installs a copy into `~/.dev-cli/ledger/`. It changes only
 through `dev-cli --ledger ... --global` (one local commit per write, `dev-cli --ledger push` when you ask).
 This repository is public, so `dev-cli` refuses private-looking text there; project-specific knowledge stays
-in each project's own `.dev-cli/ledger/`, which is never committed.
+in the user's Obsidian vault (`dev-ledger/<project>/<repo>/`, private), or in each repository's own
+`.dev-cli/ledger/` (never committed) when there is no vault.
 
 ## Install
 

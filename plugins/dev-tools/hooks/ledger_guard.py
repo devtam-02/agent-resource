@@ -7,7 +7,11 @@
 - Edit / Write / MultiEdit / NotebookEdit of a ledger file, and Bash commands that write one (>, >>, tee,
   sed -i, cp, mv, rm, truncate, dd) -> deny. A ledger file is `<...>/ledger/<skill>/{ledger,lessons,knowledge,
   knowledge.prev}.md`: the project ledger (.dev-cli/ledger/), the installed global copy (~/.dev-cli/ledger/)
-  and its source in agent-resource (ledger/). People edit them with their own editor, outside Claude Code.
+  and its source in agent-resource (ledger/); and every note under the vault's `dev-ledger/` (the project,
+  whole-project and personal ledgers in Obsidian). People edit them with their own editor (Obsidian), outside
+  Claude Code.
+- Bash `dev-cli --ledger migrate|move ... --confirm CODE` -> ask: the ledger of a repository moves.
+- Bash `vault.py write|append|prop ... dev-ledger/...` (obsidian-vault) -> deny: same rule as an Edit.
 
 Prints hook JSON on stdout; nothing printed means "no opinion". There is no switch to turn it off.
 """
@@ -17,14 +21,17 @@ import re
 import sys
 
 LEDGER_FILE_RE = re.compile(
-    r"(^|[/\\])ledger[/\\][a-z0-9][a-z0-9-]{0,63}[/\\](ledger|lessons|knowledge|knowledge\.prev)\.md$")
+    r"(^|[/\\])ledger[/\\][a-z0-9][a-z0-9-]{0,63}[/\\](ledger|lessons|knowledge|knowledge\.prev)\.md$"
+    r"|(^|[/\\])dev-ledger[/\\](.+[/\\])?[^/\\]+\.md$")
 LEDGER_PATH_IN_COMMAND_RE = re.compile(
-    r"(\.dev-cli/ledger\b|(?:^|[\s'\"=/])ledger/[a-z0-9][a-z0-9-]{0,63}/(ledger|lessons|knowledge|knowledge\.prev)\.md)")
+    r"(\.dev-cli/ledger\b|dev-ledger/|(?:^|[\s'\"=/])ledger/[a-z0-9][a-z0-9-]{0,63}/(ledger|lessons|knowledge|knowledge\.prev)\.md)")
 SHELL_WRITE_RE = re.compile(
     r">>?\s*['\"]?[^\s'\";&|]*ledger/|\btee\b[^|;&]*ledger/|\bsed\b[^|;&]*\s-i[^|;&]*ledger/|"
     r"\b(cp|mv|rm|truncate|dd|install|rsync|ln)\b[^|;&]*ledger/|\bpython3?\b[^|;&]*-c[^|;&]*ledger/[^|;&]*"
     r"(write|open\([^)]*['\"][wa])", re.I)
 DEV_CLI_LEDGER_RE = re.compile(r"\bdev-cli\b[^|;&]*--ledger\s+(?P<action>[a-z-]+)")
+#: obsidian-vault's script (``python3 "$V" write <note>``, ``vault.py append <note>``) aimed at dev-ledger/.
+VAULT_WRITE_RE = re.compile(r"\bpython3?\b[^|;&]*\s(write|append|prop)\s+['\"]?[^\s'\"]*dev-ledger/")
 
 
 def decision(kind, reason):
@@ -49,10 +56,18 @@ def check_bash(command):
             what = f" «{text.group(1).strip(chr(34) + chr(39))}»" if text else ""
             return decision("ask", f"Ghi luật vào ledger {scope}: {action}{what}. Chỉ đồng ý nếu chính bạn đã "
                                    f"gõ mã xác nhận cho đúng thay đổi này.")
+        if action in ("migrate", "move") and re.search(r"\s--confirm[\s=]", command):
+            target = re.search(r"--in-project[\s=]+(\S+)", command)
+            where = f" vào project {target.group(1)}" if target else " vào vault Obsidian"
+            return decision("ask", f"Chuyển ledger của repo{where} ({action}). Chỉ đồng ý nếu chính bạn đã gõ mã "
+                                   f"xác nhận cho đúng việc này.")
         if action == "push":
             return decision("ask", "Push ledger toàn cục lên agent-resource (repo PUBLIC). Chỉ đồng ý nếu bạn "
                                    "đã yêu cầu push.")
         return None
+    if VAULT_WRITE_RE.search(command):
+        return decision("deny", "Ledger trong vault (dev-ledger/) chỉ đổi qua `dev-cli --ledger ...`; không ghi "
+                                "bằng obsidian-vault. Người dùng tự sửa trong Obsidian.")
     if LEDGER_PATH_IN_COMMAND_RE.search(command) and SHELL_WRITE_RE.search(command):
         return decision("deny", "Không ghi thẳng vào file ledger bằng lệnh shell: dùng `dev-cli --ledger ...`.")
     return None

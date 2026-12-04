@@ -27,8 +27,13 @@ argument-hint: "<slug project> <đường dẫn repo ...>"
    ```
 
 3. **Repo thiếu ledger knowledge** (dòng `!`, exit 3): onboard dev-cli cho repo đó trước bằng skill
-   `/dev-tools:project-onboard` (chạy trong repo đó), rồi quay lại bước 2. Knowledge cũ (`~`): nói với người dùng,
+   `/dev-tools:project-onboard --project <slug>` (chạy trong repo đó), để knowledge vào thẳng
+   `dev-ledger/<slug>/<repo>/` trong vault. Xong thì quay lại bước 2. Knowledge cũ (`~`): nói với người dùng,
    vẫn onboard được.
+   - Kế hoạch có dòng `ledger of <repo> joins the project`: với `--yes`, dev-cli chuyển ledger của repo từ
+     `dev-ledger/_repos/` vào `dev-ledger/<slug>/`. Nói với người dùng.
+   - Dòng `still in .dev-cli/ledger`: ledger cũ chưa vào vault. Gợi ý người dùng chạy `dev-cli --ledger migrate`
+     trong repo đó (kế hoạch, mã, `--confirm` chỉ khi người dùng gõ mã). Không bắt buộc để onboard.
 
 4. **Onboard**: người dùng đồng ý thì chạy lại lệnh ở bước 2 với `--yes`. dev-cli ghi `projects.json`, tạo
    `_project.md` và kho git của project (ngoài vault, không push).
@@ -37,6 +42,9 @@ argument-hint: "<slug project> <đường dẫn repo ...>"
    - "Quy ước git": đọc `dev-cli --ledger brief --skill code --sections conventions --project <repo>` của từng repo
      và `git log --oneline -20` để thấy tiền tố nhánh, nhánh gốc, mẫu commit message; đề xuất, người dùng xác nhận.
    - "Cấu hình và upcode", "Không làm": hỏi người dùng (repo cấu hình theo môi trường, ai commit / deploy, điều cấm).
+   - Luật chung cho mọi repo của project mà người dùng chốt (ví dụ mẫu commit): đề nghị thêm vào ledger chung
+     của project (`dev-cli --ledger promote --shared --in-project <slug> --skill code --text-only --text "..."`,
+     theo các bước có mã của rule `project-ledger`).
    - Ghi bằng Edit các mục chữ, không đụng frontmatter và khối `<!-- workflow:repos -->`. Không ghi đường dẫn máy,
      token, URL có mật khẩu.
 

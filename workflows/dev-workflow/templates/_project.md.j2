@@ -19,7 +19,7 @@ tags: [{{ workflow }}, {{ project }}, project]
 | Repo | Nhánh gốc | Knowledge (ledger) |
 |---|---|---|
 {% for r in repos %}
-| {{ r.name }} | {{ r.base }} | {{ r.knowledge }} |
+| {{ r.name }} | {{ r.base }} | {% if r.ledger is defined and r.ledger %}[[{{ r.ledger }}\|{{ r.knowledge }}]]{% else %}{{ r.knowledge }}{% endif %} |
 {% endfor %}
 <!-- /workflow:repos -->
 

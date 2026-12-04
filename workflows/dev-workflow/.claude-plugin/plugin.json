@@ -1,7 +1,7 @@
 {
   "name": "dev-workflow",
   "description": "Workflow: one developer takes one task from analysis to production - report, plan, code with a log kept by a hook, ticket (upcode guide) - with every document in the Obsidian vault, editable by the user, and the user deciding each next step. Skill `run`: create or resume a task, then do what the user asks (write the report, plan from report, re-check a document the user edited, code, ticket, next step), loading only the current step's guide. Skill `onboard`: a project joins the workflow (its repositories need the dev-cli ledger knowledge first). Read-only agents: workflow-scout (Sonnet) reads code, config and notes for the report; ticket-writer (Sonnet) drafts the ticket from dev-cli's facts. Agent vault-sync (Haiku) syncs the vault after every request: Git Vault Sync first, otherwise git commit + push (never forced, conflicts left to the user). Hooks: commits go into the task's log without tokens, documents the agent writes are recorded as the agent's, the agent cannot overwrite what the user changed and has not read, subagents cannot write to the vault. Uses dev-tools, obsidian-vault, code-review, app-config-review and jira-work. Definition: workflow.json (dev-cli --workflow).",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "author": {"name": "devtam-02"},
   "keywords": ["workflow", "obsidian", "dev-cli", "report", "plan", "ticket"]
 }

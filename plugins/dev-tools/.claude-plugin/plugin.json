@@ -1,7 +1,7 @@
 {
   "name": "dev-tools",
   "description": "Daily developer tools in one plugin. Skill `logs`: a service's application logs on one environment (Kibana/Elasticsearch, read-only), summary, errors grouped by message shape, recent lines, pods. Skill `telegram`: one file or a short message to the configured Telegram group through dev-cli, checked first. Skill `sql-runner`: SQL on connections reachable only through the web SQL Runner (VMS) REST API, read-only by default; DDL/DML only after confirmation, with known tool rejections caught before sending. Skill `project-onboard`: reads a repository (architecture, conventions, build/test, pitfalls) into the project ledger of dev-cli (`dev-cli --ledger`), which every coding task reads first. Agents: project-scout (Sonnet, read-only), log-analyst (Sonnet, one per service in parallel), telegram-sender (Haiku), sql-explorer (Sonnet, read-only). Settings in ~/.dev-cli/.env. Formerly app-logs, jira-issues and telegram-send; the Jira skill moved to the jira-work plugin.",
-  "version": "1.4.0",
+  "version": "1.5.0",
   "author": {
     "name": "devtam-02"
   },
