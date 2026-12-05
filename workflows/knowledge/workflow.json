@@ -1,0 +1,24 @@
+{
+  "schema": "dev-cli/workflow",
+  "schema_version": 2,
+  "name": "knowledge",
+  "version": "0.1.0",
+  "kind": "background",
+  "engine": "kb",
+  "title": "Knowledge base: notes, drafts, approval",
+  "description": "A knowledge base in Obsidian, one work vault and one personal vault. Agents search it before answering and prepare notes as drafts through dev-cli (`dev-cli --kb`); the user approves every note before it becomes knowledge. It keeps no task: it runs behind the other workflows, and a project joins it with `dev-cli --workflow onboard knowledge --project <slug> --vault <vault>`.",
+  "readme": "README.md",
+  "requires": {
+    "vault": true,
+    "plugins": [
+      {"name": "obsidian-vault", "min": "0.3.0", "optional": true, "uses": ["vault-syncer"]}
+    ]
+  },
+  "resources": {
+    "schemas": "schemas",
+    "templates": "templates",
+    "instructions": "instructions",
+    "skills": "skills",
+    "hooks": "hooks"
+  }
+}
