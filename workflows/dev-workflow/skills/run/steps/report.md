@@ -14,7 +14,7 @@ Giao song song khi cần, mỗi agent một câu hỏi rõ, nói rõ phải tr�
 | Ghi chú cũ trong vault liên quan | `obsidian-vault:vault-reader` |
 
 Đưa cho agent: câu hỏi, repo (đường dẫn), môi trường, khoảng thời gian, đường dẫn task trong vault. Mỗi dòng
-`HUMAN` của kết quả thành một `log --kind ask`.
+`HUMAN` của kết quả thành một `log --kind ask` và được hỏi theo SKILL.md mục 3c.
 
 ## Viết
 
@@ -22,7 +22,8 @@ Giao song song khi cần, mỗi agent một câu hỏi rõ, nói rõ phải tr�
   `<!-- hd: … -->` của mục đã viết.
 - Mỗi kết luận §5 gắn (F) kèm bằng chứng hoặc (S). Bug: nguyên nhân gốc và vì sao không bị bắt sớm hơn.
 - Hotfix: §6.1 Kế hoạch ngắn là plan (bảng T: ID, Repo, Việc, Estimate, Kiểm, Hoàn tác).
-- Phân tích: §6 trả lời từng câu C; việc tiếp theo mở bằng `new --from <task>`.
+- Phân tích: §6 trả lời từng câu C; việc tiếp theo **đề xuất** thành task phát sinh (`new --from <task>`), chỉ tạo khi
+  người dùng chọn (SKILL.md mục 3b).
 - Viết §1 Tóm tắt sau cùng; cập nhật `summary` của task nếu cần.
 - Xong: `dev-cli --workflow check --doc report` và sửa các cảnh báo hợp lý.
 

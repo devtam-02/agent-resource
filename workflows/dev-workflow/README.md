@@ -13,7 +13,7 @@ report  →  plan  →  code + log  →  ticket  →  done
 | hotfix | report (with a short plan) → code → ticket; two follow-up debts due in 48 hours | task, report, log, ticket |
 | analysis | report | task, report, log |
 
-- **Where the work lives:** the Obsidian vault, `workflows/dev-workflow/<project>/<YYYY-MM-DD-slug>/`:
+- **Where the work lives:** the Obsidian vault, `workflows/dev-workflow/<project>/<YYYY-MM-DD-HHMM-slug>/`:
   `00-task.md` (state), `1-report.md`, `2-plan.md`, `3-log.md` (append-only), `4-ticket.md` (upcode guide),
   `assets/`.
 - **You stay in charge:** every document can be reviewed and edited in Obsidian at any time. The agent proposes,
@@ -47,7 +47,7 @@ report  →  plan  →  code + log  →  ticket  →  done
 | `agents/ticket-writer.md` | Sonnet, read-only: the ticket draft from `ticket --facts`, written to a temporary file |
 | `agents/vault-sync.md` | Haiku, in the background after every request: syncs the vault through `scripts/vault_sync.py` |
 | `scripts/vault_sync.py` | Pull first (nothing done when that would conflict: exit 7 with the options); Git Vault Sync; when it fails (not a conflict), `git commit` + `git push` of the vault's pending notes, never forced, never the sync plugin's settings or secret-looking files |
-| `hooks/workflow_hook.py` | commits into the log (no tokens); the agent's writes recorded as the agent's; no hand edits of `00-task.md` / `3-log.md` / `_index.md`; no overwrite of user edits not read yet; subagents never write; one line at session start when the repository has a task |
+| `hooks/workflow_hook.py` | every `dev-cli --workflow new` the agent runs goes through Claude Code's permission prompt (type, title, source task, `--use` shown), so no task is created without the user; commits into the log (no tokens); the agent's writes recorded as the agent's; no hand edits of `00-task.md` / `3-log.md` / `_index.md`; no overwrite of user edits not read yet; subagents never write; one line at session start when the repository has a task |
 | `tests/` | the hook's and the sync script's tests (`python3 -m pytest workflows/dev-workflow/tests`) |
 
 Uses: `dev-tools` (project-onboard, log-analyst, sql-explorer), `obsidian-vault`, `code-review`,

@@ -9,6 +9,9 @@ pre (PreToolUse: Bash, Write, Edit, MultiEdit)
 - The agent never writes a document the user changed and the agent has not read: ``dev-cli --workflow
   refresh`` runs first (it finds the user's changes), then the unseen list of dev-cli's state is read.
   Run ``dev-cli --workflow diff --doc <doc> --seen`` first.
+- The agent never creates a task on its own: ``dev-cli --workflow new`` always goes through Claude Code's
+  permission prompt ("ask"), with what would be created (type, title, the task it comes from, --use), so
+  the user confirms every new task, a task found while working on another one included.
 
 post (PostToolUse)
 - After ``git commit`` in a repository with an active task: ``dev-cli --workflow log --commit <hash>
@@ -37,7 +40,10 @@ READ_ACTIONS = ("list", "validate", "doctor", "tasks", "template", "standards", 
 WORKFLOW_RE = re.compile(r"\bdev-cli\b[^|;&]*--workflow(?:\s+|=)([a-z-]+)")
 COMMIT_RE = re.compile(r"\bgit\b(?:\s+-[cC]\s+\S+|\s+--[a-z-]+=\S+)*\s+commit\b")
 COMMIT_OUT_RE = re.compile(r"^\[[^\]\s]+(?: \(root-commit\))? ([0-9a-f]{7,40})\]", re.M)
-TASK_DIR_RE = re.compile(r"^\d{4}-\d{2}-\d{2}-[a-z0-9]+(?:-[a-z0-9]+)*$")
+#: ``YYYY-MM-DD-HHMM-slug``, ``YYYY-MM-DD-HHMM_N-slug`` (a task made from another one), older ``YYYY-MM-DD-slug``.
+TASK_DIR_RE = re.compile(r"^\d{4}-\d{2}-\d{2}(?:-\d{4})?(?:_\d+)?-[a-z0-9]+(?:-[a-z0-9]+)*$")
+NEW_OPTIONS = {"--type": "loại", "--title": "tên", "--slug": "slug", "--project": "project", "--repo": "repo",
+               "--jira": "Jira", "--date": "ngày", "--from": "phát sinh từ"}
 RECENT_SECONDS = 120
 
 
@@ -136,6 +142,34 @@ def agent_of(event):
 # ---- pre ------------------------------------------------------------------------------------------------
 
 
+def new_task_summary(command):
+    """What ``dev-cli --workflow new ...`` would create, in one line for the permission prompt."""
+    try:
+        words = shlex.split(command)
+    except ValueError:
+        words = command.split()
+    try:
+        start = words.index("new", next(i for i, w in enumerate(words) if w.startswith("--workflow")))
+    except (StopIteration, ValueError):
+        return ""
+    found, use = {}, False
+    rest = words[start + 1:]
+    for i, word in enumerate(rest):
+        if word in ("&&", "||", ";", "|"):
+            break
+        name, eq, value = word.partition("=")
+        if name in NEW_OPTIONS:
+            value = value if eq else (rest[i + 1] if i + 1 < len(rest) else "")
+            found.setdefault(NEW_OPTIONS[name], []).append(value)
+        elif word == "--use":
+            use = True
+    parts = [f"{label}: {', '.join(found[label])}" for label in NEW_OPTIONS.values() if label in found]
+    if "phát sinh từ" in found:
+        parts.append("tên mới = ngày giờ của task gốc + số đếm _1, _2…")
+    parts.append("chuyển task đang làm của repo sang task mới (--use)" if use else "task đang làm giữ nguyên")
+    return " · ".join(parts)
+
+
 def pre(event):
     tool = event.get("tool_name")
     args = event.get("tool_input") or {}
@@ -146,6 +180,10 @@ def pre(event):
         if agent and match and match.group(1) not in READ_ACTIONS:
             return decision("deny", f"Subagent {agent} chỉ được đọc: `dev-cli --workflow {match.group(1)}` thay đổi "
                                     "trạng thái task. Trả kết quả cho cuộc trò chuyện chính để nó ghi.")
+        if match and match.group(1) == "new":
+            summary = new_task_summary(command) or command[:200]
+            return decision("ask", f"Tạo task mới (dev-workflow) — {summary}. Chỉ đồng ý khi bạn đã yêu cầu tạo "
+                                   "đúng task này; agent không được tự tạo task phát sinh.")
         return None
     if tool not in ("Write", "Edit", "MultiEdit"):
         return None

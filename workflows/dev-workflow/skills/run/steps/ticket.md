@@ -14,7 +14,7 @@ Trước khi viết: `dev-cli --workflow standards dev-workflow ticket`. Ticket 
    Cấu hình môi trường đích: skill `app-config-review:app-config-review` khi người dùng muốn.
 3. Giao `dev-workflow:ticket-writer` (Sonnet): đường dẫn `facts.json`, đường dẫn task trong vault, các báo cáo
    code-changes, kết quả app-config-review, đường dẫn file nháp cần ghi (thư mục tạm). Agent trả `STATUS / FILES /
-   HUMAN`; mỗi dòng `HUMAN` thành `log --kind ask`.
+   HUMAN`; mỗi dòng `HUMAN` thành `log --kind ask`, hỏi theo SKILL.md mục 3c.
 4. Đọc bản nháp, sửa chỗ sai, rồi:
    ```bash
    dev-cli --workflow ticket --write <thư mục tạm>/ticket.md

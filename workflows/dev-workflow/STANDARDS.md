@@ -61,7 +61,8 @@ Người dùng sửa trong Obsidian không bị gì chặn.
 | Thứ | Dạng | Ví dụ |
 |---|---|---|
 | Project | `[a-z0-9-]`, tối đa 24 ký tự | `shop` |
-| Task | `YYYY-MM-DD-<slug>`, slug `[a-z0-9-]` không dấu, tối đa 48 ký tự | `2026-12-01-sua-loi-gui-trung` |
+| Task | `YYYY-MM-DD-HHMM-<slug>` (ngày giờ tạo), slug `[a-z0-9-]` không dấu, tối đa 48 ký tự | `2026-12-01-0930-sua-loi-gui-trung` |
+| Task phát sinh (`new --from`) | ngày giờ của task gốc + `_<n>` (số kế tiếp) | `2026-12-01-0930_1-loi-phat-sinh` |
 | Yêu cầu (report, tính năng) | `R<n>` | `R2` |
 | Câu hỏi phân tích (report, phân tích) | `C<n>` | `C1` |
 | Việc (plan §4, hotfix: report §6.1) | `T<n>`, không đổi, không dùng lại | `T3` |
@@ -69,8 +70,8 @@ Người dùng sửa trong Obsidian không bị gì chặn.
 | Câu hỏi chờ người quyết (log `ask`) | `A<n>`, do dev-cli cấp | `A1` |
 | Nợ (log `debt`) | `N<n>`, do dev-cli cấp | `N1` |
 
-Task được gọi bằng đúng tên đầy đủ (hoặc `<project>/<task>`), không bằng tiền tố: `2026-12-01-sua` không khớp
-`2026-12-01-sua-loi-gui-trung`.
+Task được gọi bằng đúng tên đầy đủ (hoặc `<project>/<task>`), không bằng tiền tố: `2026-12-01-0930-sua` không khớp
+`2026-12-01-0930-sua-loi-gui-trung`. Task cũ dạng `YYYY-MM-DD-<slug>` (không giờ) giữ nguyên tên.
 
 ### 2.4. Bằng chứng và tham chiếu
 
