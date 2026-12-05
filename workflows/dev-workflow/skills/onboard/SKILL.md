@@ -3,7 +3,8 @@ name: onboard
 description: >
   Onboard a project into the dev-workflow workflow: check the machine (`dev-cli --workflow doctor dev-workflow`),
   make sure every repository of the project has its dev-cli ledger knowledge (run /dev-tools:project-onboard first
-  where it is missing), onboard the project (`dev-cli --workflow onboard`), then fill the project file
+  where it is missing), onboard the project (`dev-cli --workflow onboard`), ask once whether workflows may prepare
+  knowledge drafts for it when the vault has a knowledge base and nothing was chosen, then fill the project file
   (`_project.md`: git conventions, configuration and upcode, what not to do) with the user. Use when the user says
   "onboard project vào dev-workflow", "dùng workflow cho project X", "thêm repo vào project", or when
   `dev-cli --workflow new` says the project is not onboarded.
@@ -38,7 +39,21 @@ argument-hint: "<slug project> <đường dẫn repo ...>"
 4. **Onboard**: người dùng đồng ý thì chạy lại lệnh ở bước 2 với `--yes`. dev-cli ghi `projects.json`, tạo
    `_project.md` và kho git của project (ngoài vault, không push).
 
-5. **Điền `_project.md`** cùng người dùng:
+5. **Knowledge của project** (chỉ khi kế hoạch ở bước 2 có dòng `knowledge base (vault <vault>): …`; không có
+   dòng đó nghĩa là vault chưa có knowledge base, bỏ qua bước này):
+   - `not chosen yet` / `chưa chọn`: hỏi người dùng **một lần** bằng AskUserQuestion: "Có cho các workflow chuẩn
+     bị nháp tri thức cho project `<slug>` không?" (bật / tắt / để sau). Bật hoặc tắt thì ghi câu trả lời:
+     ```bash
+     dev-cli --kb project <slug> --vault <vault> --capture on|off
+     ```
+     Claude Code hỏi lại một lần nữa (hook của plugin knowledge). "Để sau": không ghi gì.
+   - Đã bật mà có dòng `no folder in the knowledge base yet`: gợi ý người dùng onboard knowledge cho project
+     (skill `/knowledge:onboard`, hoặc `dev-cli --workflow onboard knowledge --project <slug> --vault <vault>`).
+     Không tự chạy lệnh đó với `--yes`: tạo thư mục project trong knowledge base là quyết định của người dùng.
+     Onboard knowledge tự bật công tắc (trừ khi đã có lựa chọn "tắt"): không cần hỏi lại câu bật / tắt.
+   - Mọi nháp tri thức đều chờ người dùng duyệt (rule `knowledge-safety`); bật công tắc không xuất bản gì.
+
+6. **Điền `_project.md`** cùng người dùng:
    - "Quy ước git": đọc `dev-cli --ledger brief --skill code --sections conventions --project <repo>` của từng repo
      và `git log --oneline -20` để thấy tiền tố nhánh, nhánh gốc, mẫu commit message; đề xuất, người dùng xác nhận.
    - "Cấu hình và upcode", "Không làm": hỏi người dùng (repo cấu hình theo môi trường, ai commit / deploy, điều cấm).
@@ -48,7 +63,7 @@ argument-hint: "<slug project> <đường dẫn repo ...>"
    - Ghi bằng Edit các mục chữ, không đụng frontmatter và khối `<!-- workflow:repos -->`. Không ghi đường dẫn máy,
      token, URL có mật khẩu.
 
-6. **Đồng bộ vault**: giao cho agent `dev-workflow:vault-sync` (Haiku, chạy nền). Agent kéo remote về trước, rồi
+7. **Đồng bộ vault**: giao cho agent `dev-workflow:vault-sync` (Haiku, chạy nền). Agent kéo remote về trước, rồi
    chạy Git Vault Sync; không được thì tự commit + push vault. Báo kết quả và bước tiếp theo: tạo task bằng
    `/dev-workflow:run`. Agent báo conflict (exit 7, chưa đổi gì): đưa người dùng các lựa chọn agent trả về bằng AskUserQuestion
    (giữ cả hai / giữ bản trên máy / lấy bản remote / để sau), áp dụng đúng lựa chọn rồi đồng bộ lại, theo mục
