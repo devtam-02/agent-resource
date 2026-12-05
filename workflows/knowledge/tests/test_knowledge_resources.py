@@ -159,7 +159,7 @@ class DefinitionTest(unittest.TestCase):
 
 
 class SkillsTest(unittest.TestCase):
-    SKILLS = ("search", "onboard", "review", "capture", "audit")
+    SKILLS = ("search", "onboard", "review", "capture", "audit", "research", "project-context")
 
     def text(self, name):
         return (ROOT / "skills" / name / "SKILL.md").read_text(encoding="utf-8")
@@ -182,7 +182,7 @@ class SkillsTest(unittest.TestCase):
                 self.assertIn(action, known, f"{name}: dev-cli --kb {action}")
 
     def test_no_skill_confirms_for_the_user(self):
-        for name in ("onboard", "review", "capture", "audit"):
+        for name in ("onboard", "review", "capture", "audit", "research", "project-context"):
             text = self.text(name)
             self.assertIn("người dùng", text)
             self.assertRegex(text, r"Không lấy mã|không lấy mã", name)
@@ -190,7 +190,7 @@ class SkillsTest(unittest.TestCase):
 
 
 class AgentsTest(unittest.TestCase):
-    AGENTS = ("knowledge-writer", "knowledge-auditor")
+    AGENTS = ("knowledge-writer", "knowledge-auditor", "knowledge-researcher", "knowledge-project")
     #: tools an agent of this workflow may have; none of them reaches the web unless its name says researcher
     READ_ONLY = {"Bash", "Read", "Grep", "Glob", "Write", "WebSearch", "WebFetch"}
 
@@ -215,6 +215,15 @@ class AgentsTest(unittest.TestCase):
             for action in re.findall(r"dev-cli --kb ([a-z][a-z-]*)", text):
                 self.assertIn(action, {"search", "list", "read", "metadata", "related", "validate", "audit",
                                        "create-draft"}, f"{name}: dev-cli --kb {action}")
+
+    def test_only_the_researcher_reaches_the_web_and_never_with_internal_names(self):
+        for name in self.AGENTS:
+            front, text = self.front(name)
+            web = {"WebSearch", "WebFetch"} & {tool.strip() for tool in front["tools"].split(",")}
+            self.assertEqual(bool(web), name == "knowledge-researcher", name)
+        _, text = self.front("knowledge-researcher")
+        self.assertIn("thuật ngữ chung", text)
+        self.assertIn("Không bịa nguồn", text)
 
     def test_only_the_writer_may_write_and_only_a_temporary_file(self):
         for name in self.AGENTS:

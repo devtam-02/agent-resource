@@ -32,6 +32,8 @@ becomes knowledge.
 | Orchestrator | the main conversation, through the skills | run every `dev-cli --kb` action; the only one that creates and changes drafts |
 | Knowledge | agent `knowledge-writer` | read the vault; write the body of a note to a temporary file |
 | Auditor | agent `knowledge-auditor` | read the vault; list what is wrong in a draft |
+| Research | agent `knowledge-researcher` | read the vault and public web sources (general terms only in a query); write what it found to a temporary file |
+| Project | agent `knowledge-project` | read a project's repositories, ledger knowledge and notes; write its present state to a temporary file |
 
 Subagents never write into a vault: the hook denies it.
 
