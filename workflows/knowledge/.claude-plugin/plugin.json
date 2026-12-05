@@ -1,0 +1,7 @@
+{
+  "name": "knowledge",
+  "description": "Workflow: a knowledge base in Obsidian (a work vault and a personal vault). Agents search it before answering and prepare notes as drafts through dev-cli (`dev-cli --kb`); the user approves every note before it becomes knowledge. A background workflow: no task, it runs beside the others (definition: workflow.json, kind background). Skill `search`: answer from the knowledge base with the note each point comes from. Skill `onboard`: a project joins the knowledge base (folder, configuration, a draft of its overview), only when the user says so. Skill `review`: sum up and check what waits for approval; the user publishes or rejects. Ships the note schema, the vault and project configuration schemas, one template per note type and the agent instructions (instructions/). Hook kb_guard: published notes, configuration files, the approval log and templates are never written directly (new note: a draft; change: a revising draft); publishing, rejecting, the capture switch and onboarding a project go through Claude Code's permission prompt; subagents only read.",
+  "version": "0.1.0",
+  "author": {"name": "devtam-02"},
+  "keywords": ["workflow", "knowledge", "obsidian", "dev-cli", "drafts", "approval", "search"]
+}

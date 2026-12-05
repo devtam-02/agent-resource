@@ -1,0 +1,40 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "dev-cli/kb-project",
+  "title": "Configuration of one project of a knowledge base",
+  "description": "The file 02-Projects/<project>/kb-project.json. Written by `dev-cli --kb project` only (the web page and the hooks go through that command); the user may read it in Obsidian. No paths of this machine, no URLs, no credentials.",
+  "x-schema-version": 1,
+  "type": "object",
+  "required": ["schema", "schema_version", "project", "capture"],
+  "properties": {
+    "schema": {"type": "string", "enum": ["dev-cli/kb-project"]},
+    "schema_version": {"type": "integer", "enum": [1]},
+    "project": {
+      "type": "string",
+      "pattern": "^[a-z0-9][a-z0-9-]{0,23}$",
+      "description": "The project's short name: the folder name, and the name other workflows use for the same project."
+    },
+    "name": {"type": "string", "maxLength": 120, "description": "Name shown to people."},
+    "capture": {
+      "type": "boolean",
+      "description": "true: workflows working on this project may prepare knowledge drafts for it. false: they never do."
+    },
+    "repos": {
+      "type": "array",
+      "items": {"type": "string", "pattern": "^[A-Za-z0-9][A-Za-z0-9._-]*$"},
+      "description": "Names of the project's code repositories (not their paths)."
+    },
+    "sources": {
+      "type": "array",
+      "items": {"type": "string", "pattern": "^[a-z0-9][a-z0-9-]{0,47}$"},
+      "description": "The workflows whose results may become drafts. Empty or missing: every workflow."
+    },
+    "domains": {
+      "type": "array",
+      "items": {"type": "string", "pattern": "^[a-z0-9][a-z0-9-]{0,39}$"},
+      "description": "The fields of knowledge this project usually touches, proposed first for a new note."
+    },
+    "updated": {"type": "string", "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$"}
+  },
+  "additionalProperties": false
+}

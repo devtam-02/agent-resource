@@ -1,0 +1,125 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "dev-cli/kb-note",
+  "title": "Properties of a knowledge note",
+  "description": "The frontmatter of every note of the knowledge base (not of system notes: workflows, code-change reports, the ledger). dev-cli checks it with `dev-cli --kb validate`; it understands type, required, properties, enum, pattern, items, minLength and maxLength, and the x-kb block below.",
+  "x-schema-version": 1,
+  "type": "object",
+  "required": ["id", "title", "type", "status", "created", "updated"],
+  "properties": {
+    "id": {
+      "type": "string",
+      "pattern": "^[0-9]{14}$",
+      "description": "When the note was created, YYYYMMDDHHmmss. Given by dev-cli for a draft; never changes, never used twice in a vault."
+    },
+    "title": {"type": "string", "minLength": 1, "maxLength": 200},
+    "type": {
+      "type": "string",
+      "enum": ["concept", "research", "tutorial", "architecture", "decision", "troubleshooting", "project", "daily", "entity"]
+    },
+    "domain": {
+      "type": "string",
+      "pattern": "^([a-z0-9][a-z0-9-]{0,39})?$",
+      "description": "One field of knowledge, lowercase with dashes: database, java, kafka. May stay empty in a draft."
+    },
+    "tags": {
+      "type": "array",
+      "items": {"type": "string", "pattern": "^[^\\s#,]+$", "maxLength": 60}
+    },
+    "status": {"type": "string", "enum": ["draft", "review", "published", "archived"]},
+    "source": {
+      "type": "array",
+      "items": {"type": "string", "minLength": 1},
+      "description": "Where the content comes from: a public URL, a book, a file name, a [[note]]. Never an internal URL."
+    },
+    "created": {"type": "string", "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$"},
+    "updated": {"type": "string", "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$"},
+    "project": {
+      "type": "string",
+      "pattern": "^[a-z0-9][a-z0-9-]{0,23}$",
+      "description": "The project a note belongs to (its folder in 02-Projects)."
+    },
+    "entity": {
+      "type": "string",
+      "enum": ["service", "table", "topic", "api", "job", "library", "system", "term"],
+      "description": "What a note of type entity stands for."
+    },
+    "aliases": {"type": "array", "items": {"type": "string", "minLength": 1}}
+  },
+  "additionalProperties": true,
+  "x-kb": {
+    "statuses": {
+      "draft": "Being written. Lives in 07-AI-Workspace/Pending-Review (agents) or 00-Inbox (the user).",
+      "review": "Finished, waiting for the user's approval.",
+      "published": "Approved by the user and moved to its place in the knowledge base.",
+      "archived": "No longer current; kept in 06-Archives."
+    },
+    "types": {
+      "concept": {
+        "template": "Concept.md",
+        "folder": "04-Knowledge/{domain}",
+        "project_folder": "02-Projects/{project}/Knowledge",
+        "requires": ["domain"]
+      },
+      "research": {
+        "template": "Research.md",
+        "folder": "04-Knowledge/{domain}",
+        "project_folder": "02-Projects/{project}/Research",
+        "requires": ["domain", "source"]
+      },
+      "tutorial": {
+        "template": "Tutorial.md",
+        "folder": "04-Knowledge/{domain}",
+        "project_folder": "02-Projects/{project}/Knowledge",
+        "requires": ["domain"]
+      },
+      "architecture": {
+        "template": "Architecture.md",
+        "folder": "04-Knowledge/{domain}",
+        "project_folder": "02-Projects/{project}/Architecture",
+        "requires": ["domain"]
+      },
+      "decision": {
+        "template": "Decision.md",
+        "folder": "04-Knowledge/{domain}",
+        "project_folder": "02-Projects/{project}/Decisions",
+        "requires": ["domain"]
+      },
+      "troubleshooting": {
+        "template": "Troubleshooting.md",
+        "folder": "04-Knowledge/{domain}",
+        "project_folder": "02-Projects/{project}/Troubleshooting",
+        "requires": ["domain"]
+      },
+      "project": {
+        "template": "Project.md",
+        "folder": "02-Projects/{project}",
+        "project_folder": "02-Projects/{project}",
+        "file": "Overview.md",
+        "requires": ["project"]
+      },
+      "daily": {
+        "template": "Daily.md",
+        "folder": "01-Daily",
+        "file": "{created}.md",
+        "requires": []
+      },
+      "entity": {
+        "template": "Entity.md",
+        "folder": "04-Knowledge/{domain}",
+        "project_folder": "02-Projects/{project}/Entities",
+        "requires": ["entity"]
+      }
+    },
+    "relations": {
+      "calls": {"inverse": "called by", "description": "Calls an API or a function of the target."},
+      "uses-table": {"inverse": "used by", "description": "Reads or writes the target table."},
+      "publishes": {"inverse": "published by", "description": "Sends messages to the target topic or queue."},
+      "consumes": {"inverse": "consumed by", "description": "Receives messages from the target topic or queue."},
+      "depends-on": {"inverse": "needed by", "description": "Cannot work without the target (a library, a system, a concept to know first)."},
+      "part-of": {"inverse": "has part", "description": "Belongs to the target (a table of a database, a service of a system)."},
+      "related": {"inverse": "related", "description": "Worth reading together; no direction."}
+    },
+    "relation_headings": ["Relations", "Quan hệ"]
+  }
+}
