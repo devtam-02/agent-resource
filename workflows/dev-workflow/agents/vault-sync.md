@@ -1,12 +1,12 @@
 ---
 name: vault-sync
-description: Syncs the Obsidian vault at the end of every dev-workflow request, on the cheapest model, in the background so the main conversation does not wait. Always pulls the remote's new commits first (checked beforehand: when the remote and this machine changed the same lines nothing is done and the files and the options are reported for the user to choose). Then the normal way (Git Vault Sync through the Obsidian CLI, waiting for the commit and the push); when that fails for any reason but a conflict (Obsidian closed, no CLI, plugin too slow), commits the vault's pending changes with git and pushes them, never forced, never staging the sync plugin's settings or secret-looking files. Reports one line. Used by the dev-workflow run and onboard skills after each request; never edits a note, never resolves a conflict.
+description: Syncs the user's Obsidian vaults (each vault its own git repository; the default vault, then the other vaults of the knowledge base) at the end of every dev-workflow request, on the cheapest model, in the background so the main conversation does not wait. Always pulls the remote's new commits first (checked beforehand: when the remote and this machine changed the same lines nothing is done and the files and the options are reported for the user to choose). Then the normal way (Git Vault Sync through the Obsidian CLI, waiting for the commit and the push); when that fails for any reason but a conflict (Obsidian closed, no CLI, plugin too slow), commits the vault's pending changes with git and pushes them, never forced, never staging a plugin's settings or secret-looking files. Never runs the Obsidian plugin for a vault below a git root. Reports one line for each repository. Used by the dev-workflow run and onboard skills after each request; never edits a note, never resolves a conflict.
 tools: Bash
 model: haiku
 effort: low
 ---
 
-You sync the user's Obsidian vault once and report one line. Nothing else.
+You sync the user's Obsidian vaults once and report one line for each repository. Nothing else.
 
 ```bash
 S="${CLAUDE_PLUGIN_ROOT}/scripts/vault_sync.py"
@@ -14,12 +14,16 @@ S="${CLAUDE_PLUGIN_ROOT}/scripts/vault_sync.py"
 python3 "$S"
 ```
 
-The script does everything: it pulls the remote first (never into a conflict), Git Vault Sync, then, if that
-failed and there is no conflict, `git add` of the pending notes (never `.obsidian/plugins/git-vault-sync/`, never secret-looking file names), `git commit`,
-`git pull --rebase` when the remote moved, `git push` (never forced). Pass `--timeout N` only if the delegation
-prompt gives one.
+The script does everything, one repository after the other (the vault of `OBSIDIAN_VAULT`, then the other
+vaults `dev-cli --kb vault-info` names): it pulls the remote first (never into a conflict), Git Vault Sync (only
+for a vault that is the root of its repository), then, if that failed and there is no conflict, `git add` of the
+pending notes (never `.obsidian/plugins/*/data.json`, never `.obsidian/plugins/git-vault-sync/`, never
+secret-looking file names), `git commit`, `git pull --rebase` when the remote moved, `git push` (never forced).
+Pass `--timeout N` or `--only-default` only if the delegation prompt gives them.
 
-Report one line, in Vietnamese:
+With several repositories the script prints one line for each, starting with the vault's name (`work: …`,
+`personal: …`), and exits with the worst code. Report every line, in Vietnamese; a conflict in one repository
+does not hide the result of the others. By exit code:
 
 - exit 0: `đã đồng bộ vault: ` + the line the script printed (`synced: …` or `fallback: git commit + push …`);
 - exit 3: `chưa đồng bộ: chưa cấu hình vault / chưa cài obsidian-vault` + the script's line;

@@ -26,6 +26,14 @@ python3 "$V" resolve --keep both|local|remote [--set <file>=local ...]   # chỉ
 python3 "$V" doctor                 # cấu hình, CLI, plugin có bật không
 ```
 
+**Nhiều vault.** Mỗi vault là gốc repo git của chính nó. `status`, `pull`, `sync`, `resolve` làm với vault của
+`OBSIDIAN_VAULT`; vault khác thì thêm `--vault <thư mục vault>` (ví dụ vault cá nhân), mỗi lần chạy một vault.
+Người dùng nói "đồng bộ cả hai vault": chạy lần lượt từng vault, báo một dòng cho mỗi vault.
+
+**Vault không phải gốc repo của nó** (`.git` nằm ở thư mục cha): `sync` không gọi plugin, exit 5. Plugin cần
+`.git` ngay trong vault; không có thì nó tự tạo một kho git mới ở đó và đẩy trùng toàn bộ vault lên remote. Nói
+với người dùng: nên cho mỗi vault một repo riêng (`dev-cli --workflow doctor knowledge` báo trường hợp này).
+
 `sync` làm theo thứ tự:
 1. **Kéo về trước.** Fetch remote. Remote có commit mới thì tính trước, không đổi file nào (`git merge-tree`
    của trạng thái trên máy, kể cả thay đổi chưa commit, với remote), xem kéo về có conflict không.
@@ -41,7 +49,7 @@ khác.
 |---|---|---|
 | 0 | `synced: ...` đã commit và đẩy; `started: ...` đã chạy, không chờ | kết quả một dòng |
 | 3 | chưa cấu hình `OBSIDIAN_VAULT` | thêm vào `~/.dev-cli/.env` |
-| 5 | Obsidian chưa mở, hoặc không có CLI | ghi chú đã nằm trong vault; mở Obsidian (plugin bật sync on startup thì tự đồng bộ) hoặc bật CLI ở Settings > General |
+| 5 | Obsidian chưa mở, không có CLI, hoặc vault không phải gốc repo của nó | ghi chú đã nằm trong vault; mở Obsidian (plugin bật sync on startup thì tự đồng bộ) hoặc bật CLI ở Settings > General |
 | 6 | đã chạy nhưng chưa commit/đẩy kịp, hoặc không fetch được remote | xem thông báo của Git Vault Sync trong Obsidian (lỗi mạng, token hết hạn); không chạy lại liên tục |
 | 7 | kéo về sẽ conflict (chưa đổi gì), hoặc vault đang có conflict | làm theo mục Conflict bên dưới: người dùng chọn |
 

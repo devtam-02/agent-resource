@@ -38,7 +38,8 @@ class VaultSyncTest(unittest.TestCase):
         git(self.vault, "commit", "-q", "-m", "init")
         git(self.vault, "push", "-q", "-u", "origin", "main")
         env = {"OBSIDIAN_VAULT_PY": str(VAULT_PY), "OBSIDIAN_VAULT": str(self.vault),
-               "OBSIDIAN_CLI": "/nonexistent/obsidian", "DEV_CLI_HOME": str(self.tmp / "home")}
+               "OBSIDIAN_CLI": "/nonexistent/obsidian", "DEV_CLI_HOME": str(self.tmp / "home"),
+               "DEV_CLI": "/nonexistent/dev-cli"}       # never the real dev-cli: it knows the real vaults
         patcher = mock.patch.dict(os.environ, env)
         patcher.start()
         self.addCleanup(patcher.stop)
@@ -137,7 +138,8 @@ class TwoVaultsOneRepositoryTest(unittest.TestCase):
         git(self.repo, "commit", "-q", "-m", "init")
         git(self.repo, "push", "-q", "-u", "origin", "main")
         env = {"OBSIDIAN_VAULT_PY": str(VAULT_PY), "OBSIDIAN_VAULT": str(self.repo / "work"),
-               "OBSIDIAN_CLI": "/nonexistent/obsidian", "DEV_CLI_HOME": str(self.tmp / "home")}
+               "OBSIDIAN_CLI": "/nonexistent/obsidian", "DEV_CLI_HOME": str(self.tmp / "home"),
+               "DEV_CLI": "/nonexistent/dev-cli"}       # never the real dev-cli: it knows the real vaults
         patcher = mock.patch.dict(os.environ, env)
         patcher.start()
         self.addCleanup(patcher.stop)
@@ -158,24 +160,159 @@ class TwoVaultsOneRepositoryTest(unittest.TestCase):
         self.assertEqual(git(self.repo, "status", "--porcelain", "-uall"),
                          "?? work/.obsidian/plugins/git-vault-sync/data.json")
 
-    def test_after_the_plugin_synced_one_vault_the_rest_of_the_repository_is_committed(self):
+    def test_the_plugin_is_never_called_for_a_vault_below_the_top_of_the_repository(self):
         (self.repo / "work" / "a.md").write_text("changed\n")
         (self.repo / "personal" / "a.md").write_text("changed\n")
         v = vault_sync.load_vault_module(str(VAULT_PY))
-
-        def plugin_sync(root, timeout, **_):
-            git(self.repo, "add", "work/a.md")
-            git(self.repo, "commit", "-q", "-m", "plugin")
-            git(self.repo, "push", "-q")
-            return "synced: commit mới"
-
         out = io.StringIO()
-        with mock.patch.object(v, "sync", side_effect=plugin_sync), \
+        with mock.patch.object(v, "sync") as plugin_sync, \
                 mock.patch.object(vault_sync, "load_vault_module", return_value=v), contextlib.redirect_stdout(out):
             self.assertEqual(vault_sync.main([]), 0)
-        self.assertIn("thay đổi ngoài vault", out.getvalue())
-        self.assertEqual(self.remote_files(), ["personal/a.md"])
+        plugin_sync.assert_not_called()
+        self.assertIn("không phải gốc repo", out.getvalue())
+        self.assertEqual(sorted(self.remote_files()), ["personal/a.md", "work/a.md"])
         self.assertEqual(git(self.repo, "status", "--porcelain"), "")
+        with mock.patch.object(vault_sync, "load_vault_module", return_value=v), contextlib.redirect_stdout(out):
+            (self.repo / "work" / "a.md").write_text("again\n")
+            self.assertEqual(vault_sync.main(["--no-fallback"]), 6)
+        self.assertEqual(git(self.repo, "status", "--porcelain"), "M work/a.md")
+
+
+@unittest.skipUnless(VAULT_PY.exists(), "obsidian-vault plugin not next to this workflow")
+class OneRepositoryPerVaultTest(unittest.TestCase):
+    """Two vaults, each the root of its own repository; dev-cli (a fake here) names them."""
+
+    def make_vault(self, name):
+        remote = self.tmp / f"{name}.git"
+        subprocess.run(["git", "init", "-q", "--bare", "-b", "main", str(remote)], check=True)
+        vault = self.tmp / name
+        subprocess.run(["git", "clone", "-q", str(remote), str(vault)], check=True, capture_output=True)
+        git(vault, "config", "user.email", "t@example.invalid")
+        git(vault, "config", "user.name", "t")
+        git(vault, "checkout", "-q", "-b", "main")
+        (vault / ".obsidian").mkdir()
+        (vault / "a.md").write_text("a\n")
+        git(vault, "add", "a.md")
+        git(vault, "commit", "-q", "-m", "init")
+        git(vault, "push", "-q", "-u", "origin", "main")
+        return vault, remote
+
+    def setUp(self):
+        self.tmp = Path(tempfile.mkdtemp())
+        self.work, self.work_remote = self.make_vault("work")
+        self.personal, self.personal_remote = self.make_vault("personal")
+        self.dev_cli = self.tmp / "dev-cli"
+        self.answer({"vaults": [{"name": "work", "path": str(self.work), "default": True},
+                                {"name": "personal", "path": str(self.personal)},
+                                {"name": "gone", "path": str(self.tmp / "gone")}]})
+        env = {"OBSIDIAN_VAULT_PY": str(VAULT_PY), "OBSIDIAN_VAULT": str(self.work),
+               "OBSIDIAN_CLI": "/nonexistent/obsidian", "DEV_CLI_HOME": str(self.tmp / "home"),
+               "DEV_CLI": str(self.dev_cli)}
+        patcher = mock.patch.dict(os.environ, env)
+        patcher.start()
+        self.addCleanup(patcher.stop)
+
+    def answer(self, data, code=0):
+        import json
+        (self.tmp / "vault-info.json").write_text(json.dumps(data))
+        self.dev_cli.write_text(f'#!/bin/sh\necho "$@" > "{self.tmp}/dev-cli-args"\n'
+                                f'cat "{self.tmp}/vault-info.json"\nexit {code}\n')
+        self.dev_cli.chmod(0o755)
+
+    def run_main(self, *argv):
+        out = io.StringIO()
+        with contextlib.redirect_stdout(out):
+            code = vault_sync.main(list(argv))
+        return code, out.getvalue().splitlines()
+
+    def subjects(self, remote):
+        return git(remote, "log", "--format=%s", "main").splitlines()
+
+    def test_every_vault_is_synced_in_its_own_repository_one_line_each(self):
+        (self.work / "w.md").write_text("w\n")
+        (self.personal / "p.md").write_text("p\n")
+        other_plugin = self.personal / ".obsidian" / "plugins" / "some-sync"
+        other_plugin.mkdir(parents=True)
+        (other_plugin / "data.json").write_text('{"token": "x"}')
+        (other_plugin / "main.js").write_text("//")
+        code, lines = self.run_main()
+        self.assertEqual(code, 0, lines)
+        self.assertEqual(len(lines), 2)
+        self.assertTrue(lines[0].startswith("work: fallback: git commit + push (1 file)"), lines)
+        self.assertTrue(lines[1].startswith("personal: fallback: git commit + push"), lines)
+        self.assertEqual((self.tmp / "dev-cli-args").read_text().split(), ["--kb", "vault-info", "--json"])
+        self.assertEqual(git(self.work_remote, "show", "--name-only", "--format=", "main").splitlines(), ["w.md"])
+        self.assertEqual(sorted(git(self.personal_remote, "show", "--name-only", "--format=", "main").splitlines()),
+                         [".obsidian/plugins/some-sync/main.js", "p.md"])
+        self.assertEqual(git(self.personal, "status", "--porcelain", "-uall"),
+                         "?? .obsidian/plugins/some-sync/data.json")
+
+    def test_a_repository_that_tracks_nothing_is_still_pulled_and_pushed(self):
+        """As made by an Obsidian sync plugin: origin/main exists, the branch has no tracking configuration."""
+        other = self.tmp / "other"
+        subprocess.run(["git", "clone", "-q", str(self.work_remote), str(other)], check=True, capture_output=True)
+        git(other, "config", "user.email", "o@example.invalid")
+        git(other, "config", "user.name", "o")
+        (other / "o.md").write_text("o\n")
+        git(other, "add", "o.md")
+        git(other, "commit", "-q", "-m", "other machine")
+        git(other, "push", "-q")
+        git(self.work, "config", "--unset", "branch.main.remote")
+        git(self.work, "config", "--unset", "branch.main.merge")
+        (self.work / "w.md").write_text("w\n")
+        code, lines = self.run_main("--only-default")
+        self.assertEqual(code, 0, lines)
+        self.assertIn("đã đẩy lên origin/main", lines[0])
+        subjects = self.subjects(self.work_remote)
+        self.assertIn("dev-workflow fallback", subjects[0])
+        self.assertEqual(subjects[1], "other machine")
+        self.assertTrue((self.work / "o.md").is_file())
+        self.assertEqual(git(self.work, "status", "--porcelain"), "")
+
+    def test_a_conflict_in_one_repository_does_not_stop_the_other(self):
+        other = self.tmp / "other"
+        subprocess.run(["git", "clone", "-q", str(self.work_remote), str(other)], check=True, capture_output=True)
+        git(other, "config", "user.email", "o@example.invalid")
+        git(other, "config", "user.name", "o")
+        (other / "a.md").write_text("remote\n")
+        git(other, "commit", "-qam", "other machine")
+        git(other, "push", "-q")
+        (self.work / "a.md").write_text("local\n")
+        (self.personal / "p.md").write_text("p\n")
+        code, lines = self.run_main()
+        self.assertEqual(code, 7)
+        self.assertTrue(lines[0].startswith("work: "), lines)
+        self.assertEqual((self.work / "a.md").read_text(), "local\n")
+        self.assertEqual(self.subjects(self.work_remote)[0], "other machine")
+        self.assertTrue(any(line.startswith("personal: fallback: git commit + push") for line in lines), lines)
+        self.assertIn("dev-workflow fallback", self.subjects(self.personal_remote)[0])
+
+    def test_without_dev_cli_only_the_default_vault(self):
+        (self.work / "w.md").write_text("w\n")
+        (self.personal / "p.md").write_text("p\n")
+        for broken in (lambda: self.answer({}, code=3), lambda: self.dev_cli.write_text("#!/bin/sh\necho not json\n"),
+                       lambda: self.dev_cli.unlink()):
+            broken()
+            code, lines = self.run_main()
+            self.assertEqual(code, 0, lines)
+            self.assertEqual(len(lines), 1)
+            self.assertFalse(lines[0].startswith("work:"), lines)
+        self.assertEqual(self.subjects(self.personal_remote), ["init"])
+        self.assertEqual(git(self.personal, "status", "--porcelain"), "?? p.md")
+
+    def test_only_default_and_the_plugin_for_a_vault_at_the_top(self):
+        (self.personal / "p.md").write_text("p\n")
+        code, lines = self.run_main("--only-default")
+        self.assertEqual((code, len(lines)), (0, 1))
+        self.assertEqual(self.subjects(self.personal_remote), ["init"])
+        v = vault_sync.load_vault_module(str(VAULT_PY))
+        seen = []
+        with mock.patch.object(v, "sync", side_effect=lambda root, timeout: seen.append(root) or "synced: x"), \
+                mock.patch.object(vault_sync, "load_vault_module", return_value=v):
+            code, lines = self.run_main()
+        self.assertEqual(code, 0)
+        self.assertEqual(seen, [os.path.realpath(self.work), os.path.realpath(self.personal)])
+        self.assertEqual(lines, ["work: synced: x", "personal: synced: x"])
 
 
 if __name__ == "__main__":

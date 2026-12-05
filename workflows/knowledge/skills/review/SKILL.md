@@ -70,6 +70,8 @@ Người dùng cũng duyệt được trên trang Knowledge của `dev-cli web`:
 ## 4. Sau khi duyệt
 
 Người dùng muốn đẩy vault: agent `obsidian-vault:vault-syncer` chạy nền, một lần.
+Ghi chú nằm ở vault không phải vault mặc định (ví dụ `personal`): nêu thư mục vault đó cho agent (`--vault`), vì
+mỗi vault là một repo git riêng.
 
 ## Không làm
 

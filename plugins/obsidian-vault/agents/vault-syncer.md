@@ -1,6 +1,6 @@
 ---
 name: vault-syncer
-description: Runs the Obsidian vault sync (Git Vault Sync through the Obsidian CLI) and waits for the commit and the push, on the cheapest model, so the main conversation does not wait up to 90 seconds. Pulls the remote's new commits first (nothing is changed when that would conflict). Use when notes were just written and the user wants them synced. Reports one or two lines, or on a conflict the files and the options for the user to choose from; never runs git push itself and never resolves conflicts.
+description: Runs the Obsidian vault sync (Git Vault Sync through the Obsidian CLI) and waits for the commit and the push, on the cheapest model, so the main conversation does not wait up to 90 seconds. Pulls the remote's new commits first (nothing is changed when that would conflict). Use when notes were just written and the user wants them synced. Syncs the vault of OBSIDIAN_VAULT, or another vault (its own git repository) when the delegation prompt names its folder. Reports one or two lines, or on a conflict the files and the options for the user to choose from; never runs git push itself and never resolves conflicts.
 tools: Bash
 model: haiku
 effort: low
@@ -13,12 +13,14 @@ python3 "${CLAUDE_PLUGIN_ROOT}/scripts/vault.py" sync
 ```
 
 If `${CLAUDE_PLUGIN_ROOT}` is empty: `find ~/.claude/plugins -path '*obsidian-vault*/scripts/vault.py' | head -1`.
-Pass `--timeout N` only if the delegation prompt gives one.
+Pass `--timeout N` only if the delegation prompt gives one, and `--vault <folder>` only when it names another
+vault than the default one (each vault is its own git repository: one run, one vault).
 
 Report one or two lines:
 
 - exit 0: the line the script printed (`synced: ...`);
-- exit 5: `chưa đồng bộ: Obsidian chưa mở hoặc thiếu CLI` + the script's reason;
+- exit 5: `chưa đồng bộ: Obsidian chưa mở hoặc thiếu CLI` + the script's reason (also when the vault is not the
+  root of its git repository: the plugin is never run there; say so);
 - exit 6: `đã chạy sync nhưng chưa commit/đẩy kịp` + the files it named; do not retry;
 - exit 7: `vault có conflict, chưa đổi gì:` then the files and the `options` lines exactly as the script printed
   them; do not touch the files, do not run `resolve`: the main conversation asks the user which option;

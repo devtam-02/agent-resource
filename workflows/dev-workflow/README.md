@@ -45,8 +45,8 @@ report  →  plan  →  code + log  →  ticket  →  done
 | `skills/onboard/` | `/dev-workflow:onboard`: doctor, ledger knowledge first, onboard, fill `_project.md` with the user |
 | `agents/workflow-scout.md` | Sonnet, read-only: code, config and notes for the report |
 | `agents/ticket-writer.md` | Sonnet, read-only: the ticket draft from `ticket --facts`, written to a temporary file |
-| `agents/vault-sync.md` | Haiku, in the background after every request: syncs the vault through `scripts/vault_sync.py` |
-| `scripts/vault_sync.py` | Pull first (nothing done when that would conflict: exit 7 with the options); Git Vault Sync; when it fails (not a conflict), `git commit` + `git push` of the vault's pending notes, never forced, never the sync plugin's settings or secret-looking files |
+| `agents/vault-sync.md` | Haiku, in the background after every request: syncs the vaults through `scripts/vault_sync.py`, one line for each repository |
+| `scripts/vault_sync.py` | For the repository of every vault (the one of `OBSIDIAN_VAULT`, then those `dev-cli --kb vault-info --json` names; each vault is the root of its own repository): pull first (nothing done when that would conflict: exit 7 with the options); Git Vault Sync, never for a vault below a git root; when it fails (not a conflict), `git commit` + `git push` of the pending notes, never forced, never a plugin's settings (`.obsidian/plugins/*/data.json`) or secret-looking files. One line for each repository; a conflict in one does not stop the others |
 | `hooks/workflow_hook.py` | every `dev-cli --workflow new` the agent runs goes through Claude Code's permission prompt (type, title, source task, `--use` shown), so no task is created without the user; commits into the log (no tokens); the agent's writes recorded as the agent's; no hand edits of `00-task.md` / `3-log.md` / `_index.md`; no overwrite of user edits not read yet; subagents never write; one line at session start when the repository has a task |
 | `tests/` | the hook's and the sync script's tests (`python3 -m pytest workflows/dev-workflow/tests`) |
 

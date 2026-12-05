@@ -89,6 +89,8 @@ người dùng có mã đó (xem skill `knowledge:review`).
 
 Khi người dùng muốn đẩy: agent `obsidian-vault:vault-syncer` (hoặc `dev-workflow:vault-sync` khi đang trong một
 task dev-workflow), chạy nền, một lần. Conflict thì người dùng chọn.
+Mỗi vault là một repo git riêng: vault không phải vault mặc định thì nêu thư mục vault cho `vault-syncer`
+(`--vault`); `dev-workflow:vault-sync` đồng bộ mọi vault.
 
 ## Không làm
 

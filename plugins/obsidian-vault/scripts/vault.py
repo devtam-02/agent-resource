@@ -15,7 +15,7 @@ Settings (~/.dev-cli/.env, or the process environment):
   OBSIDIAN_BACKUP_DIR     where --overwrite keeps the previous version. Default: ~/.cache/obsidian-vault/backups
   OBSIDIAN_AUTO_SYNC      on: write/append/prop print `auto-sync: on`, telling the agent to run sync. Default: off
 
-  vault.py doctor | status
+  vault.py doctor | status [--vault FOLDER]
   vault.py list [FOLDER] [--recent N] [--tag T] [--prop K=V]
   vault.py search TEXT [--folder F] [--tag T] [--prop K=V] [--regex] [--case] [--limit N]
   vault.py read NOTE [--section HEADING] [--props] [--outline] [--max-lines N]
@@ -27,6 +27,9 @@ Settings (~/.dev-cli/.env, or the process environment):
   vault.py sync [--timeout N] [--no-wait] [--no-pull]
   vault.py pull [--check]
   vault.py resolve --keep both|local|remote [--set FILE=both|local|remote ...]
+
+status, sync, pull and resolve take --vault FOLDER: another vault than the one of OBSIDIAN_VAULT. Each vault
+is the root of its own git repository; sync never runs the Obsidian plugin for a vault below a git root.
 
 NOTE is a path relative to the vault (folder/note.md, the .md may be left out) or a bare note name,
 resolved like a wikilink. .obsidian/, .git/ and .trash/ are never read or written.
@@ -80,7 +83,14 @@ class VaultError(Exception):
 
 # ---------------------------------------------------------------- vault and paths
 
-def vault_root():
+def vault_root(folder=None):
+    """The vault to work in: ``folder`` (``--vault`` of sync, pull, status, resolve: another vault of the user,
+    each vault being its own git repository), else the one of OBSIDIAN_VAULT."""
+    if folder:
+        root = os.path.realpath(os.path.expanduser(folder))
+        if not os.path.isdir(root):
+            raise VaultError(f"--vault không phải thư mục: {root}", 3)
+        return root
     raw, source = setting("OBSIDIAN_VAULT")
     if not raw:
         raise VaultError(f"chưa cấu hình OBSIDIAN_VAULT (thêm OBSIDIAN_VAULT=<thư mục vault> vào {dev_cli_env_path()})", 3)
@@ -88,6 +98,11 @@ def vault_root():
     if not os.path.isdir(root):
         raise VaultError(f"OBSIDIAN_VAULT không phải thư mục: {root}", 3)
     return root
+
+
+def is_default_vault(root):
+    raw = setting("OBSIDIAN_VAULT")[0]
+    return bool(raw) and os.path.realpath(os.path.expanduser(raw)) == os.path.realpath(root)
 
 
 def rel(root, path):
@@ -483,6 +498,16 @@ def ahead_behind(root):
     return ahead, behind, upstream
 
 
+def upstream_args(upstream):
+    """Arguments naming the remote branch for ``git pull`` / ``git push`` when the branch tracks nothing: a
+    repository made by an Obsidian sync plugin has ``origin/<branch>`` and no tracking configuration.
+    ``()`` when git knows the upstream itself."""
+    if not upstream or upstream == "@{u}" or "/" not in upstream:
+        return ()
+    remote, branch = upstream.split("/", 1)
+    return (remote, branch)
+
+
 def mask_url(url):
     return re.sub(r"//[^/@\s]+@", "//***@", url)
 
@@ -530,7 +555,7 @@ def cmd_doctor(args):
 
 
 def cmd_status(args):
-    root = vault_root()
+    root = vault_root(getattr(args, "vault", None))
     if not is_git(root):
         raise VaultError("vault không phải git repo", 3)
     root = git_root(root)
@@ -988,13 +1013,16 @@ def pull(root):
         raise VaultError(conflict_message(info["conflicts"], info["upstream"]), 7)
     wait_for_lock(root)
     code, _, err = git_env(root, "-c", "core.hooksPath=/dev/null", "pull", "--quiet", "--rebase", "--autostash",
-                           "--no-edit")
+                           "--no-edit", *upstream_args(info["upstream"]))
     if code or conflicts(root):
         bad = conflicts(root)
         if operation_in_progress(root) == "rebase":
             git(root, "rebase", "--abort")
-        raise VaultError("kéo về bị dừng giữa chừng (đã trả lại như cũ): " + (", ".join(bad) or clean(err)[:200]) +
-                         "\n" + conflict_message(bad or info["incoming"], info["upstream"]), 7)
+        if not bad:
+            # git refused for another reason than a conflict: nothing to choose, nothing pushed
+            raise VaultError("không kéo được remote về (đã trả lại như cũ): " + clean(err)[:200], 6)
+        raise VaultError("kéo về bị dừng giữa chừng (đã trả lại như cũ): " + ", ".join(bad) +
+                         "\n" + conflict_message(bad, info["upstream"]), 7)
     return f"pull: đã kéo {info['behind']} commit từ {info['upstream']} ({len(info['incoming'])} file)"
 
 
@@ -1130,7 +1158,7 @@ def resolve_conflicts(root, keep, overrides=None):
 
 
 def cmd_pull(args):
-    root = git_root(vault_root())
+    root = git_root(vault_root(getattr(args, "vault", None)))
     if args.check:
         if not is_git(root):
             raise VaultError("vault không phải git repo", 3)
@@ -1156,7 +1184,7 @@ def cmd_resolve(args):
         if not sep or not path:
             raise VaultError(f"--set cần dạng <file>=both|local|remote: {item}", 2)
         overrides[path] = value
-    for line in resolve_conflicts(git_root(vault_root()), args.keep, overrides):
+    for line in resolve_conflicts(git_root(vault_root(getattr(args, "vault", None))), args.keep, overrides):
         print(line)
     return 0
 
@@ -1164,7 +1192,9 @@ def cmd_resolve(args):
 def run_sync_command(root):
     cli = setting("OBSIDIAN_CLI", "obsidian")[0]
     command = setting("OBSIDIAN_SYNC_COMMAND", "git-vault-sync:sync")[0]
-    name = setting("OBSIDIAN_VAULT_NAME", os.path.basename(root))[0]
+    # OBSIDIAN_VAULT_NAME names the vault of OBSIDIAN_VAULT; any other vault goes by its folder name.
+    name = setting("OBSIDIAN_VAULT_NAME", os.path.basename(root))[0] if is_default_vault(root) \
+        else os.path.basename(root)
     exe = shutil.which(os.path.expanduser(cli))
     if not exe:
         raise VaultError(f"không thấy Obsidian CLI `{cli}` (Obsidian > Settings > General > Command line "
@@ -1190,12 +1220,17 @@ def sync(root, timeout, wait=True, poll=2.0, pull_first=True):
     ``pull_first``: bring the remote's new commits in before the plugin commits and pushes (nothing is changed
     when that would conflict: code 7 with the options).
 
-    ``root`` is the vault. When it is a folder of a bigger repository (``work/``), git runs at the top of that
-    repository and only the vault's own changes are waited for: the plugin of one vault commits that vault.
+    ``root`` is the vault, and the top of its own git repository. A vault that is a folder of a bigger repository
+    (``work/`` below the ``.git``) is never handed to the plugin: the plugin needs ``.git`` in the vault, and
+    without it makes a second repository there and pushes the whole vault again. Code 5: the caller commits
+    and pushes with git, at the top of the repository.
     """
     vault, git_repo = root, is_git(root)
     root = git_root(vault) if git_repo else vault
     under = vault_prefix(root, vault)
+    if under:
+        raise VaultError(f"vault không phải gốc repo git của nó (repo bắt đầu ở {root}): không gọi plugin đồng bộ "
+                         "của Obsidian; đồng bộ bằng git ở gốc repo, hoặc cho vault một repo riêng", 5)
     pulled = ""
     if git_repo:
         bad = conflicts(root)
@@ -1236,7 +1271,7 @@ def sync(root, timeout, wait=True, poll=2.0, pull_first=True):
 
 
 def cmd_sync(args):
-    root = vault_root()
+    root = vault_root(getattr(args, "vault", None))
     timeout = args.timeout
     if timeout is None:
         raw = setting("OBSIDIAN_SYNC_TIMEOUT", "90")[0]
@@ -1249,7 +1284,13 @@ def main(argv=None):
     parser = argparse.ArgumentParser(prog="vault.py", description="Read, write and sync an Obsidian vault.")
     sub = parser.add_subparsers(dest="command", required=True)
     sub.add_parser("doctor", help="settings, vault, sync plugin, CLI").set_defaults(func=cmd_doctor)
-    sub.add_parser("status", help="git state of the vault: pending changes, ahead/behind, conflicts").set_defaults(func=cmd_status)
+    def vault_option(parser_):
+        parser_.add_argument("--vault", metavar="FOLDER",
+                             help="another vault than the one of OBSIDIAN_VAULT (each vault is its own repository)")
+
+    p = sub.add_parser("status", help="git state of the vault: pending changes, ahead/behind, conflicts")
+    vault_option(p)
+    p.set_defaults(func=cmd_status)
 
     p = sub.add_parser("list", help="list notes")
     p.add_argument("folder", nargs="?")
@@ -1317,15 +1358,18 @@ def main(argv=None):
     p.add_argument("--timeout", type=int)
     p.add_argument("--no-wait", action="store_true")
     p.add_argument("--no-pull", action="store_true", help="do not bring the remote's new commits in first")
+    vault_option(p)
     p.set_defaults(func=cmd_sync)
 
     p = sub.add_parser("pull", help="bring the remote's new commits in (nothing changed if that would conflict)")
     p.add_argument("--check", action="store_true", help="only tell what pulling would do, and the conflicts")
+    vault_option(p)
     p.set_defaults(func=cmd_pull)
 
     p = sub.add_parser("resolve", help="merge the remote in with the user's choice per conflicting file, commit")
     p.add_argument("--keep", required=True, choices=STRATEGIES, help="for every conflicting file")
     p.add_argument("--set", action="append", metavar="FILE=STRATEGY", help="another choice for one file")
+    vault_option(p)
     p.set_defaults(func=cmd_resolve)
 
     args = parser.parse_args(argv)

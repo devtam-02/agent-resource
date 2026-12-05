@@ -1,24 +1,31 @@
 #!/usr/bin/env python3
-"""Sync the Obsidian vault at the end of every dev-workflow request.
+"""Sync the user's Obsidian vaults at the end of every dev-workflow request.
+
+Every vault is synced, one git repository after the other: the vault of ``OBSIDIAN_VAULT`` first, then the
+other vaults of the knowledge base (``dev-cli --kb vault-info --json``; without dev-cli or without a knowledge
+base, only the first). One line is printed for each repository. For each one:
 
 1. The normal way: obsidian-vault's ``vault.py sync``: bring the remote's new commits in first, then Git Vault
-   Sync through the Obsidian CLI, waiting for the commit and the push.
-2. When that fails for any reason but a conflict (Obsidian closed, no CLI, the plugin too slow, the command
-   failed): pull the remote first (``vault.py pull``), then commit the vault's pending changes with git and push
-   them, never forced.
+   Sync through the Obsidian CLI, waiting for the commit and the push. Only for a vault that is the root of
+   its own repository: below a git root the plugin is never called (it would make a second repository inside
+   the vault and push everything twice).
+2. When that fails for any reason but a conflict (Obsidian closed, no CLI, the vault not open, the plugin too
+   slow, the command failed): pull the remote first (``vault.py pull``), then commit the pending changes with
+   git and push them, never forced.
 
 Pulling never makes a conflict: it is worked out first, without touching any file, and when the remote and
 this machine changed the same lines nothing is done (exit 7) and the options are printed for the user to pick
 (``vault.py resolve --keep both|local|remote``).
 
-Never stages the sync plugin's settings (``.obsidian/plugins/git-vault-sync/data.json`` holds a token), the
-plugin's ``excludePaths`` or files whose name looks like a secret; never resolves a conflict; never force-pushes.
+Never stages the settings of an Obsidian plugin (``.obsidian/plugins/*/data.json`` may hold a token), the sync
+plugin's folder, its ``excludePaths`` or files whose name looks like a secret; never resolves a conflict; never
+force-pushes.
 
-The vault may be a folder of a bigger repository (two vaults, ``work/`` and ``personal/``, in one repository):
-git then works at the top of that repository, and the fallback commits every vault's changes.
+Several vaults that are folders of one repository (``work/`` and ``personal/`` below one ``.git``) are synced
+as that one repository, with git, at its top. A conflict in one repository does not stop the others.
 
 Exit codes: 0 synced (or nothing to sync), 3 vault not configured, 6 not pushed (committed locally or
-nothing committed), 7 conflict (nothing done).
+nothing committed), 7 conflict (nothing done in that repository). With several repositories: the worst one.
 """
 
 import argparse
@@ -26,7 +33,10 @@ import datetime
 import fnmatch
 import glob
 import importlib.util
+import json
 import os
+import shutil
+import subprocess
 import sys
 import time
 
@@ -34,7 +44,10 @@ SECRET_NAMES = (".env", ".env.*", "*.pem", "*.key", "*.p12", "*.pfx", "id_rsa*",
                 "*secret*", "*.token")
 #: Never staged, at the top of the repository or in any vault below it (work/.obsidian/...).
 NEVER_STAGE_PARTS = (".git/", ".obsidian/plugins/git-vault-sync/")
+#: Settings of any Obsidian plugin: they may hold a token.
+NEVER_STAGE_PATTERNS = ("*/.obsidian/plugins/*/data.json",)
 LOCK_WAIT = 15
+VAULT_INFO_TIMEOUT = 60
 
 
 def find_vault_py():
@@ -66,7 +79,47 @@ def looks_secret(path):
 
 
 def never_stage(path):
-    return any(("/" + path).find("/" + part) >= 0 for part in NEVER_STAGE_PARTS)
+    rooted = "/" + path
+    return any(rooted.find("/" + part) >= 0 for part in NEVER_STAGE_PARTS) or \
+        any(fnmatch.fnmatch(rooted, pattern) for pattern in NEVER_STAGE_PATTERNS)
+
+
+def knowledge_vaults():
+    """``[(name, folder)]`` of the knowledge base's vaults, as dev-cli knows them; [] when dev-cli is missing,
+    fails or has none. ``DEV_CLI`` names another executable."""
+    exe = os.environ.get("DEV_CLI", "").strip() or shutil.which("dev-cli")
+    if not exe:
+        return []
+    try:
+        done = subprocess.run([exe, "--kb", "vault-info", "--json"], capture_output=True, text=True,
+                              timeout=VAULT_INFO_TIMEOUT, stdin=subprocess.DEVNULL)
+        data = json.loads(done.stdout) if done.returncode == 0 else {}
+    except (OSError, ValueError, subprocess.TimeoutExpired):
+        return []
+    found = []
+    for item in data.get("vaults", []) if isinstance(data, dict) else []:
+        if isinstance(item, dict) and item.get("path") and os.path.isdir(str(item["path"])):
+            found.append((str(item.get("name") or os.path.basename(str(item["path"]))), str(item["path"])))
+    return found
+
+
+def repositories(v, root, others):
+    """``[(label, repository top, the vault at that top or "")]``: the repository of ``root`` first, then those
+    of the other vaults, each once. A folder in no repository stands for itself."""
+    found = []
+    names = {os.path.realpath(folder): name for name, folder in others}
+    for folder in [root] + [folder for _, folder in others]:
+        folder = os.path.realpath(folder)
+        top = v.git_root(folder) if hasattr(v, "git_root") and v.is_git(folder) else folder
+        label = names.get(folder) or os.path.basename(folder)
+        for item in found:
+            if item["top"] == top:
+                item["labels"].append(label)
+                item["vault"] = item["vault"] or (folder if folder == top else "")
+                break
+        else:
+            found.append({"top": top, "labels": [label], "vault": folder if folder == top else ""})
+    return [("+".join(dict.fromkeys(item["labels"])), item["top"], item["vault"]) for item in found]
 
 
 def wait_for_lock(root):
@@ -139,7 +192,12 @@ def fallback(v, root, reason):
     if not ahead:
         tail = f"; bỏ qua {len(skipped)} file: {', '.join(skipped[:5])}" if skipped else ""
         return 0, f"fallback: không có gì để đẩy ({reason}){tail}"
-    code, _ = v.git(root, "push", "-q", timeout=120)
+    # A repository made by an Obsidian sync plugin tracks nothing: name the remote branch then.
+    target = ()
+    if upstream != "@{u}" and "/" in upstream:
+        remote, branch = upstream.split("/", 1)
+        target = (remote, f"HEAD:refs/heads/{branch}")
+    code, _ = v.git(root, "push", "-q", *target, timeout=120)
     if code:
         return 6, f"đã commit {committed or 'local'} nhưng git push lỗi ({reason}); thử lại sau hoặc mở Obsidian"
     head = v.git(root, "log", "-1", "--format=%h %s")[1]
@@ -149,10 +207,34 @@ def fallback(v, root, reason):
     return 0, f"fallback: git commit + push ({files}), HEAD {head}, đã đẩy lên {upstream} (vì {reason}){got}{tail}"
 
 
+def sync_one(v, top, vault, timeout, no_fallback):
+    """One repository -> (exit code, line). ``vault``: the vault at its top ("" when its vaults lie below)."""
+    if vault:
+        try:
+            return 0, v.sync(vault, timeout)
+        except v.VaultError as exc:
+            if exc.code == 7 or no_fallback:
+                return exc.code, str(exc)
+            reason = str(exc).split(":")[0][:80]
+    elif no_fallback:
+        return 6, "chưa đồng bộ: vault không phải gốc repo git của nó, plugin đồng bộ của Obsidian không được gọi"
+    else:
+        reason = "vault không phải gốc repo git của nó"
+    return fallback(v, top, reason)
+
+
+def worst(codes):
+    for code in (7, 6):
+        if code in codes:
+            return code
+    return next((code for code in codes if code), 0)
+
+
 def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("--timeout", type=int, default=None, help="seconds to wait for Git Vault Sync (default 90)")
     parser.add_argument("--no-fallback", action="store_true", help="only try Git Vault Sync")
+    parser.add_argument("--only-default", action="store_true", help="only the vault of OBSIDIAN_VAULT")
     args = parser.parse_args(argv)
 
     path = find_vault_py()
@@ -169,22 +251,13 @@ def main(argv=None):
     if timeout is None:
         raw = v.setting("OBSIDIAN_SYNC_TIMEOUT", "90")[0]
         timeout = int(raw) if str(raw).isdigit() else 90
-    # Several vaults in one repository (work/, personal/): git works at the top of the repository.
-    repo = v.git_root(root) if hasattr(v, "git_root") and v.is_git(root) else root
-    try:
-        print(v.sync(root, timeout))
-        # The plugin commits the vault it runs in; what changed elsewhere in the repository is committed here.
-        if args.no_fallback or repo == root or not v.pending(repo):
-            return 0
-        reason = "thay đổi ngoài vault đang mở"
-    except v.VaultError as exc:
-        if exc.code == 7 or args.no_fallback:
-            print(str(exc))
-            return exc.code
-        reason = str(exc).split(":")[0][:80]
-    code, line = fallback(v, repo, reason)
-    print(line)
-    return code
+    repos = repositories(v, root, [] if args.only_default else knowledge_vaults())
+    codes = []
+    for label, top, vault in repos:
+        code, line = sync_one(v, top, vault, timeout, args.no_fallback)
+        codes.append(code)
+        print(f"{label}: {line}" if len(repos) > 1 else line)
+    return worst(codes)
 
 
 if __name__ == "__main__":

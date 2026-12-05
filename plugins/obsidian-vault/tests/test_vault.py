@@ -283,13 +283,54 @@ class VaultTest(unittest.TestCase):
         self.assertIn("personal/p.md", out)
         code, out, _ = self.run_cli("doctor")
         self.assertIn("git root:", out)
-        # the plugin of the work vault commits that vault only: sync does not wait for personal/
-        self.fake_cli(f'git -C "{repo}" add -- work/a.md >/dev/null && git -C "{repo}" commit -qm sync && '
-                      f'git -C "{repo}" push -q origin main 2>/dev/null\necho "Executed: git-vault-sync:sync"')
+        # the plugin needs .git in the vault: below a git root it is never called (it would make a second
+        # repository in the vault and push everything twice); the caller syncs with git instead
+        called = os.path.join(self.tmp.name, "called")
+        self.fake_cli(f'touch "{called}"\necho "Executed: git-vault-sync:sync"')
         code, out, err = self.run_cli("sync", "--timeout", "5")
+        self.assertEqual(code, 5)
+        self.assertIn("không phải gốc repo", err)
+        self.assertFalse(os.path.exists(called))
+        self.assertEqual(sorted(p for _, p in vault.pending(repo)), ["personal/p.md", "work/a.md"])
+
+    def test_another_vault_with_its_own_repository(self):
+        """--vault: the personal vault, the root of its own repository, next to the one of OBSIDIAN_VAULT."""
+        self.make_git_vault()
+        other = os.path.realpath(os.path.join(self.tmp.name, "personal-notes"))
+        remote = os.path.join(self.tmp.name, "personal.git")
+        subprocess.run(["git", "init", "-q", "--bare", "-b", "main", remote], check=True)
+        os.makedirs(os.path.join(other, ".obsidian"))
+        with open(os.path.join(other, "p.md"), "w") as fh:
+            fh.write("p\n")
+        git(other, "init", "-q", "-b", "main")
+        git(other, "config", "user.email", "t@example.com")
+        git(other, "config", "user.name", "t")
+        git(other, "add", "--", "p.md")
+        git(other, "commit", "-q", "-m", "init")
+        git(other, "remote", "add", "origin", remote)
+        git(other, "push", "-q", "-u", "origin", "main")
+        with open(os.path.join(other, "p.md"), "w") as fh:
+            fh.write("changed\n")
+        self.note("work/Plan.md", "changed in the default vault\n")
+        code, out, _ = self.run_cli("status", "--vault", other)
+        self.assertEqual(code, 0)
+        self.assertIn("p.md", out)
+        self.assertNotIn("work/Plan.md", out)
+        code, out, _ = self.run_cli("pull", "--check", "--vault", other)
+        self.assertEqual(code, 0)
+        os.environ["OBSIDIAN_VAULT_NAME"] = "my-vault"       # names the default vault only
+        self.addCleanup(os.environ.pop, "OBSIDIAN_VAULT_NAME", None)
+        self.fake_cli(f'echo "$@" > "{self.tmp.name}/args"\n'
+                      f'git -C "{other}" add -- p.md >/dev/null && git -C "{other}" commit -qm sync && '
+                      f'git -C "{other}" push -q origin main 2>/dev/null\necho "Executed: git-vault-sync:sync"')
+        code, out, err = self.run_cli("sync", "--timeout", "5", "--vault", other)
         self.assertEqual(code, 0, err)
         self.assertIn("synced: commit mới", out)
-        self.assertEqual([p for _, p in vault.pending(repo)], ["personal/p.md"])
+        with open(os.path.join(self.tmp.name, "args")) as fh:
+            self.assertEqual(fh.read().split(), ["command", "id=git-vault-sync:sync", "vault=personal-notes"])
+        self.assertEqual([p for _, p in vault.pending(self.root)], ["work/Plan.md"])     # the default vault: untouched
+        code, _, err = self.run_cli("status", "--vault", os.path.join(self.tmp.name, "nowhere"))
+        self.assertEqual(code, 3)
 
     def test_sync_times_out_when_nothing_is_committed(self):
         self.make_git_vault()
