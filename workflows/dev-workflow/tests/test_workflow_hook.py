@@ -102,6 +102,17 @@ class PreTest(Base):
             (folder / "00-task.md").write_text(f"---\nworkflow: dev-workflow\ntask: {name}\n---\n# x\n")
             self.assertEqual(kind(self.write(folder / "3-log.md")), "deny")
 
+    def test_task_folders_deeper_in_the_vault_are_ours(self):
+        # WORKFLOWS_VAULT_DIR=07-AI-Workspace/workflows, the vault being the work/ folder of its repository
+        folder = self.tmp / "repo" / "work" / "07-AI-Workspace" / "workflows" / "dev-workflow" / "shop" / TASK
+        folder.mkdir(parents=True)
+        (folder / "00-task.md").write_text(f"---\nworkflow: dev-workflow\ntask: {TASK}\n---\n# x\n")
+        (folder / "1-report.md").write_text("---\ndoc: report\n---\n# r\n")
+        self.assertEqual(kind(self.write(folder / "00-task.md")), "deny")
+        self.assertEqual(kind(self.write(folder / "3-log.md")), "deny")
+        self.assertEqual(kind(self.write(folder / "1-report.md", agent="Explore")), "deny")
+        self.assertIsNone(self.write(folder / "1-report.md"))
+
 
 class PostTest(Base):
     def repo(self, active=True):

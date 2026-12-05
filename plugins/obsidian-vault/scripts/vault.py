@@ -390,15 +390,45 @@ def is_git(root):
     return git(root, "rev-parse", "--is-inside-work-tree")[1] == "true"
 
 
-def excluded_paths(root):
-    """excludePaths of Git Vault Sync (only that key is read from its settings file)."""
+def git_root(root):
+    """Top folder of the git repository holding the vault: the vault itself, or a folder above it when several
+    vaults share one repository (``work/``, ``personal/``). ``root`` itself when it is in no repository.
+
+    Every git command below runs there: git names files from the top of the repository."""
+    code, out = git(root, "rev-parse", "--show-toplevel")
+    return os.path.realpath(out) if code == 0 and out else root
+
+
+def vault_prefix(repo, root):
+    """``work/`` when the vault ``root`` is that folder of the repository ``repo``; "" when they are the same."""
+    relative = os.path.relpath(os.path.realpath(root), os.path.realpath(repo)).replace(os.sep, "/")
+    return "" if relative in (".", "") or relative.startswith("..") else relative + "/"
+
+
+def _vault_prefixes(repo):
+    """"" (a vault at the top of the repository) and every folder one level down that is a vault."""
+    found = [""] if os.path.isdir(os.path.join(repo, ".obsidian")) else []
     try:
-        with open(os.path.join(root, ".obsidian", "plugins", "git-vault-sync", "data.json"), encoding="utf-8") as fh:
-            raw = json.load(fh).get("excludePaths", "")
-    except (OSError, ValueError, AttributeError):
-        return []
-    items = raw if isinstance(raw, list) else str(raw).splitlines()
-    return [x.strip() for x in items if x and x.strip()]
+        names = sorted(os.listdir(repo))
+    except OSError:
+        names = []
+    return found + [name + "/" for name in names if os.path.isdir(os.path.join(repo, name, ".obsidian"))]
+
+
+def excluded_paths(repo):
+    """excludePaths of Git Vault Sync (only that key is read from its settings file), for every vault of the
+    repository, as paths from the top of the repository."""
+    found = []
+    for prefix in _vault_prefixes(repo):
+        try:
+            with open(os.path.join(repo, prefix, ".obsidian", "plugins", "git-vault-sync", "data.json"),
+                      encoding="utf-8") as fh:
+                raw = json.load(fh).get("excludePaths", "")
+        except (OSError, ValueError, AttributeError):
+            continue
+        items = raw if isinstance(raw, list) else str(raw).splitlines()
+        found += [prefix + x.strip() for x in items if x and x.strip()]
+    return found
 
 
 def is_excluded(path, patterns):
@@ -427,9 +457,10 @@ def porcelain(root):
     return items
 
 
-def pending(root):
+def pending(root, under=""):
+    """Changes not committed yet, the sync plugin's excludePaths left out; ``under``: only below that folder."""
     patterns = excluded_paths(root)
-    return [(xy, p) for xy, p in porcelain(root) if not is_excluded(p, patterns)]
+    return [(xy, p) for xy, p in porcelain(root) if p.startswith(under) and not is_excluded(p, patterns)]
 
 
 def conflicts(root):
@@ -484,6 +515,10 @@ def cmd_doctor(args):
     if is_git(root):
         remote = git(root, "remote", "get-url", "origin")[1]
         print(f"git: {git(root, 'rev-parse', '--abbrev-ref', 'HEAD')[1]}  remote {mask_url(remote) or '(chưa có)'}")
+        repo = git_root(root)
+        if vault_prefix(repo, root):
+            print(f"git root: {repo}  (vault là thư mục {vault_prefix(repo, root)} của repo; "
+                  "sync commit cả repo)")
         for f in SECRET_FILES:
             if os.path.exists(os.path.join(root, f)) and git(root, "check-ignore", "-q", f)[0] != 0 \
                     and git(root, "ls-files", "--error-unmatch", f)[0] != 0:
@@ -498,6 +533,7 @@ def cmd_status(args):
     root = vault_root()
     if not is_git(root):
         raise VaultError("vault không phải git repo", 3)
+    root = git_root(root)
     branch = git(root, "rev-parse", "--abbrev-ref", "HEAD")[1]
     head = git(root, "log", "-1", "--format=%h %ad %s", "--date=format:%Y-%m-%d %H:%M")[1]
     ahead, behind, upstream = ahead_behind(root)
@@ -873,12 +909,17 @@ def operation_in_progress(root):
     return None
 
 
+def never_stage(path):
+    """The sync plugin's settings (token) of any vault of the repository, and git's own folder."""
+    return any(("/" + path).find("/" + part) >= 0 for part in NEVER_STAGE)
+
+
 def stageable(root, items=None):
     """Pending paths that may be committed: never the sync plugin's settings (token), .git/ or secret names."""
     paths = []
     for _, path in (items if items is not None else pending(root)):
         name = os.path.basename(path).lower()
-        if path.startswith(NEVER_STAGE) or name in (".env",) or name.startswith(".env.") or \
+        if never_stage(path) or name in (".env",) or name.startswith(".env.") or \
                 name.endswith((".pem", ".key", ".p12", ".pfx", ".token")) or "credential" in name or "secret" in name:
             continue
         paths.append(path)
@@ -1006,7 +1047,7 @@ def _union(base, local, remote):
 
 def _resolve_one(root, path, strategy, backups):
     base, local, remote = (_stage_blob(root, n, path) for n in (1, 2, 3))
-    if strategy == "both" and path.startswith(".obsidian/"):
+    if strategy == "both" and "/.obsidian/" in "/" + path:
         strategy = "local"        # app settings and layout: merging both makes no sense, keep this machine's
     if strategy == "both":
         if local is None or remote is None:
@@ -1089,7 +1130,7 @@ def resolve_conflicts(root, keep, overrides=None):
 
 
 def cmd_pull(args):
-    root = vault_root()
+    root = git_root(vault_root())
     if args.check:
         if not is_git(root):
             raise VaultError("vault không phải git repo", 3)
@@ -1115,7 +1156,7 @@ def cmd_resolve(args):
         if not sep or not path:
             raise VaultError(f"--set cần dạng <file>=both|local|remote: {item}", 2)
         overrides[path] = value
-    for line in resolve_conflicts(vault_root(), args.keep, overrides):
+    for line in resolve_conflicts(git_root(vault_root()), args.keep, overrides):
         print(line)
     return 0
 
@@ -1148,8 +1189,13 @@ def sync(root, timeout, wait=True, poll=2.0, pull_first=True):
 
     ``pull_first``: bring the remote's new commits in before the plugin commits and pushes (nothing is changed
     when that would conflict: code 7 with the options).
+
+    ``root`` is the vault. When it is a folder of a bigger repository (``work/``), git runs at the top of that
+    repository and only the vault's own changes are waited for: the plugin of one vault commits that vault.
     """
-    git_repo = is_git(root)
+    vault, git_repo = root, is_git(root)
+    root = git_root(vault) if git_repo else vault
+    under = vault_prefix(root, vault)
     pulled = ""
     if git_repo:
         bad = conflicts(root)
@@ -1159,18 +1205,18 @@ def sync(root, timeout, wait=True, poll=2.0, pull_first=True):
         if pull_first:
             pulled = pull(root)
     before = git(root, "rev-parse", "HEAD")[1] if git_repo else ""
-    had_pending = bool(pending(root)) if git_repo else True
-    command = run_sync_command(root)
+    had_pending = bool(pending(root, under)) if git_repo else True
+    command = run_sync_command(vault)
     if not git_repo:
         return f"started: đã chạy {command}; vault không phải git repo nên không kiểm được commit"
     if not wait:
         return f"started: đã chạy {command}, không chờ (xem lại bằng vault.py status)"
     deadline = time.monotonic() + timeout
-    while had_pending and pending(root):
+    while had_pending and pending(root, under):
         if conflicts(root):
             raise VaultError("đồng bộ gặp conflict: " + ", ".join(conflicts(root)), 7)
         if time.monotonic() >= deadline:
-            left = pending(root)
+            left = pending(root, under)
             raise VaultError(f"đã chạy {command} nhưng sau {timeout} giây còn {len(left)} thay đổi chưa commit "
                              f"({', '.join(p for _, p in left[:5])}); xem thông báo của plugin trong Obsidian", 6)
         time.sleep(poll)

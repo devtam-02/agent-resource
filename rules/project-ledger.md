@@ -5,8 +5,9 @@ learned in earlier sessions reaches this one. It is managed by `dev-cli --ledger
 dev-cli `instructions/LEDGER_INSTRUCTIONS.md`).
 
 - **Project ledger**: knowledge of this repository, entries, lessons. It lives in the user's Obsidian vault,
-  `<vault>/dev-ledger/<project>/<repo>/<skill>/`, or in `<repo>/.dev-cli/ledger/<skill>/` when there is no
-  vault. dev-cli finds the right folder; never build the path yourself.
+  `<vault>/dev-ledger/<project>/<repo>/<skill>/` (the folder may sit deeper in the vault, under `08-System/`,
+  when `LEDGER_VAULT_DIR` says so), or in `<repo>/.dev-cli/ledger/<skill>/` when there is no vault. dev-cli
+  finds the right folder; never build the path yourself.
 - **Whole-project ledger** (`--shared`, vault only): lessons and entries for every repository of one project.
 - **Personal ledger** (`--personal`, vault only): the user's own lessons for every project, private.
 - **Global ledger** `~/.dev-cli/ledger/<skill>/`: general lessons, installed from agent-resource, a

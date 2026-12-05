@@ -54,6 +54,17 @@ class LedgerGuardTest(unittest.TestCase):
         for path in ("/src/agent-resource/ledger/README.md", "/repo/docs/ledger.md", "/repo/src/ledger/Ledger.java"):
             self.assertIsNone(decide("Write", file_path=path), path)
 
+    def test_the_ledger_deeper_in_a_vault_is_guarded_too(self):
+        # LEDGER_VAULT_DIR=08-System/dev-ledger, the vault being the work/ folder of its repository
+        for path in ("/repo/work/08-System/dev-ledger/shop/order-service/code/ledger.md",
+                     "/repo/work/08-System/dev-ledger/_index.md"):
+            self.assertEqual(decide("Write", file_path=path), "deny", path)
+            self.assertEqual(decide("Edit", file_path=path), "deny", path)
+        self.assertEqual(decide("Bash", command="echo x >> work/08-System/dev-ledger/shop/api/code/ledger.md"), "deny")
+        self.assertEqual(decide("Bash", command='python3 "$V" append 08-System/dev-ledger/shop/api/code/ledger.md'),
+                         "deny")
+        self.assertIsNone(decide("Write", file_path="/repo/work/08-System/Templates/Concept.md"))
+
     def test_the_vault_ledger_is_guarded_too(self):
         for path in ("/vault/dev-ledger/shop/order-service/code/ledger.md",
                      "/vault/dev-ledger/shop/_project/code/lessons.md",

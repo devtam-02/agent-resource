@@ -70,6 +70,11 @@ Sync then waits for every change except the plugin's `excludePaths` (such as `wo
 committed, then for the branch to be level with its upstream. It refuses to start while the vault has merge
 conflicts.
 
+The vault may be a folder of a bigger repository (two vaults, `work/` and `personal/`, in one repository).
+Git then runs at the top of that repository: `status`, `pull` and `resolve` cover every vault in it, `sync`
+waits only for the changes of the vault in `OBSIDIAN_VAULT` (the plugin of one vault commits that vault), and
+`doctor` prints the repository's top folder.
+
 Exit codes: 0 ok, 2 usage or bad name, 3 vault not configured, 4 note not found, ambiguous or already
 exists, 5 Obsidian not running or no CLI, 6 sync not committed or pushed in time, or the remote unreachable,
 7 merge conflicts, or pulling would conflict (nothing changed).

@@ -236,6 +236,61 @@ class VaultTest(unittest.TestCase):
         with open(os.path.join(self.tmp.name, "args")) as fh:
             self.assertEqual(fh.read().split(), ["command", "id=git-vault-sync:sync", "vault=my-vault"])
 
+    def make_two_vaults(self):
+        """One repository, two vaults: <repo>/work (OBSIDIAN_VAULT) and <repo>/personal."""
+        repo = os.path.realpath(os.path.join(self.tmp.name, "repo"))
+        remote = os.path.join(self.tmp.name, "remote2.git")
+        subprocess.run(["git", "init", "-q", "--bare", "-b", "main", remote], check=True)
+        for rel, text in (("work/a.md", "a\n"), ("personal/p.md", "p\n"), (".gitignore", "**/.obsidian/workspace.json\n")):
+            path = os.path.join(repo, *rel.split("/"))
+            os.makedirs(os.path.dirname(path), exist_ok=True)
+            with open(path, "w", encoding="utf-8") as fh:
+                fh.write(text)
+        os.makedirs(os.path.join(repo, "work", ".obsidian", "plugins", "git-vault-sync"))
+        os.makedirs(os.path.join(repo, "personal", ".obsidian"))
+        with open(os.path.join(repo, "work", ".obsidian", "plugins", "git-vault-sync", "data.json"), "w") as fh:
+            json.dump({"excludePaths": "scratch/\n.obsidian/plugins/git-vault-sync/data.json", "token": "t"}, fh)
+        git(repo, "init", "-q", "-b", "main")
+        git(repo, "config", "user.email", "t@example.com")
+        git(repo, "config", "user.name", "t")
+        git(repo, "add", "--", "work/a.md", "personal/p.md", ".gitignore")
+        git(repo, "commit", "-q", "-m", "init")
+        git(repo, "remote", "add", "origin", remote)
+        git(repo, "push", "-q", "-u", "origin", "main")
+        os.environ["OBSIDIAN_VAULT"] = os.path.join(repo, "work")
+        plugin_settings._SETTINGS = None
+        return repo
+
+    def test_a_vault_below_the_top_of_its_repository(self):
+        repo = self.make_two_vaults()
+        work = os.path.join(repo, "work")
+        self.assertEqual(vault.git_root(work), repo)
+        self.assertEqual(vault.vault_prefix(repo, work), "work/")
+        self.assertEqual(vault.vault_prefix(repo, repo), "")
+        for rel in ("work/a.md", "work/scratch/tmp.md", "personal/p.md"):
+            os.makedirs(os.path.dirname(os.path.join(repo, rel)), exist_ok=True)
+            with open(os.path.join(repo, rel), "w") as fh:
+                fh.write("changed\n")
+        self.assertEqual(vault.excluded_paths(repo), ["work/scratch/", "work/.obsidian/plugins/git-vault-sync/data.json"])
+        self.assertEqual(sorted(p for _, p in vault.pending(repo)), ["personal/p.md", "work/a.md"])
+        self.assertEqual([p for _, p in vault.pending(repo, "work/")], ["work/a.md"])
+        self.assertTrue(vault.never_stage("work/.obsidian/plugins/git-vault-sync/data.json"))
+        self.assertTrue(vault.never_stage(".obsidian/plugins/git-vault-sync/data.json"))
+        self.assertFalse(vault.never_stage("work/notes/git-vault-sync.md"))
+        code, out, _ = self.run_cli("status")
+        self.assertEqual(code, 0)
+        self.assertIn("work/a.md", out)
+        self.assertIn("personal/p.md", out)
+        code, out, _ = self.run_cli("doctor")
+        self.assertIn("git root:", out)
+        # the plugin of the work vault commits that vault only: sync does not wait for personal/
+        self.fake_cli(f'git -C "{repo}" add -- work/a.md >/dev/null && git -C "{repo}" commit -qm sync && '
+                      f'git -C "{repo}" push -q origin main 2>/dev/null\necho "Executed: git-vault-sync:sync"')
+        code, out, err = self.run_cli("sync", "--timeout", "5")
+        self.assertEqual(code, 0, err)
+        self.assertIn("synced: commit mới", out)
+        self.assertEqual([p for _, p in vault.pending(repo)], ["personal/p.md"])
+
     def test_sync_times_out_when_nothing_is_committed(self):
         self.make_git_vault()
         self.note("work/Plan.md", "changed\n")

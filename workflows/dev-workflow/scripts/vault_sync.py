@@ -14,6 +14,9 @@ this machine changed the same lines nothing is done (exit 7) and the options are
 Never stages the sync plugin's settings (``.obsidian/plugins/git-vault-sync/data.json`` holds a token), the
 plugin's ``excludePaths`` or files whose name looks like a secret; never resolves a conflict; never force-pushes.
 
+The vault may be a folder of a bigger repository (two vaults, ``work/`` and ``personal/``, in one repository):
+git then works at the top of that repository, and the fallback commits every vault's changes.
+
 Exit codes: 0 synced (or nothing to sync), 3 vault not configured, 6 not pushed (committed locally or
 nothing committed), 7 conflict (nothing done).
 """
@@ -29,7 +32,8 @@ import time
 
 SECRET_NAMES = (".env", ".env.*", "*.pem", "*.key", "*.p12", "*.pfx", "id_rsa*", "id_ed25519*", "*credentials*",
                 "*secret*", "*.token")
-NEVER_STAGE_PREFIXES = (".git/", ".obsidian/plugins/git-vault-sync/")
+#: Never staged, at the top of the repository or in any vault below it (work/.obsidian/...).
+NEVER_STAGE_PARTS = (".git/", ".obsidian/plugins/git-vault-sync/")
 LOCK_WAIT = 15
 
 
@@ -61,6 +65,10 @@ def looks_secret(path):
     return any(fnmatch.fnmatch(name.lower(), p) for p in SECRET_NAMES)
 
 
+def never_stage(path):
+    return any(("/" + path).find("/" + part) >= 0 for part in NEVER_STAGE_PARTS)
+
+
 def wait_for_lock(root):
     lock = os.path.join(root, ".git", "index.lock")
     deadline = time.monotonic() + LOCK_WAIT
@@ -72,7 +80,7 @@ def wait_for_lock(root):
 
 
 def fallback(v, root, reason):
-    """Commit and push with git. -> (exit code, one line)."""
+    """Commit and push with git. ``root``: the top of the vault's repository. -> (exit code, one line)."""
     os.environ["GIT_TERMINAL_PROMPT"] = "0"
     if not v.is_git(root):
         return 6, f"chưa đồng bộ ({reason}); vault không phải git repo nên không tự commit được"
@@ -91,7 +99,7 @@ def fallback(v, root, reason):
 
     paths, skipped = [], []
     for _, path in v.pending(root):
-        if path.startswith(NEVER_STAGE_PREFIXES) or looks_secret(path):
+        if never_stage(path) or looks_secret(path):
             skipped.append(path)
         else:
             paths.append(path)
@@ -161,15 +169,20 @@ def main(argv=None):
     if timeout is None:
         raw = v.setting("OBSIDIAN_SYNC_TIMEOUT", "90")[0]
         timeout = int(raw) if str(raw).isdigit() else 90
+    # Several vaults in one repository (work/, personal/): git works at the top of the repository.
+    repo = v.git_root(root) if hasattr(v, "git_root") and v.is_git(root) else root
     try:
         print(v.sync(root, timeout))
-        return 0
+        # The plugin commits the vault it runs in; what changed elsewhere in the repository is committed here.
+        if args.no_fallback or repo == root or not v.pending(repo):
+            return 0
+        reason = "thay đổi ngoài vault đang mở"
     except v.VaultError as exc:
         if exc.code == 7 or args.no_fallback:
             print(str(exc))
             return exc.code
         reason = str(exc).split(":")[0][:80]
-    code, line = fallback(v, root, reason)
+    code, line = fallback(v, repo, reason)
     print(line)
     return code
 
