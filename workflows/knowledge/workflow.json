@@ -19,6 +19,7 @@
     "templates": "templates",
     "instructions": "instructions",
     "skills": "skills",
+    "agents": "agents",
     "hooks": "hooks"
   }
 }

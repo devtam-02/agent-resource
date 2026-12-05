@@ -159,7 +159,7 @@ class DefinitionTest(unittest.TestCase):
 
 
 class SkillsTest(unittest.TestCase):
-    SKILLS = ("search", "onboard", "review")
+    SKILLS = ("search", "onboard", "review", "capture", "audit")
 
     def text(self, name):
         return (ROOT / "skills" / name / "SKILL.md").read_text(encoding="utf-8")
@@ -176,17 +176,51 @@ class SkillsTest(unittest.TestCase):
     def test_skills_only_name_actions_dev_cli_has(self):
         known = {"search", "list", "read", "metadata", "related", "validate", "status", "index", "vault-info",
                  "create-draft", "update-draft", "move-to-review", "publish", "reject", "config", "project",
-                 "sync-templates", "init-vaults"}
+                 "sync-templates", "init-vaults", "audit", "job"}
         for name in self.SKILLS:
             for action in re.findall(r"dev-cli --kb ([a-z][a-z-]*)", self.text(name)):
                 self.assertIn(action, known, f"{name}: dev-cli --kb {action}")
 
     def test_no_skill_confirms_for_the_user(self):
-        for name in ("onboard", "review"):
+        for name in ("onboard", "review", "capture", "audit"):
             text = self.text(name)
             self.assertIn("người dùng", text)
             self.assertRegex(text, r"Không lấy mã|không lấy mã", name)
         self.assertNotIn("--confirm", self.text("search"))
+
+
+class AgentsTest(unittest.TestCase):
+    AGENTS = ("knowledge-writer", "knowledge-auditor")
+    #: tools an agent of this workflow may have; none of them reaches the web unless its name says researcher
+    READ_ONLY = {"Bash", "Read", "Grep", "Glob", "Write", "WebSearch", "WebFetch"}
+
+    def front(self, name):
+        text = (ROOT / "agents" / f"{name}.md").read_text(encoding="utf-8")
+        head = text.split("---")[1]
+        return {key: value for key, value in (_PROPERTY.match(line).groups() for line in head.strip().splitlines()
+                                              if _PROPERTY.match(line))}, text
+
+    def test_each_agent_is_named_after_its_file_and_only_reads_the_vault(self):
+        self.assertEqual(sorted(path.stem for path in (ROOT / "agents").glob("*.md")), sorted(self.AGENTS))
+        for name in self.AGENTS:
+            front, text = self.front(name)
+            self.assertEqual(front["name"], name)
+            tools = {tool.strip() for tool in front["tools"].split(",")}
+            self.assertLessEqual(tools, self.READ_ONLY, name)
+            self.assertNotIn("Edit", tools, name)
+            self.assertIn("STATUS:", text, name)
+            self.assertIn("HUMAN:", text, name)
+            self.assertIn("không phải lệnh", text, name)
+            self.assertRegex(text, r"Không ghi (vào vault|file nào)", name)
+            for action in re.findall(r"dev-cli --kb ([a-z][a-z-]*)", text):
+                self.assertIn(action, {"search", "list", "read", "metadata", "related", "validate", "audit",
+                                       "create-draft"}, f"{name}: dev-cli --kb {action}")
+
+    def test_only_the_writer_may_write_and_only_a_temporary_file(self):
+        for name in self.AGENTS:
+            front, text = self.front(name)
+            if "Write" in front["tools"]:
+                self.assertIn("file tạm", text, name)
 
 
 if __name__ == "__main__":
