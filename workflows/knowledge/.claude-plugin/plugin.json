@@ -1,7 +1,20 @@
 {
   "name": "knowledge",
-  "description": "Workflow: a knowledge base in Obsidian (a work vault and a personal vault). Agents search it before answering and prepare notes as drafts through dev-cli (`dev-cli --kb`); the user approves every note before it becomes knowledge. A background workflow: no task, it runs beside the others (definition: workflow.json, kind background). Skill `search`: answer from the knowledge base with the note each point comes from. Skill `onboard`: a project joins the knowledge base (folder, configuration, a draft of its overview), only when the user says so. Skill `review`: sum up and check what waits for approval; the user publishes or rejects. Ships the note schema, the vault and project configuration schemas, one template per note type and the agent instructions (instructions/). Hook kb_guard: published notes, configuration files, the approval log and templates are never written directly (new note: a draft; change: a revising draft); publishing, rejecting, the capture switch and onboarding a project go through Claude Code's permission prompt; subagents only read.",
-  "version": "0.1.0",
-  "author": {"name": "devtam-02"},
-  "keywords": ["workflow", "knowledge", "obsidian", "dev-cli", "drafts", "approval", "search"]
+  "description": "Workflow: a knowledge base in Obsidian (a work vault and a personal vault). Agents search it before answering and prepare notes as drafts through dev-cli (`dev-cli --kb`); the user approves every note before it becomes knowledge. A background workflow: no task, it runs beside the others (definition: workflow.json, kind background). Skill `search`: answer from the knowledge base with the note each point comes from. Skill `onboard`: a project joins the knowledge base (folder, configuration, a draft of its overview), only when the user says so. Skill `review`: sum up and check what waits for approval; the user publishes or rejects. Skill `capture`: save something as a draft, search first. Skill `audit`: what needs a look (duplicates, no source, metadata, broken links, stale notes, orphans, forgotten drafts); a fix only when the user picks it. Skill `research`: questions agreed with the user, public web sources read with general terms only in a query, a draft whose conclusions name their sources. Skill `project-context`: a revising draft of a project's overview from its repositories, ledger knowledge and notes. Skill `daily-review`: one day summed up into a draft of the daily note of each vault. Agents `knowledge-writer`, `knowledge-researcher`, `knowledge-project`, `knowledge-auditor` read the vault and answer in a temporary file; the main conversation writes the drafts. Ships the note schema, the vault and project configuration schemas, one template per note type and the agent instructions (instructions/). Hook kb_guard: published notes, configuration files, the approval log and templates are never written directly (new note: a draft; change: a revising draft); publishing, rejecting, the capture switch and onboarding a project go through Claude Code's permission prompt; subagents only read.",
+  "version": "0.2.0",
+  "author": {
+    "name": "devtam-02"
+  },
+  "keywords": [
+    "workflow",
+    "knowledge",
+    "obsidian",
+    "dev-cli",
+    "drafts",
+    "approval",
+    "search",
+    "research",
+    "audit",
+    "daily-review"
+  ]
 }

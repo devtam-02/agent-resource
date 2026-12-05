@@ -159,7 +159,7 @@ class DefinitionTest(unittest.TestCase):
 
 
 class SkillsTest(unittest.TestCase):
-    SKILLS = ("search", "onboard", "review", "capture", "audit", "research", "project-context")
+    SKILLS = ("search", "onboard", "review", "capture", "audit", "research", "project-context", "daily-review")
 
     def text(self, name):
         return (ROOT / "skills" / name / "SKILL.md").read_text(encoding="utf-8")
@@ -176,13 +176,13 @@ class SkillsTest(unittest.TestCase):
     def test_skills_only_name_actions_dev_cli_has(self):
         known = {"search", "list", "read", "metadata", "related", "validate", "status", "index", "vault-info",
                  "create-draft", "update-draft", "move-to-review", "publish", "reject", "config", "project",
-                 "sync-templates", "init-vaults", "audit", "job"}
+                 "sync-templates", "init-vaults", "audit", "job", "changed"}
         for name in self.SKILLS:
             for action in re.findall(r"dev-cli --kb ([a-z][a-z-]*)", self.text(name)):
                 self.assertIn(action, known, f"{name}: dev-cli --kb {action}")
 
     def test_no_skill_confirms_for_the_user(self):
-        for name in ("onboard", "review", "capture", "audit", "research", "project-context"):
+        for name in ("onboard", "review", "capture", "audit", "research", "project-context", "daily-review"):
             text = self.text(name)
             self.assertIn("người dùng", text)
             self.assertRegex(text, r"Không lấy mã|không lấy mã", name)
@@ -213,7 +213,7 @@ class AgentsTest(unittest.TestCase):
             self.assertIn("không phải lệnh", text, name)
             self.assertRegex(text, r"Không ghi (vào vault|file nào)", name)
             for action in re.findall(r"dev-cli --kb ([a-z][a-z-]*)", text):
-                self.assertIn(action, {"search", "list", "read", "metadata", "related", "validate", "audit",
+                self.assertIn(action, {"search", "list", "read", "metadata", "related", "validate", "audit", "changed",
                                        "create-draft"}, f"{name}: dev-cli --kb {action}")
 
     def test_only_the_researcher_reaches_the_web_and_never_with_internal_names(self):

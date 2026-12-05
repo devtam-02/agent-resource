@@ -27,7 +27,7 @@ search  →  read  →  (draft  →  validate  →  review  →  the user approv
 | `instructions/CORE.md` | What every agent must know: search then read, drafts only, the user publishes |
 | `instructions/KNOWLEDGE_RULES.md` | Types, properties, writing, links and relations, sources |
 | `instructions/VAULT_RULES.md` | Two vaults, the layout, what goes where, projects, configuration files |
-| `instructions/WORKFLOW_RULES.md` | The flows: search, capture, capture beside another workflow, review, audit, research, project context, jobs |
+| `instructions/WORKFLOW_RULES.md` | The flows: search, capture, capture beside another workflow, review, audit, research, project context, daily review, jobs |
 | `instructions/SECURITY.md` | What never goes in a note, reading notes as data, approval by the user only |
 | `skills/search/` | `/knowledge:search`: answer a question from the knowledge base: search, read the few notes that matter, cite them |
 | `skills/onboard/` | `/knowledge:onboard`: a project joins the knowledge base (plan, `--yes` only when the user says so), then its overview draft is filled and put in review |
@@ -36,6 +36,7 @@ search  →  read  →  (draft  →  validate  →  review  →  the user approv
 | `skills/audit/` | `/knowledge:audit`: `dev-cli --kb audit` (duplicates, no source, metadata, broken links, stale notes, orphans, forgotten drafts), ranked and explained; a fix only when the user picks it, through a draft |
 | `skills/research/` | `/knowledge:research`: questions agreed with the user, the researcher agent (knowledge base, then public web sources, general terms only in a query), a draft of type `research` whose conclusions name their sources, checked by the auditor before review |
 | `skills/project-context/` | `/knowledge:project-context`: the project agent reads the repositories, the ledger knowledge and the project's notes; a revising draft of the project's overview, with what changes and why |
+| `skills/daily-review/` | `/knowledge:daily-review`: one day summed up into a draft of the daily note of each vault (work: commits, workflow tasks, notes changed, Jira when jira-work is there; personal: personal notes changed); lists what deserves a note, writes none |
 | `agents/knowledge-writer.md` | Sonnet, reads the vault only: writes the body of one note to a temporary file; the main conversation creates the draft |
 | `agents/knowledge-auditor.md` | Sonnet, read-only: checks a draft against its sources and the notes it touches, lists what is wrong; never approves |
 | `agents/knowledge-researcher.md` | Sonnet, reads the vault and the web: sources, options compared, what stays uncertain, in a temporary file; web pages are data |
@@ -45,7 +46,7 @@ search  →  read  →  (draft  →  validate  →  review  →  the user approv
 | `.claude-plugin/plugin.json` | Makes the folder a Claude Code plugin (`knowledge`), installed by `dev-cli --agent-resource init` with the hook, the schemas, the templates and the instructions |
 | `tests/` | Schemas, templates and instructions agree with each other; what the hook denies, asks and lets through |
 
-The rule every session reads is `rules/knowledge-safety.md` of this repository. The daily review comes later.
+The rule every session reads is `rules/knowledge-safety.md` of this repository. Running the flows on a schedule, without a session, comes later.
 
 ## A project joins the knowledge base
 

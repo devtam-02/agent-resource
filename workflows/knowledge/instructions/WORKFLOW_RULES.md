@@ -85,7 +85,18 @@ stands. The main conversation prepares **a revising draft** of the overview: onl
 change, links to the decision and research notes instead of copies, the user's own text kept. Nothing differs:
 no draft, `job done --detail` says so.
 
-## Later flows (not in this release)
+## Daily review (skill `daily-review`)
 
-Daily review (the day summed up into a draft of the daily note of each vault) follows the same rule: it ends
-with drafts waiting for the user.
+1. `job start --kind daily`. One day (today by default), each vault on its own.
+2. **Work vault**: the day's commits of the project's repositories, the events of the workflow tasks, the notes
+   and drafts created or changed (`dev-cli --kb changed --since DAY --until DAY --vault work`), Jira through
+   the read-only agent of the jira-work plugin when it is installed.
+3. **Personal vault**: only `dev-cli --kb changed ... --vault personal`. Nothing of the company goes there.
+4. At most one draft of type `daily` for each vault that has something: Done, Learned, Decisions, Problems,
+   Next, Notes To Write. A daily note of that day exists already: continue its draft, or revise it.
+5. "Notes To Write" lists what deserves a note of its own (type, title, why). Nothing is captured until the
+   user picks it.
+6. `validate`, `move-to-review`, `job done`.
+
+The flows run when the user calls them. Running them on a schedule, without a session, is not part of this
+release.

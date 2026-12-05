@@ -68,6 +68,7 @@ changes a published note only through a revising draft.
 | State | `dev-cli --kb vault-info`, `dev-cli --kb status`, `dev-cli --kb index [--rebuild]` |
 | Drafts | `create-draft`, `update-draft`, `move-to-review`, `validate` |
 | Quality | `dev-cli --kb audit [--vault NAME] [--only GROUP] [--json]`: what needs a look; reads only |
+| The day | `dev-cli --kb changed [--since DAY] [--until DAY] [--vault NAME] [--json]`: notes and drafts created or changed; reads only |
 | Jobs | `dev-cli --kb job start --kind K --subject "..."`, `job done <id>`, `job fail <id> --detail "..."`, `job list` |
 | Approval (the user) | `publish`, `reject` |
 | Configuration | `config` (one vault), `project` (one project: list, show, turn capture on or off) |

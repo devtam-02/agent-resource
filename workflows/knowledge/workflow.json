@@ -2,7 +2,7 @@
   "schema": "dev-cli/workflow",
   "schema_version": 2,
   "name": "knowledge",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "kind": "background",
   "engine": "kb",
   "title": "Knowledge base: notes, drafts, approval",

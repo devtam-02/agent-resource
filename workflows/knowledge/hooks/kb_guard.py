@@ -40,7 +40,7 @@ PROJECT_FILE = "kb-project.json"
 
 #: `dev-cli --kb <action>`
 KB_RE = re.compile(r"\bdev-cli\b[^|;&]*?--kb\s+(?P<action>[a-z-]+)(?P<rest>[^|;&]*)")
-READING = frozenset({"index", "search", "list", "read", "metadata", "related", "vault-info", "status", "validate", "audit"})
+READING = frozenset({"index", "search", "list", "read", "metadata", "related", "vault-info", "status", "validate", "audit", "changed"})
 #: Actions that read unless one of these options changes something.
 READING_UNLESS = {"config": ("--capture", "--title", "--domain"),
                   "project": ("--capture", "--name", "--repo", "--source", "--domain")}

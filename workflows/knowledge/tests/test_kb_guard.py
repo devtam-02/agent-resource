@@ -119,6 +119,12 @@ class BashTest(unittest.TestCase):
         self.assertIsNone(decide("Bash", command="dev-cli --workflow onboard dev-workflow --project shop "
                                                  "--repo . --yes"))
 
+    def test_subagents_read_the_audit_and_the_day_but_open_no_job(self):
+        for command in ("dev-cli --kb audit --vault work --json", "dev-cli --kb changed --since yesterday --json"):
+            self.assertIsNone(decide("Bash", agent="knowledge:knowledge-auditor", command=command), command)
+        self.assertEqual(decide("Bash", agent="knowledge:knowledge-auditor",
+                                command='dev-cli --kb job start --kind audit --subject x'), "deny")
+
     def test_subagents_never_write_through_dev_cli(self):
         for command in ('dev-cli --kb create-draft --vault work --type concept --title x',
                         "dev-cli --kb update-draft x --vault work --tag a",
