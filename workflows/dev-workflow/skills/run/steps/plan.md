@@ -7,11 +7,13 @@ Trước khi viết: `dev-cli --workflow standards dev-workflow plan`. Hotfix kh
 1. Đọc report §3, §5, §6 (chỉ các mục đó) và `_project.md` (quy ước git, cấu hình và upcode, không làm).
 2. Viết plan theo template:
    - §3 Giải pháp: phương án đã chọn ở report §6 và lý do; link, không chép lại report.
-   - §4 Việc: mỗi dòng ≤ 2 ngày, ID `T1`… không đổi về sau, estimate `2h` / `1d`. Bảng này là nguồn của tiến độ,
-     Jira và ticket.
+   - §4 Việc: trước tiên gom các việc chung một mục đích thành **đầu việc** `V1`, `V2`… (thường 2–5 đầu việc;
+     mỗi đầu việc là một task Jira để log work cho gọn), rồi chia mỗi đầu việc thành các **việc** `T1`… ≤ 2 ngày,
+     cột "Đầu việc" ghi `V` chứa nó. Estimate của `V` = tổng các `T`. ID không đổi về sau, estimate `2h` / `1d`.
+     Bảng `T` là nguồn của tiến độ và ticket; bảng `V` là nguồn của Jira.
    - §5 nhánh theo `_project.md`; §6 mỗi thay đổi cấu hình / DB / Kafka / API một dòng (không có thì "Không");
      §7 lệnh test; §8 rủi ro kèm hoàn tác; §9 quyết định đã chốt.
-   - Plan không chứa tiến độ hay nhật ký.
+   - Plan không chứa tiến độ hay nhật ký (dấu `✅` ở §4 do dev-cli tự đặt khi `log --kind done`).
 3. Câu hỏi chưa chốt: `log --kind ask`. `dev-cli --workflow check --doc plan`.
 4. Gợi ý người dùng xem plan trong Obsidian, sửa nếu muốn, rồi quyết khi nào sang code.
 
@@ -23,6 +25,9 @@ Trước khi viết: `dev-cli --workflow standards dev-workflow plan`. Hotfix kh
 
 ## Jira (chỉ khi người dùng yêu cầu)
 
-Bảng §4 là danh sách việc cho skill `jira-work:create-task`: summary = việc, estimate, parent = issue trong
-`jira` của task (hoặc `jira-work:jira-parent-finder` đề xuất). Bản nháp, mã xác nhận người dùng gõ lại, hook:
-đúng rule `jira-safety`. Tạo xong: điền cột Jira của §4 và `log --kind jira --text "<key> · từ T2"`.
+Bảng **Đầu việc** của §4 là danh sách cho skill `jira-work:create-task`: mỗi `V` một task, summary = đầu việc,
+estimate = tổng, mô tả liệt kê các `T` của nó, parent = issue trong `jira` của task (hoặc
+`jira-work:jira-parent-finder` đề xuất). Chỉ tạo sub-task cho từng `T` khi người dùng yêu cầu. Bản nháp, mã xác
+nhận người dùng gõ lại, hook: đúng rule `jira-safety`. Tạo xong: điền cột Jira của dòng `V` và
+`log --kind jira --text "<key> · từ V1"`. Log work sau đó ghi vào key của `V`. Plan cũ không có `V`: mỗi `T` một
+task như trước.

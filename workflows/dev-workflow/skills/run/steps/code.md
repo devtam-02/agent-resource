@@ -8,7 +8,7 @@ brief --skill code ...` trước khi sửa code, `ledger add` khi học được
 | Khi | Lệnh |
 |---|---|
 | Tạo nhánh (theo `_project.md`) | `dev-cli --workflow log --kind branch --repo <repo> --text <nhánh> --base <nhánh gốc>` |
-| Bắt đầu / xong / bỏ một việc | `log --kind start|done|drop --item T2 [--text "…"]` |
+| Bắt đầu / xong / bỏ một việc | `log --kind start|done|drop --item T2 [--text "…"]`: xong một việc thì log `done` ngay; dev-cli tự đánh `✅ T2` trong plan §4, và `✅ V1` khi mọi việc của đầu việc đã xong |
 | Commit | ghi `[T2]` trong message; hook tự ghi dòng `commit` vào log (0 token). Commit làm ngoài Claude: `log --sync` |
 | Chạy test | `log --kind test --repo <repo> --text "pass · <lệnh> (<số test>)"` hoặc `fail · …` |
 | Review (code-review:review-pr / code-reviewer) | `log --kind review --repo <repo> --text "blocker: no · <nguồn>"` |

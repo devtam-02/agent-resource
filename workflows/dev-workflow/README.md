@@ -13,7 +13,7 @@ report  →  plan  →  code + log  →  ticket  →  done
 | hotfix | report (with a short plan) → code → ticket; two follow-up debts due in 48 hours | task, report, log, ticket |
 | analysis | report | task, report, log |
 
-- **Where the work lives:** the Obsidian vault, `workflows/dev-workflow/<project>/<YYYY-MM-DD-HHMM-slug>/`:
+- **Where the work lives:** the Obsidian vault, `workflows/dev-workflow/<project>/<YYYY-MM-DD-HHMM_0-slug>/` (a task made from it: `_1`, `_2`…):
   `00-task.md` (state), `1-report.md`, `2-plan.md`, `3-log.md` (append-only), `4-ticket.md` (upcode guide),
   `assets/`.
 - **You stay in charge:** every document can be reviewed and edited in Obsidian at any time. The agent proposes,

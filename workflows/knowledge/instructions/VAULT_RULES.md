@@ -7,7 +7,7 @@
 | Work | Everything learned and decided at work: projects, systems, the company's domain | `work` (the default vault) |
 | Personal | The user's own learning and life: study notes, personal projects | `personal` |
 
-Both are folders of one git repository and have the same layout. A note belongs to one vault; nothing is
+Each is its own git repository (synced on its own) and both have the same layout. A note belongs to one vault; nothing is
 copied or linked between them. When it is unclear which vault a piece of knowledge belongs to, ask the user;
 do not guess. General technical knowledge learned while doing company work goes to the work vault unless the
 user says otherwise.

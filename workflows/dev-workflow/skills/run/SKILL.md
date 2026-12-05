@@ -7,7 +7,7 @@ description: >
   exactly the one thing the user asks: write or extend the report, write the plan from the report, re-check the
   report or the plan after the user edited the other, code against the plan, build the ticket from facts, move to
   the next step. Never moves a step and never creates a task on its own (work found along the way is proposed
-  to the user first, then becomes `<task date-time>_1-…`). Asks with AskUserQuestion, concrete. Use when the user says "làm task", "tiếp tục task", "mở task mới cho lỗi X", "viết report",
+  to the user first, then becomes `<task date-time>_1-…`; a new task is `<date-time>_0-…`). Asks with AskUserQuestion, concrete. Use when the user says "làm task", "tiếp tục task", "mở task mới cho lỗi X", "viết report",
   "sinh plan từ report", "đánh giá lại report", "tôi sửa plan rồi", "sang bước code", "làm ticket upcode",
   "workflow", "/dev-workflow:run".
 argument-hint: "<việc cần làm | tên task | yêu cầu cho task đang làm>"
@@ -50,9 +50,9 @@ dev-cli --workflow tasks                        # các task đang mở
   Exit 3 "chưa onboard": dùng skill `dev-workflow:onboard` trước.
 - Người dùng không nói tạo task mới: **không chạy `new`**. Việc đó thuộc task đang làm, hoặc là việc phát sinh
   (mục 3b).
-- Tên task do dev-cli đặt: `YYYY-MM-DD-HHMM-<slug>` (ngày giờ tạo, để các task trong ngày xếp đúng thứ tự);
-  task phát sinh (`--from`): ngày giờ của task gốc + `_1`, `_2`… (`2026-12-05-0930_1-<slug>`), đứng ngay sau task
-  gốc. Task cũ dạng `YYYY-MM-DD-<slug>` vẫn dùng bình thường.
+- Tên task do dev-cli đặt: task gốc `YYYY-MM-DD-HHMM_0-<slug>` (ngày giờ tạo + `_0`, để các task trong ngày xếp
+  đúng thứ tự); task phát sinh (`--from`): ngày giờ của task gốc + `_1`, `_2`… (`2026-12-05-0930_1-<slug>`), đứng
+  ngay sau task gốc. Task cũ dạng `YYYY-MM-DD-<slug>` hay `YYYY-MM-DD-HHMM-<slug>` vẫn dùng bình thường.
 
 ## 2. Đọc lại (resume)
 

@@ -22,11 +22,19 @@ tags: [{{ workflow }}, {{ project }}, plan]
 
 ## 4. Việc
 
-<!-- hd: mỗi việc một dòng. ID T1, T2… không đổi và không dùng lại; việc bỏ thì gạch (~~T3~~) và ghi lý do ở mục 10. Estimate dạng 2h, 1d; quá 2d thì tách. Cột Jira điền khi đã tạo task (jira-work:create-task). -->
+<!-- hd: gom các việc chung một mục đích thành đầu việc lớn V1, V2… (một task Jira, log work trên đó); mỗi đầu việc gồm nhiều việc nhỏ T1, T2…, mỗi việc ≤ 2d. Estimate của V = tổng các T của nó. ID không đổi và không dùng lại; bỏ thì gạch (~~T3~~) và ghi lý do ở mục 10. Cột Jira điền khi đã tạo task (jira-work:create-task), thường chỉ ở dòng V. Dấu ✅ trước ID do dev-cli tự đặt khi việc xong (log done), không ghi tay. -->
 
-| ID | Repo | Việc | Estimate | Phụ thuộc | Jira |
+**Đầu việc** (log work, Jira)
+
+| ID | Repo | Đầu việc | Estimate | Gồm | Jira |
 |---|---|---|---|---|---|
-| T1 | | | | | |
+| V1 | | | | | |
+
+**Việc**
+
+| ID | Repo | Việc | Estimate | Đầu việc | Phụ thuộc | Jira |
+|---|---|---|---|---|---|---|
+| T1 | | | | | | |
 
 ## 5. Thứ tự và nhánh
 

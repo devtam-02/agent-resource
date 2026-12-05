@@ -61,17 +61,19 @@ Người dùng sửa trong Obsidian không bị gì chặn.
 | Thứ | Dạng | Ví dụ |
 |---|---|---|
 | Project | `[a-z0-9-]`, tối đa 24 ký tự | `shop` |
-| Task | `YYYY-MM-DD-HHMM-<slug>` (ngày giờ tạo), slug `[a-z0-9-]` không dấu, tối đa 48 ký tự | `2026-12-01-0930-sua-loi-gui-trung` |
-| Task phát sinh (`new --from`) | ngày giờ của task gốc + `_<n>` (số kế tiếp) | `2026-12-01-0930_1-loi-phat-sinh` |
+| Task gốc | `YYYY-MM-DD-HHMM_0-<slug>` (ngày giờ tạo + `_0`), slug `[a-z0-9-]` không dấu, tối đa 48 ký tự | `2026-12-01-0930_0-sua-loi-gui-trung` |
+| Task phát sinh (`new --from`) | ngày giờ của task gốc + `_<n>` (số kế tiếp: `_1`, `_2`…) | `2026-12-01-0930_1-loi-phat-sinh` |
 | Yêu cầu (report, tính năng) | `R<n>` | `R2` |
 | Câu hỏi phân tích (report, phân tích) | `C<n>` | `C1` |
+| Đầu việc (plan §4): nhóm việc, một task Jira, log work trên đó | `V<n>`, không đổi, không dùng lại | `V1` |
 | Việc (plan §4, hotfix: report §6.1) | `T<n>`, không đổi, không dùng lại | `T3` |
 | Quyết định (plan §9) | `D<n>` | `D2` |
 | Câu hỏi chờ người quyết (log `ask`) | `A<n>`, do dev-cli cấp | `A1` |
 | Nợ (log `debt`) | `N<n>`, do dev-cli cấp | `N1` |
 
 Task được gọi bằng đúng tên đầy đủ (hoặc `<project>/<task>`), không bằng tiền tố: `2026-12-01-0930-sua` không khớp
-`2026-12-01-0930-sua-loi-gui-trung`. Task cũ dạng `YYYY-MM-DD-<slug>` (không giờ) giữ nguyên tên.
+`2026-12-01-0930_0-sua-loi-gui-trung`. Task cũ dạng `YYYY-MM-DD-<slug>` (không giờ) hay `YYYY-MM-DD-HHMM-<slug>`
+(không `_0`) giữ nguyên tên.
 
 ### 2.4. Bằng chứng và tham chiếu
 
@@ -238,11 +240,19 @@ ngoài code · 7 Kiểm thử · 8 Rủi ro và hoàn tác · 9 Quyết định 
 
 **Quy tắc:**
 - Plan **không chứa tiến độ hay nhật ký**: tiến độ nằm ở `00-task.md` (dựng từ log), nhật ký ở `3-log.md`. Nhờ
-  vậy plan không phình và chỉ đổi khi cách làm đổi.
+  vậy plan không phình và chỉ đổi khi cách làm đổi. Ngoại lệ duy nhất: dấu `✅` ở cột ID của §4 (`✅ T3`, `✅ V1`)
+  do dev-cli tự đặt theo log mỗi khi `log --kind start|done|drop --item`, để người dùng mở plan là thấy việc nào
+  đã xong; không ghi tay dấu này.
 - §1 tiêu chí xong đo được (test nào, số liệu nào, môi trường nào).
-- §4 Việc: mỗi dòng một việc làm được trong ≤ 2 ngày; estimate `2h`, `1d` (8 giờ một ngày, cùng cách hiểu với
-  jira-work). ID `T<n>` không đổi, không dùng lại; việc bỏ thì `~~T3~~` và ghi lý do ở §10. Cột Jira điền khi đã
-  tạo task (jira-work:create-task); dev-cli đọc bảng này để dựng Tiến độ.
+- §4 Việc: hai bảng.
+  - **Đầu việc** `V<n>`: gom các việc chung một mục đích (một tính năng, một màn hình, một luồng) thành một đầu
+    việc lớn. Mỗi đầu việc là một task Jira, người dùng log work trên đó cho gọn. Estimate = tổng các việc của nó;
+    cột "Gồm" liệt kê các `T`.
+  - **Việc** `T<n>`: mỗi dòng một việc làm được trong ≤ 2 ngày, cột "Đầu việc" ghi `V` chứa nó. Commit, log
+    `done` và Tiến độ đi theo `T`.
+  - Estimate `2h`, `1d` (8 giờ một ngày, cùng cách hiểu với jira-work). ID không đổi, không dùng lại; bỏ thì
+    `~~T3~~` và ghi lý do ở §10. Cột Jira điền khi đã tạo task (jira-work:create-task), thường chỉ ở dòng `V`;
+    dev-cli đọc bảng này để dựng Tiến độ. Plan cũ chỉ có một bảng `T` vẫn hợp lệ.
 - §5 nhánh theo quy ước trong `_project.md`; nêu nhánh gốc của từng repo.
 - §6: mỗi thay đổi cấu hình, database, Kafka, API một dòng, có cột tương thích ngược. Không có thì ghi "Không" ở
   từng loại. Ticket dựa vào mục này để không quên bước upcode.
@@ -257,7 +267,8 @@ ngoài code · 7 Kiểm thử · 8 Rủi ro và hoàn tác · 9 Quyết định 
   mà đổi estimate hay bị bỏ thì nhắc người dùng (Jira không tự đổi theo).
 
 **`check` kiểm:** đủ 10 mục, không còn gợi ý, bảng §4 có ít nhất một dòng đủ ID / repo / việc / estimate, ID
-không trùng, estimate đúng dạng, repo trong §4 có trong `repos` của task, §10 có dòng của phiên bản hiện tại,
+không trùng, estimate đúng dạng, có đầu việc `V` thì mỗi `T` còn sống thuộc một `V` có thật và mỗi `V` có ít
+nhất một `T`, repo trong §4 có trong `repos` của task, §10 có dòng của phiên bản hiện tại,
 không có mẫu bí mật, cỡ file.
 
 <!-- /standards:plan -->
