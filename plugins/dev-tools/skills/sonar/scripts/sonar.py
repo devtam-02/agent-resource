@@ -35,6 +35,7 @@ import os
 import re
 import shlex
 import shutil
+import tempfile
 import ssl
 import subprocess
 import sys
@@ -367,7 +368,9 @@ def keys_of_repo(base):
 
 def git(base, *args):
     try:
-        result = subprocess.run(["git", "-C", str(base), *args], capture_output=True, text=True, timeout=10)
+        result = subprocess.run(["git", "-C", str(base), *args], capture_output=True,
+                                text=True, encoding="utf-8", errors="replace",
+                                                  timeout=10)
     except (OSError, subprocess.TimeoutExpired):
         return ""
     return result.stdout.strip() if result.returncode == 0 else ""
@@ -616,13 +619,20 @@ def build_tool(base, wanted):
     fail(f"no pom.xml, build.gradle or sonar-project.properties in {base}", EXIT_USAGE)
 
 
+def _wrapper(base, posix_name, windows_name):
+    """The project's build wrapper: ``./mvnw`` on POSIX, ``mvnw.cmd`` (its full path) on Windows; "" when absent."""
+    if os.name == "nt":
+        return str(base / windows_name) if (base / windows_name).is_file() else ""
+    return f"./{posix_name}" if (base / posix_name).is_file() else ""
+
+
 def scan_command(base, tool, key, branch, skip_tests):
     base = Path(base)
     props = [f"-Dsonar.projectKey={key}"] if key else []
     if branch:
         props.append(f"-Dsonar.branch.name={branch}")
     if tool == "maven":
-        mvn = setting("SONAR_MAVEN")[0] or ("./mvnw" if (base / "mvnw").is_file() else (shutil.which("mvn") or ""))
+        mvn = setting("SONAR_MAVEN")[0] or _wrapper(base, "mvnw", "mvnw.cmd") or (shutil.which("mvn") or "")
         if not mvn:
             fail("Maven not found: put mvn in PATH or set SONAR_MAVEN", EXIT_CONFIG)
         goal = setting("SONAR_MAVEN_PLUGIN", "org.sonarsource.scanner.maven:sonar-maven-plugin:sonar")[0]
@@ -632,7 +642,7 @@ def scan_command(base, tool, key, branch, skip_tests):
                         for n in ("build.gradle", "build.gradle.kts") if (base / n).is_file())
         if "org.sonarqube" not in text:
             fail("the Gradle build has no org.sonarqube plugin: add it, or use --tool scanner", EXIT_USAGE)
-        gradle = "./gradlew" if (base / "gradlew").is_file() else (shutil.which("gradle") or "")
+        gradle = _wrapper(base, "gradlew", "gradlew.bat") or (shutil.which("gradle") or "")
         if not gradle:
             fail("Gradle not found", EXIT_CONFIG)
         command = [gradle, "build", "sonar"] + (["-x", "test"] if skip_tests else []) + props
@@ -694,7 +704,7 @@ def cmd_scan(sonar, args):
         return EXIT_USAGE
     log_dir = Path(args.log_dir).expanduser() if args.log_dir else base / "target"
     if not log_dir.is_dir():
-        log_dir = Path(os.environ.get("TMPDIR", "/tmp"))
+        log_dir = Path(tempfile.gettempdir())
     log_path = log_dir / f"sonar-scan-{dt.datetime.now().strftime('%Y%m%d-%H%M%S')}.log"
     for name in REPORT_TASK_FILES:
         (base / name).unlink(missing_ok=True)
@@ -703,7 +713,7 @@ def cmd_scan(sonar, args):
     with open(log_path, "w", encoding="utf-8") as log:
         try:
             process = subprocess.Popen(command, cwd=base, env=scan_env(sonar), stdout=subprocess.PIPE,
-                                       stderr=subprocess.STDOUT, text=True, errors="replace")
+                                       stderr=subprocess.STDOUT, text=True, encoding="utf-8", errors="replace")
         except OSError as error:
             fail(f"cannot start {command[0]}: {error.strerror}", EXIT_CONFIG)
         for line in process.stdout:

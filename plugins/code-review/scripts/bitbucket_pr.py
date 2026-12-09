@@ -85,7 +85,8 @@ def parse_remote(url):
 
 
 def git_remote(repo):
-    proc = subprocess.run(["git", "-C", repo, "remote", "get-url", "origin"], capture_output=True, text=True)
+    proc = subprocess.run(["git", "-C", repo, "remote", "get-url", "origin"], capture_output=True,
+                          text=True, encoding="utf-8", errors="replace")
     return proc.stdout.strip() if proc.returncode == 0 else ""
 
 
@@ -185,7 +186,7 @@ def locate(args):
 
 def local_check(repo, branch, commit):
     def git(*a):
-        p = subprocess.run(["git", "-C", repo, *a], capture_output=True, text=True)
+        p = subprocess.run(["git", "-C", repo, *a], capture_output=True, text=True, encoding="utf-8", errors="replace")
         return p.returncode, p.stdout.strip()
 
     present = git("cat-file", "-e", f"{commit}^{{commit}}")[0] == 0 if commit else False

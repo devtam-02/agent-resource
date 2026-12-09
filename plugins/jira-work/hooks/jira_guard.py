@@ -142,7 +142,19 @@ def check(event):
     return None
 
 
+def _utf8_stdio():
+    """Claude Code talks UTF-8 on stdin / stdout. On Windows the streams default to the console's code page:
+    a Vietnamese command then fails to decode, and a hook that fails lets the tool call through."""
+    for stream in (sys.stdin, sys.stdout, sys.stderr):
+        if hasattr(stream, "reconfigure"):
+            try:
+                stream.reconfigure(encoding="utf-8", errors="replace")
+            except (OSError, ValueError):
+                pass
+
+
 def main():
+    _utf8_stdio()
     try:
         event = json.load(sys.stdin)
     except ValueError:

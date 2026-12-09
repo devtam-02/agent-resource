@@ -65,7 +65,8 @@ def note(text):
 def run(args, cwd=None, timeout=15):
     """Run a command quietly; returns (exit code, stdout). Never raises."""
     try:
-        done = subprocess.run(args, cwd=cwd, capture_output=True, text=True, timeout=timeout,
+        done = subprocess.run(args, cwd=cwd, capture_output=True, text=True, encoding="utf-8", errors="replace",
+                              timeout=timeout,
                               stdin=subprocess.DEVNULL, env=dict(os.environ, GIT_TERMINAL_PROMPT="0"))
     except (OSError, subprocess.TimeoutExpired) as error:
         return 1, f"{type(error).__name__}"
@@ -211,6 +212,20 @@ def pre(event):
 # ---- post -----------------------------------------------------------------------------------------------
 
 
+_GIT_BASH_DRIVE = re.compile(r"^/([A-Za-z])(/|$)")
+_WINDOWS_DRIVE = re.compile(r"^[A-Za-z]:[\\/]")
+
+
+def _join(base, word):
+    """``word`` (a ``cd`` / ``git -C`` argument) as a path, relative to ``base`` unless absolute. Absolute also
+    means ``C:\\x`` or ``C:/x``, and on Windows Git Bash's ``/c/x`` (the Bash tool runs in Git Bash there)."""
+    if os.name == "nt":
+        word = _GIT_BASH_DRIVE.sub(lambda m: m.group(1).upper() + ":/", word)
+    if word.startswith("/") or _WINDOWS_DRIVE.match(word) or Path(word).is_absolute():
+        return Path(word)
+    return (base / Path(word).expanduser()).resolve()
+
+
 def _repo_dir(command, cwd):
     """``-C DIR`` of the git command, else a leading ``cd DIR &&``, else the event's cwd."""
     try:
@@ -220,14 +235,12 @@ def _repo_dir(command, cwd):
     base = Path(cwd or os.getcwd())
     for i, word in enumerate(words):
         if word == "cd" and i + 1 < len(words):
-            base = (base / Path(words[i + 1]).expanduser()).resolve() if not words[i + 1].startswith("/") \
-                else Path(words[i + 1])
+            base = _join(base, words[i + 1])
         if word == "git":
             rest = words[i + 1:]
             for j, part in enumerate(rest):
                 if part == "-C" and j + 1 < len(rest):
-                    return (base / Path(rest[j + 1]).expanduser()).resolve() if not rest[j + 1].startswith("/") \
-                        else Path(rest[j + 1])
+                    return _join(base, rest[j + 1])
                 if part == "commit":
                     break
             return base
@@ -303,8 +316,20 @@ def start(event):
     return {"hookSpecificOutput": {"hookEventName": "SessionStart", "additionalContext": text}}
 
 
+def _utf8_stdio():
+    """Claude Code talks UTF-8 on stdin / stdout. On Windows the streams default to the console's code page:
+    a Vietnamese command then fails to decode, and a hook that fails lets the tool call through."""
+    for stream in (sys.stdin, sys.stdout, sys.stderr):
+        if hasattr(stream, "reconfigure"):
+            try:
+                stream.reconfigure(encoding="utf-8", errors="replace")
+            except (OSError, ValueError):
+                pass
+
+
 def main(argv):
     mode = argv[1] if len(argv) > 1 else ""
+    _utf8_stdio()
     try:
         event = json.load(sys.stdin)
     except ValueError:

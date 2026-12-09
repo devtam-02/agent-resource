@@ -272,9 +272,21 @@ def setting(name, default=""):
     return default, "default"
 
 
+def _utf8_stdio():
+    """Claude Code talks UTF-8 on stdin / stdout. On Windows the streams default to the console's code page:
+    a Vietnamese command then fails to decode, and a hook that fails lets the tool call through."""
+    for stream in (sys.stdin, sys.stdout, sys.stderr):
+        if hasattr(stream, "reconfigure"):
+            try:
+                stream.reconfigure(encoding="utf-8", errors="replace")
+            except (OSError, ValueError):
+                pass
+
+
 def run_hook():
     if setting("SPRING_BOOT_OPTIMIZER_HOOK")[0].lower() == "off":
         return 0
+    _utf8_stdio()
     try:
         payload = json.load(sys.stdin)
     except (ValueError, OSError):

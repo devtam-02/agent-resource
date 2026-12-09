@@ -76,6 +76,15 @@ dev-cli --agent-resource clean --only plugin/app-logs     # once per old plugin
 dev-cli --agent-resource init
 ```
 
+### Windows
+
+Install dev-cli with its `install.ps1` (Python 3.10+, Git for Windows), then run the same
+`dev-cli --agent-resource init` in PowerShell. Hooks here are written `python3 ...`, which Windows
+does not have, and a hook that cannot start blocks nothing: dev-cli's copy in the local marketplace
+starts them with a Python it found and checked instead (`DEV_CLI_HOOK_PYTHON` names one by full
+path). The scripts read and write UTF-8 whatever the console's code page, and accept `C:\...` and
+`/c/...` paths. Skills show shell snippets in bash: Claude Code runs them through Git Bash.
+
 Without `dev-cli`, try a plugin for one session:
 
 ```bash
