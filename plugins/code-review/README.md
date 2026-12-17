@@ -196,7 +196,7 @@ plugins' prefixes so that existing settings keep working.
 
 | Key | Used by | Meaning |
 |---|---|---|
-| `BITBUCKET_URL` | review-pr | Bitbucket Server/DC base URL (`https://` only). Optional when the user gives a full PR link |
+| `BITBUCKET_URL` | review-pr | Bitbucket Server/DC base URL (`https://` or `http://`; over `http://` the token is sent unencrypted, so prefer `https://` and a read-only token). Optional when the user gives a full PR link |
 | `BITBUCKET_TOKEN` | review-pr | HTTP access token with repository read permission, sent as Bearer. Or `BITBUCKET_USER` + `BITBUCKET_PASSWORD` |
 | `BITBUCKET_CA_BUNDLE` | review-pr | CA file when Bitbucket uses an internal certificate authority. TLS verification is never turned off |
 | `SPRING_PR_REVIEW_DIALECT` | all | database for the SQL rules when detection is wrong: `mariadb`, `mysql`, `postgresql`, `oracle`, `sqlserver`. Default `auto` |
