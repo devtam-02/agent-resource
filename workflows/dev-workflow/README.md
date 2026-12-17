@@ -8,14 +8,17 @@ report  →  plan  →  code + log  →  ticket  →  done
 
 | Task type | Steps | Documents |
 |---|---|---|
-| feature | report → plan → code → ticket | task, report, plan, log, ticket |
-| bug | report → plan → code → ticket | task, report, plan, log, ticket |
-| hotfix | report (with a short plan) → code → ticket; two follow-up debts due in 48 hours | task, report, log, ticket |
-| analysis | report | task, report, log |
+| feature | report → plan → code → ticket | task, report, report_summary, plan, plan_summary, log, ticket |
+| bug | report → plan → code → ticket | task, report, report_summary, plan, plan_summary, log, ticket |
+| hotfix | report (with a short plan) → code → ticket; two follow-up debts due in 48 hours | task, report, report_summary, log, ticket |
+| analysis | report | task, report, report_summary, log |
 
 - **Where the work lives:** the Obsidian vault, `workflows/dev-workflow/<project>/<YYYY-MM-DD-HHMM_0-slug>/` (a task made from it: `_1`, `_2`…):
   `00-task.md` (state), `1-report.md`, `2-plan.md`, `3-log.md` (append-only), `4-ticket.md` (upcode guide),
   `assets/`.
+- **Quick check:** `1-report_summary.md` and `2-plan_summary.md` say the same in one screen, in plain words: the
+  conclusion, what will be done, what needs your eyes. They are redone each time the agent writes or changes the
+  report or the plan; when they differ, the full document is right.
 - **You stay in charge:** every document can be reviewed and edited in Obsidian at any time. The agent proposes,
   you decide what comes next ("write the plan from the report", "re-check the report against my plan", "move
   to code"). Nothing is locked, nothing moves on by itself.
@@ -45,6 +48,7 @@ report  →  plan  →  code + log  →  ticket  →  done
 | `skills/onboard/` | `/dev-workflow:onboard`: doctor, ledger knowledge first, onboard, fill `_project.md` with the user |
 | `agents/workflow-scout.md` | Sonnet, read-only: code, config and notes for the report |
 | `agents/ticket-writer.md` | Sonnet, read-only: the ticket draft from `ticket --facts`, written to a temporary file |
+| `agents/summary-writer.md` | Sonnet, read-only: the one-screen summary of the report or the plan, written to a temporary file |
 | `agents/vault-sync.md` | Haiku, in the background after every request: syncs the vaults through `scripts/vault_sync.py`, one line for each repository |
 | `scripts/vault_sync.py` | For the repository of every vault (the one of `OBSIDIAN_VAULT`, then those `dev-cli --kb vault-info --json` names; each vault is the root of its own repository): pull first (nothing done when that would conflict: exit 7 with the options); Git Vault Sync, never for a vault below a git root; when it fails (not a conflict), `git commit` + `git push` of the pending notes, never forced, never a plugin's settings (`.obsidian/plugins/*/data.json`) or secret-looking files. One line for each repository; a conflict in one does not stop the others |
 | `hooks/workflow_hook.py` | every `dev-cli --workflow new` the agent runs goes through Claude Code's permission prompt (type, title, source task, `--use` shown), so no task is created without the user; commits into the log (no tokens); the agent's writes recorded as the agent's; no hand edits of `00-task.md` / `3-log.md` / `_index.md`; no overwrite of user edits not read yet; subagents never write; one line at session start when the repository has a task |

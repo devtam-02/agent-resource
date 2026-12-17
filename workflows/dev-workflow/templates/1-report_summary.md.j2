@@ -1,0 +1,25 @@
+---
+workflow: {{ workflow }}
+task: {{ task }}
+doc: report_summary
+tags: [{{ workflow }}, {{ project }}, report_summary]
+---
+# Tóm tắt report: {{ title }}
+
+> Bản đầy đủ: [[{{ path }}/1-report|1-report]] · Task: [[{{ path }}/00-task|{{ task }}]]
+
+## Kết luận
+
+<!-- hd: 1–2 câu: điều quan trọng nhất người dùng cần biết sau khi đọc report. -->
+
+## {{ {'feature': 'Cần làm gì', 'bug': 'Lỗi gì, vì sao', 'hotfix': 'Lỗi gì, vì sao', 'analysis': 'Đã tìm ra gì'}[type] }}
+
+<!-- hd: 2–5 gạch đầu dòng, mỗi dòng một ý, lời dễ hiểu. {% if type == 'feature' %}Yêu cầu chính và phạm vi.{% elif type in ['bug', 'hotfix'] %}Hiện tượng, ảnh hưởng bằng số, nguyên nhân gốc.{% else %}Trả lời ngắn từng câu hỏi chính.{% endif %} Điều report chỉ suy luận thì ghi "(chưa chắc)". -->
+
+## Hướng đề xuất
+
+<!-- hd: 1–4 gạch đầu dòng: làm gì, vì sao chọn cách này, rủi ro chính{% if type == 'hotfix' %}; các việc của kế hoạch ngắn và tổng estimate{% endif %}. -->
+
+## Cần bạn kiểm
+
+<!-- hd: tối đa 5 dòng: câu hỏi đang chờ (A1…), chỗ dễ sai nhất, chỗ report chỉ suy luận; mỗi dòng ghi mục của report để mở ra xem (§5). Không có thì ghi "Không có". -->

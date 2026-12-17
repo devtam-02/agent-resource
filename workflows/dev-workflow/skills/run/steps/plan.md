@@ -15,13 +15,15 @@ Trước khi viết: `dev-cli --workflow standards dev-workflow plan`. Hotfix kh
      §7 lệnh test; §8 rủi ro kèm hoàn tác; §9 quyết định đã chốt.
    - Plan không chứa tiến độ hay nhật ký (dấu `✅` ở §4 do dev-cli tự đặt khi `log --kind done`).
 3. Câu hỏi chưa chốt: `log --kind ask`. `dev-cli --workflow check --doc plan`.
-4. Gợi ý người dùng xem plan trong Obsidian, sửa nếu muốn, rồi quyết khi nào sang code.
+4. Làm `2-plan_summary.md` theo `steps/summary.md` (agent `dev-workflow:summary-writer`).
+5. Gợi ý người dùng xem bản tóm tắt trước, rồi plan trong Obsidian, sửa nếu muốn, rồi quyết khi nào sang code.
 
 ## Đánh giá lại (người dùng đã sửa report, hoặc code thực tế khác plan)
 
 1. `dev-cli --workflow diff --doc report --seen` (hoặc đọc các dòng `finding` / `commit` mới trong log).
 2. Đề xuất chỗ sửa plan (mục nào, đổi gì) cho người dùng; sửa khi họ đồng ý. Đổi hướng lớn: thêm một dòng §10
    `- vN · ngày · đổi gì · vì sao`. Việc bỏ: `~~T3~~`, không dùng lại ID.
+3. Plan đã sửa: làm lại `2-plan_summary.md` theo `steps/summary.md`.
 
 ## Jira (chỉ khi người dùng yêu cầu)
 
