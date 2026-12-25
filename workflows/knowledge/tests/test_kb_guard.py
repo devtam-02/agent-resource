@@ -130,6 +130,15 @@ class BashTest(unittest.TestCase):
         self.assertIsNone(decide("Bash", command=command))
         self.assertIsNone(decide("Bash", agent="knowledge:knowledge-auditor", command=command))
 
+    def test_vectors_reads_unless_it_builds(self):
+        for command in ("dev-cli --kb vectors", "dev-cli --kb vectors --json"):
+            self.assertIsNone(decide("Bash", command=command), command)
+            self.assertIsNone(decide("Bash", agent="knowledge:knowledge-auditor", command=command), command)
+        for command, mine in (("dev-cli --kb vectors --build", None),
+                              ("dev-cli --kb vectors --build --download --model bge-m3", "ask")):
+            self.assertEqual(decide("Bash", command=command), mine, command)       # a download: the user says yes
+            self.assertEqual(decide("Bash", agent="knowledge:knowledge-auditor", command=command), "deny", command)
+
     def test_recall_reads_only_and_passes_for_everyone(self):
         for command in ('dev-cli recall "deadlock khi hai consumer cùng ghi"', "dev-cli recall kafka retry --top 3 --json",
                         'dev-cli recall "vì sao publish cần mã" --project shop --vault work'):

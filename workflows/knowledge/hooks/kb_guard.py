@@ -46,7 +46,9 @@ READING = frozenset({"index", "search", "list", "read", "metadata", "related", "
                      "eval"})
 #: Actions that read unless one of these options changes something.
 READING_UNLESS = {"config": ("--capture", "--title", "--domain"),
-                  "project": ("--capture", "--name", "--repo", "--source", "--domain")}
+                  "project": ("--capture", "--name", "--repo", "--source", "--domain"),
+                  # `vectors` alone says where search by meaning stands; --build computes, and may download a model
+                  "vectors": ("--build",)}
 CONFIRM_RE = re.compile(r"\s--confirm[\s=]")
 #: `dev-cli --workflow onboard knowledge ...`: a project joins the knowledge base
 ONBOARD_RE = re.compile(r"\bdev-cli\b[^|;&]*?--workflow\s+onboard\s+knowledge\b(?P<rest>[^|;&]*)")
@@ -159,6 +161,9 @@ def check_bash(command, agent):
             extra = " (--overwrite: THAY cả template bạn đã sửa trong vault)" if "--overwrite" in rest else ""
             return decision("ask", f"Chép template vào 08-System/Templates/ của vault{extra}. Chỉ đồng ý nếu chính "
                                    "bạn đã gõ mã xác nhận.")
+        if action == "vectors" and re.search(r"\s--download(?:[\s=]|$)", rest):
+            return decision("ask", "TẢI model tìm theo nghĩa từ mạng về máy (model mặc định khoảng 240 MB, bge-m3 "
+                                   "khoảng 2,2 GB) rồi tính vector cho mọi đoạn. Chỉ đồng ý nếu bạn muốn tải.")
         capture = CAPTURE_RE.search(rest)
         if action in ("config", "project") and capture:
             scope = "cả vault" if action == "config" else "project"
