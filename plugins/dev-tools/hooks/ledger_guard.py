@@ -8,12 +8,14 @@
 - Bash `dev-cli --ledger push` -> ask: the global ledger lives in a public repository.
 - Edit / Write / MultiEdit / NotebookEdit of a ledger file, and Bash commands that write one (>, >>, tee,
   sed -i, cp, mv, rm, truncate, dd) -> deny. A ledger file is `<...>/ledger/<skill>/{ledger,lessons,knowledge,
-  knowledge.prev}.md`: the project ledger (.dev-cli/ledger/), the installed global copy (~/.dev-cli/ledger/)
+  knowledge.prev,skips}.md`: the project ledger (.dev-cli/ledger/), the installed global copy (~/.dev-cli/ledger/)
   and its source in agent-resource (ledger/); and every note under the vault's `dev-ledger/` (the project,
   whole-project and personal ledgers in Obsidian). People edit them with their own editor (Obsidian), outside
   Claude Code.
 - Bash `dev-cli --ledger migrate|move ... --confirm CODE` -> ask: the ledger of a repository moves.
 - Bash `vault.py write|append|prop ... dev-ledger/...` (obsidian-vault) -> deny: same rule as an Edit.
+- Bash `dev-cli --ledger skip|session-start|session-check` from a subagent -> deny: what a session kept, or
+  why nothing, is the main conversation's to say.
 
 Prints hook JSON on stdout; nothing printed means "no opinion". There is no switch to turn it off.
 """
@@ -23,15 +25,17 @@ import re
 import sys
 
 LEDGER_FILE_RE = re.compile(
-    r"(^|[/\\])ledger[/\\][a-z0-9][a-z0-9-]{0,63}[/\\](ledger|lessons|knowledge|knowledge\.prev)\.md$"
+    r"(^|[/\\])ledger[/\\][a-z0-9][a-z0-9-]{0,63}[/\\](ledger|lessons|knowledge|knowledge\.prev|skips)\.md$"
     r"|(^|[/\\])dev-ledger[/\\](.+[/\\])?[^/\\]+\.md$")
 LEDGER_PATH_IN_COMMAND_RE = re.compile(
-    r"(\.dev-cli/ledger\b|dev-ledger/|(?:^|[\s'\"=/])ledger/[a-z0-9][a-z0-9-]{0,63}/(ledger|lessons|knowledge|knowledge\.prev)\.md)")
+    r"(\.dev-cli/ledger\b|dev-ledger/|(?:^|[\s'\"=/])ledger/[a-z0-9][a-z0-9-]{0,63}/"
+    r"(ledger|lessons|knowledge|knowledge\.prev|skips)\.md)")
 SHELL_WRITE_RE = re.compile(
     r">>?\s*['\"]?[^\s'\";&|]*ledger/|\btee\b[^|;&]*ledger/|\bsed\b[^|;&]*\s-i[^|;&]*ledger/|"
     r"\b(cp|mv|rm|truncate|dd|install|rsync|ln)\b[^|;&]*ledger/|\bpython3?\b[^|;&]*-c[^|;&]*ledger/[^|;&]*"
     r"(write|open\([^)]*['\"][wa])", re.I)
 DEV_CLI_LEDGER_RE = re.compile(r"\bdev-cli\b[^|;&]*--ledger\s+(?P<action>[a-z-]+)(?P<rest>[^|;&]*)")
+SESSION_ACTIONS = ("skip", "session-start", "session-check")
 GLOBAL_FLAG_RE = re.compile(r"\s--global(\s|$)")
 #: obsidian-vault's script (``python3 "$V" write <note>``, ``vault.py append <note>``) aimed at dev-ledger/.
 VAULT_WRITE_RE = re.compile(r"\bpython3?\b[^|;&]*\s(write|append|prop)\s+['\"]?[^\s'\"]*dev-ledger/")
@@ -49,10 +53,13 @@ def check_edit(path):
     return None
 
 
-def check_bash(command):
+def check_bash(command, agent=""):
     match = DEV_CLI_LEDGER_RE.search(command)
     if match:
         action = match.group("action")
+        if agent and action in SESSION_ACTIONS:
+            return decision("deny", f"Subagent {agent} không chạy `dev-cli --ledger {action}`: phiên giữ lại gì, "
+                                    "hay vì sao không, do cuộc trò chuyện chính ghi.")
         if action == "add" and GLOBAL_FLAG_RE.search(match.group("rest")):
             return decision("ask", "Ghi một mục vào ledger toàn cục: lệnh này kéo bản mới nhất, commit rồi ĐẨY lên "
                                    "agent-resource (repo PUBLIC). Chỉ đồng ý nếu bạn đã yêu cầu, và nội dung không "
@@ -85,7 +92,8 @@ def check(event):
     tool = event.get("tool_name", "")
     data = event.get("tool_input") or {}
     if tool == "Bash":
-        return check_bash(data.get("command") or "")
+        return check_bash(data.get("command") or "",
+                          str(event.get("agent_type") or event.get("agent_name") or ""))
     if tool in ("Edit", "Write", "MultiEdit", "NotebookEdit"):
         return check_edit(data.get("file_path") or data.get("notebook_path") or "")
     return None

@@ -108,6 +108,24 @@ class LedgerGuardTest(unittest.TestCase):
         self.assertEqual(result["hookSpecificOutput"]["permissionDecision"], "ask")
         self.assertIn("shop", result["hookSpecificOutput"]["permissionDecisionReason"])
 
+    def test_the_list_of_sessions_that_kept_nothing_is_a_ledger_file(self):
+        for path in ("/repo/.dev-cli/ledger/code/skips.md", "F:/vault/dev-ledger/shop/api/code/skips.md"):
+            self.assertEqual(decide("Edit", file_path=path), "deny", path)
+            self.assertEqual(decide("Write", file_path=path), "deny", path)
+        self.assertEqual(decide("Bash", command="echo '- x' >> agent-resource/ledger/code/skips.md"), "deny")
+        self.assertIsNone(decide("Write", file_path="/repo/docs/skips.md"))
+        # a skip and the two session commands write through dev-cli: no question, the reason is in the file
+        for command in ('dev-cli --ledger skip --skill code --reason "formatting only"',
+                        "dev-cli --ledger session-start --session abc-1",
+                        "dev-cli --ledger session-check --session abc-1"):
+            self.assertIsNone(decide("Bash", command=command), command)
+            # ... in the main conversation only: a subagent does not answer for the session
+            result = guard.check({"tool_name": "Bash", "tool_input": {"command": command}, "agent_type": "Explore"})
+            self.assertEqual(result["hookSpecificOutput"]["permissionDecision"], "deny", command)
+        result = guard.check({"tool_name": "Bash", "agent_type": "Explore",
+                              "tool_input": {"command": "dev-cli --ledger brief --skill code --out /tmp/b.md"}})
+        self.assertIsNone(result)
+
     def test_main_prints_json_or_nothing(self):
         event = {"tool_name": "Write", "tool_input": {"file_path": "/r/.dev-cli/ledger/code/lessons.md"}}
         out = io.StringIO()
