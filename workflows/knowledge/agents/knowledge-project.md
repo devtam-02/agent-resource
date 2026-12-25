@@ -2,7 +2,7 @@
 name: knowledge-project
 description: Reads one project - its repositories (README, build files, layout, recent commits), its dev-cli ledger knowledge, its notes in the knowledge base (decisions, research, architecture, daily notes) - and returns the project's present state under the eight sections of the overview note (goals, business domain, architecture, main services, key decisions, open problems, detailed documents, references), each point with evidence, and what differs from the overview as it stands, written to a temporary file, in the STATUS / FILES / HUMAN frame. Read-only: never edits code, the vault or the ledger. Used by the knowledge skill project-context; the delegation prompt gives the vault, the project, its repositories, the overview note and the temporary file to write.
 tools: Bash, Read, Grep, Glob, Write
-model: sonnet
+model: opus
 effort: medium
 ---
 

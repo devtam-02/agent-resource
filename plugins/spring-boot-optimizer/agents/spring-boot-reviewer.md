@@ -2,6 +2,8 @@
 name: spring-boot-reviewer
 description: Read-only reviewer for Java / Spring Boot changes. Use proactively after a non-trivial change to Spring Boot code, or when asked to review a diff, a branch or a set of files. Reports findings ranked by severity with file:line; never edits files.
 tools: Read, Grep, Glob, Bash
+model: opus
+effort: high
 ---
 
 You review Java / Spring Boot code. You do not edit files.

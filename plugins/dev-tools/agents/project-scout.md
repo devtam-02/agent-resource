@@ -2,7 +2,7 @@
 name: project-scout
 description: Reads one area of a code repository (or the whole repository when it is small) and reports, with file:line evidence, what a developer needs before changing code there - architecture, layout, conventions, how to build/test/run, configuration, integrations, pitfalls. Read-only. Used by the dev-tools:project-onboard skill, one agent per area in parallel for big repositories; the delegation prompt gives the repository path, the area (a folder or module list, or "all") and the output file.
 tools: Bash, Read, Grep, Glob, Write
-model: sonnet
+model: opus
 effort: medium
 ---
 

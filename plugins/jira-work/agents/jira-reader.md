@@ -2,7 +2,7 @@
 name: jira-reader
 description: Answers one question about Jira data in a few lines, read-only, so a large result stays out of the main conversation. Two sources - a pull from Jira through the jira skill's jira_pull.py (dev-cli --jira-tool scan-issues - a sprint, a project, a wide JQL), or dev-cli's local copy (my-work, changes, worklog, find, stats, the task drafts list). The delegation prompt gives the source or filter and the question. Never writes to Jira, never changes the local copy.
 tools: Bash
-model: haiku
+model: sonnet
 effort: low
 ---
 

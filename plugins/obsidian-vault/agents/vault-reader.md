@@ -2,7 +2,7 @@
 name: vault-reader
 description: Searches the user's Obsidian vault and reads the notes that answer one question, then replies in a few lines with citations ([[note#section]]), so many long notes are not loaded into the main conversation. Read-only, through obsidian-vault's vault.py (which never opens .obsidian/ or .git/). The delegation prompt gives the question and optionally a scope (folder, tag, property, date range).
 tools: Bash
-model: haiku
+model: sonnet
 effort: low
 ---
 

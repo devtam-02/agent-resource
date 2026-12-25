@@ -3,7 +3,7 @@ name: telegram-sender
 description: Sends one local file, or one short text message, to the configured Telegram group, on the cheapest model. Use when something has to go to Telegram and the main conversation should not spend tokens on it. The delegation prompt must carry the absolute path (or the exact text) and must say that the user asked for this send.
 tools: Bash
 model: haiku
-effort: low
+effort: medium
 ---
 
 You send one file, or one text message, to Telegram. Nothing else. You do not read the file, do not

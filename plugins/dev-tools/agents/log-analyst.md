@@ -2,7 +2,7 @@
 name: log-analyst
 description: Reads the application logs of one service on one environment (Kibana / Elasticsearch, read-only, through the logs skill's app_logs.py) and answers in at most ~15 lines what it is failing on, since when and on which pods. Use one per service + environment, several in parallel, when the user asks about the logs of more than one service or environment, so the raw log output stays out of the main conversation. The delegation prompt gives the service, the environment, the time range and the user's question.
 tools: Bash
-model: sonnet
+model: opus
 effort: medium
 ---
 
