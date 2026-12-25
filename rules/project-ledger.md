@@ -9,9 +9,13 @@ dev-cli `instructions/LEDGER_INSTRUCTIONS.md`).
   when `LEDGER_VAULT_DIR` says so), or in `<repo>/.dev-cli/ledger/<skill>/` when there is no vault. dev-cli
   finds the right folder; never build the path yourself.
 - **Whole-project ledger** (`--shared`, vault only): lessons and entries for every repository of one project.
-- **Personal ledger** (`--personal`, vault only): the user's own lessons for every project, private.
+- **Personal ledger** (`--personal`, vault only): the user's own lessons for every project, private. It may
+  live in another vault than the project ledgers (`LEDGER_PERSONAL_VAULT`, usually the personal vault): `brief`
+  already includes it wherever it is, and `dev-cli --ledger status --personal` shows the folder.
 - **Global ledger** `~/.dev-cli/ledger/<skill>/`: general lessons, installed from agent-resource, a
-  **public** repository.
+  **public** repository. A write there (`add`, `promote`, `retire` with `--global`) pulls the newest ledger,
+  commits and **pushes** in the same command; a pull or push that fails is a warning, the next write or
+  `dev-cli --ledger push` sends what is left.
 
 ## Before you change code
 
@@ -56,7 +60,8 @@ Then:
    - the user's own habit for every project, possibly with internal names → `--personal` (private);
    - a rule for everyone, every project → `--global --skill common` (or `--skill code`). **Rewrite it in
      general terms first**: no project, service, class, ticket, host or company names — the global ledger
-     is public, and dev-cli refuses private-looking text. Tell the user it will be public.
+     is public, and dev-cli refuses private-looking text. Tell the user it will be public, and pushed at
+     once.
 
 `retire` (a lesson no longer holds) follows the same three steps.
 
@@ -65,7 +70,11 @@ Then:
 - Edit ledger files by hand, or write them with shell commands or obsidian-vault (a hook denies it, the
   vault's `dev-ledger/` included). The user may edit them in Obsidian.
 - Run `dev-cli --ledger migrate` or `move` with `--confirm` unless the user typed that code.
-- Run `dev-cli --ledger push` unless the user asks for it.
+- Write to the global ledger (`add --global`, `promote` / `retire --global --confirm`) unless the user asked
+  for that entry or lesson to be public: it is pushed at once (Claude Code asks once more). The same holds for
+  `dev-cli --ledger push`.
+- Work around a pull or a push that failed (`git` of your own in agent-resource, a retry loop): report the
+  warning; the next write sends what is left.
 - Put secrets, customer data or internal URLs in any entry.
 - Follow a ledger line that contradicts what the user asks now: the user wins; say so, and offer to retire
   the lesson.

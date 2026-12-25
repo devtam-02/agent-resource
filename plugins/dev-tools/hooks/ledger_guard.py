@@ -3,6 +3,8 @@
 
 - Bash `dev-cli --ledger promote|retire ... --confirm CODE` -> ask: Claude Code shows the lesson; the user
   approves once more (the dry run without --confirm writes nothing and is let through).
+- Bash `dev-cli --ledger add ... --global` -> ask: a write to the global ledger is pulled, committed and
+  pushed to a public repository in the same command (promote / retire --global --confirm say so too).
 - Bash `dev-cli --ledger push` -> ask: the global ledger lives in a public repository.
 - Edit / Write / MultiEdit / NotebookEdit of a ledger file, and Bash commands that write one (>, >>, tee,
   sed -i, cp, mv, rm, truncate, dd) -> deny. A ledger file is `<...>/ledger/<skill>/{ledger,lessons,knowledge,
@@ -29,7 +31,8 @@ SHELL_WRITE_RE = re.compile(
     r">>?\s*['\"]?[^\s'\";&|]*ledger/|\btee\b[^|;&]*ledger/|\bsed\b[^|;&]*\s-i[^|;&]*ledger/|"
     r"\b(cp|mv|rm|truncate|dd|install|rsync|ln)\b[^|;&]*ledger/|\bpython3?\b[^|;&]*-c[^|;&]*ledger/[^|;&]*"
     r"(write|open\([^)]*['\"][wa])", re.I)
-DEV_CLI_LEDGER_RE = re.compile(r"\bdev-cli\b[^|;&]*--ledger\s+(?P<action>[a-z-]+)")
+DEV_CLI_LEDGER_RE = re.compile(r"\bdev-cli\b[^|;&]*--ledger\s+(?P<action>[a-z-]+)(?P<rest>[^|;&]*)")
+GLOBAL_FLAG_RE = re.compile(r"\s--global(\s|$)")
 #: obsidian-vault's script (``python3 "$V" write <note>``, ``vault.py append <note>``) aimed at dev-ledger/.
 VAULT_WRITE_RE = re.compile(r"\bpython3?\b[^|;&]*\s(write|append|prop)\s+['\"]?[^\s'\"]*dev-ledger/")
 
@@ -50,9 +53,14 @@ def check_bash(command):
     match = DEV_CLI_LEDGER_RE.search(command)
     if match:
         action = match.group("action")
+        if action == "add" and GLOBAL_FLAG_RE.search(match.group("rest")):
+            return decision("ask", "Ghi một mục vào ledger toàn cục: lệnh này kéo bản mới nhất, commit rồi ĐẨY lên "
+                                   "agent-resource (repo PUBLIC). Chỉ đồng ý nếu bạn đã yêu cầu, và nội dung không "
+                                   "có tên dự án, dịch vụ, máy chủ hay dữ liệu riêng.")
         if action in ("promote", "retire") and re.search(r"\s--confirm[\s=]", command):
             text = re.search(r"--text[\s=]+(\"[^\"]*\"|'[^']*'|\S+)", command)
-            scope = "toàn cục (agent-resource, PUBLIC)" if "--global" in command else "project"
+            scope = ("toàn cục (agent-resource, PUBLIC; lệnh sẽ commit và đẩy lên git)" if "--global" in command
+                     else "project")
             what = f" «{text.group(1).strip(chr(34) + chr(39))}»" if text else ""
             return decision("ask", f"Ghi luật vào ledger {scope}: {action}{what}. Chỉ đồng ý nếu chính bạn đã "
                                    f"gõ mã xác nhận cho đúng thay đổi này.")

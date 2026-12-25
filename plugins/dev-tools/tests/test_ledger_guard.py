@@ -29,6 +29,23 @@ class LedgerGuardTest(unittest.TestCase):
     def test_push_asks(self):
         self.assertEqual(decide("Bash", command="dev-cli --ledger push"), "ask")
 
+    def test_a_write_to_the_global_ledger_asks_because_it_is_pushed(self):
+        for command in ("printf 'x\\n- pitfall: y' | dev-cli --ledger add --global --skill common --ref T-1 --entry -",
+                        "dev-cli --ledger add --skill code --ref T-1 --entry /tmp/e.md --global"):
+            result = guard.check({"tool_name": "Bash", "tool_input": {"command": command}})
+            self.assertEqual(result["hookSpecificOutput"]["permissionDecision"], "ask", command)
+            self.assertIn("PUBLIC", result["hookSpecificOutput"]["permissionDecisionReason"])
+        # the project, whole-project and personal ledgers stay on the machine or in the vault: no question
+        for command in ("dev-cli --ledger add --skill code --ref T-1 --entry /tmp/e.md",
+                        "dev-cli --ledger add --shared --skill code --ref T-1 --entry /tmp/e.md",
+                        "dev-cli --ledger add --skill code --ref T-1 --entry /tmp/e.md && git config --global -l",
+                        "dev-cli --ledger status --global", "dev-cli --ledger brief --skill code",
+                        'dev-cli --ledger promote --global --skill common --text-only --text "Use UTC"'):
+            self.assertIsNone(decide("Bash", command=command), command)
+        result = guard.check({"tool_name": "Bash", "tool_input": {
+            "command": "dev-cli --ledger retire --global --skill common --lesson L-abcdef --reason x --confirm AB12"}})
+        self.assertIn("đẩy", result["hookSpecificOutput"]["permissionDecisionReason"])
+
     def test_reads_and_writes_through_dev_cli_pass(self):
         for command in ("dev-cli --ledger brief --skill code --out /tmp/b.md",
                         "printf 'x\\n- pitfall: y' | dev-cli --ledger add --skill code --ref T-1 --entry -",
@@ -69,6 +86,7 @@ class LedgerGuardTest(unittest.TestCase):
         for path in ("/vault/dev-ledger/shop/order-service/code/ledger.md",
                      "/vault/dev-ledger/shop/_project/code/lessons.md",
                      "/vault/dev-ledger/_personal/common/lessons.md",
+                     "/vaults/personal/08-System/dev-ledger/_personal/code/lessons.md",   # LEDGER_PERSONAL_VAULT
                      "/vault/dev-ledger/_repos/x/_repo.md", "/vault/dev-ledger/_index.md"):
             self.assertEqual(decide("Write", file_path=path), "deny", path)
         self.assertIsNone(decide("Write", file_path="/vault/dev-workflow/shop/_project.md"))
