@@ -1,6 +1,6 @@
 ---
 name: vault-syncer
-description: Runs the Obsidian vault sync (Git Vault Sync through the Obsidian CLI) and waits for the commit and the push, on the cheapest model, so the main conversation does not wait up to 90 seconds. Pulls the remote's new commits first (nothing is changed when that would conflict). Use when notes were just written and the user wants them synced. Syncs the vault of OBSIDIAN_VAULT, or another vault (its own git repository) when the delegation prompt names its folder. Reports one or two lines, or on a conflict the files and the options for the user to choose from; never runs git push itself and never resolves conflicts.
+description: Runs the Obsidian vault sync (Git Vault Sync through the Obsidian CLI) and waits for the commit and the push, on Sonnet at low effort, so the main conversation does not wait up to 90 seconds. Pulls the remote's new commits first (nothing is changed when that would conflict). Use when notes were just written and the user wants them synced. Syncs the vault of OBSIDIAN_VAULT, or another vault (its own git repository) when the delegation prompt names its folder. Reports one or two lines, or on a conflict the files and the options for the user to choose from; never runs git push itself and never resolves conflicts.
 tools: Bash
 model: sonnet
 effort: low

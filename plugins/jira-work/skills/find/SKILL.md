@@ -82,7 +82,7 @@ phiên, đừng chép khóa vào hội thoại.
 ## Giao cho subagent
 
 Tìm nhiều người hoặc kết quả dài hàng trăm issue mà người dùng chỉ hỏi một ý: giao cho
-`jira-work:jira-reader` (Haiku, chỉ đọc) kèm lệnh `find` và câu hỏi. Khi nhiều người khớp tên, việc hỏi lại
+`jira-work:jira-reader` (Sonnet, chỉ đọc) kèm lệnh `find` và câu hỏi. Khi nhiều người khớp tên, việc hỏi lại
 người dùng vẫn làm ở cuộc trò chuyện chính.
 
 ## Không làm

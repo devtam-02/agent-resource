@@ -15,10 +15,10 @@ keep the same names. Skills and agents only, no legacy `commands/`.
 | Skill `sonar` — `/dev-tools:sonar [report\|scan\|gate\|issues] [--branch B \| --pr N]` | SonarQube for the repository: `doctor`, `find` (project key from `pom.xml`, `sonar-project.properties` or Gradle, branches and their gate), `gate`, `measures`, `issues` (grouped by rule, file, severity; `--new-code`), `hotspots`, `report` (one Markdown file plus JSON, short rule descriptions), then fix suggestions written from the code; code changes only when the user asks. `scan` runs Maven, Gradle or sonar-scanner and pushes the analysis, only with `--yes` after the user approved the printed plan; it waits for the server and shows the new gate. Only GET otherwise. |
 | Hook `sonar_guard` | PreToolUse on Bash. `sonar.py scan --yes` and direct analyses (`mvn sonar:sonar`, `gradle sonar`, `sonar-scanner`) make Claude Code ask; a token on the command line (`-Dsonar.token=`) and SonarQube Web API calls that change something (issue transitions, project delete, tokens...) are denied. |
 | Agent `sonar-analyst` | `model: sonnet`, `effort: medium`. Reads a `sonar.py report` JSON and the code at each location, writes fix suggestions per rule (diffs, likely false positives, missing tests) into one file. Read-only on the repository. |
-| Agent `project-scout` | `model: sonnet`, `effort: medium`. Maps one area of a repository with evidence, read-only; several run in parallel for a big repository. |
-| Agent `log-analyst` | `model: sonnet`, `effort: medium`. Logs of one service on one environment, answered in about 15 lines, so raw log output stays out of the main conversation. Read-only, Bash only. |
+| Agent `project-scout` | `model: opus`, `effort: medium`. Maps one area of a repository with evidence, read-only; several run in parallel for a big repository. |
+| Agent `log-analyst` | `model: opus`, `effort: medium`. Logs of one service on one environment, answered in about 15 lines, so raw log output stays out of the main conversation. Read-only, Bash only. |
 | Agent `sql-explorer` | `model: sonnet`, `effort: low`. Read-only exploration through `sql_runner.py` (schema inventory, comparing a schema with a DDL document), answered in about 20 lines. |
-| Agent `telegram-sender` | `model: haiku`, `effort: low`. The same send as the skill, for a long or expensive session. |
+| Agent `telegram-sender` | `model: haiku`, `effort: medium`. The same send as the skill, for a long or expensive session. |
 
 Claude also loads the skills on their own for matching requests.
 

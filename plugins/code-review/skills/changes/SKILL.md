@@ -7,7 +7,7 @@ description: >
   response fields, breaking changes), Kafka, database (schema per table, migrations, data changes and
   seeds, entity mismatches), dependencies, and links between services (a changed endpoint another
   service calls, a shared topic). Writes one note per service into the Obsidian vault set in
-  ~/.dev-cli/.env (<dir>/<repo>/<yyyymmdd-HHMM>-<from>~<to>.md), then runs the vault's sync. One subagent per service (Sonnet), publishing on Haiku. Read-only on the repositories. Use when
+  ~/.dev-cli/.env (<dir>/<repo>/<yyyymmdd-HHMM>-<from>~<to>.md), then runs the vault's sync. One subagent per service (Sonnet), publishing on Sonnet. Read-only on the repositories. Use when
   the user says "liệt kê thay đổi giữa 2 tag", "từ v1.4 đến v1.5 thay đổi gì", "release này thay đổi gì",
   "so sánh tag", "thay đổi nghiệp vụ, cấu hình, database giữa", "changelog kỹ thuật", "thay đổi giữa
   staging và release của các service", "what changed between". For merge risk before merging one branch
@@ -117,7 +117,7 @@ Một service: không viết tổng hợp (báo cáo service đã đủ).
 
 ## Bước 5 — Ghi vào Obsidian
 
-Gọi `code-review:vault-publisher` (model Haiku):
+Gọi `code-review:vault-publisher` (model Sonnet):
 
 ```text
 SCRIPTS=<D tuyệt đối>

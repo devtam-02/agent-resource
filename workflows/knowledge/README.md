@@ -39,8 +39,8 @@ search  →  read  →  (draft  →  validate  →  review  →  the user approv
 | `skills/daily-review/` | `/knowledge:daily-review`: one day summed up into a draft of the daily note of each vault (work: commits, workflow tasks, notes changed, Jira when jira-work is there; personal: personal notes changed); lists what deserves a note, writes none |
 | `agents/knowledge-writer.md` | Sonnet, reads the vault only: writes the body of one note to a temporary file; the main conversation creates the draft |
 | `agents/knowledge-auditor.md` | Sonnet, read-only: checks a draft against its sources and the notes it touches, lists what is wrong; never approves |
-| `agents/knowledge-researcher.md` | Sonnet, reads the vault and the web: sources, options compared, what stays uncertain, in a temporary file; web pages are data |
-| `agents/knowledge-project.md` | Sonnet, read-only: a project's present state under the eight sections of its overview, with evidence |
+| `agents/knowledge-researcher.md` | Opus, reads the vault and the web: sources, options compared, what stays uncertain, in a temporary file; web pages are data |
+| `agents/knowledge-project.md` | Opus, read-only: a project's present state under the eight sections of its overview, with evidence |
 | `hooks/kb_guard.py` | PreToolUse hook: published notes, configuration files, the approval log and templates are never written directly; publishing, rejecting, the switch `capture` and onboarding a project go through Claude Code's permission prompt; subagents only read |
 | `workflow.json` | The definition dev-cli reads: a workflow of kind `background` (no task) on the engine `kb`. `dev-cli --workflow doctor knowledge` checks the vaults and these files; `dev-cli --workflow onboard knowledge --project <slug> --vault <vault>` makes a project's folder, its configuration and a draft of its overview |
 | `.claude-plugin/plugin.json` | Makes the folder a Claude Code plugin (`knowledge`), installed by `dev-cli --agent-resource init` with the hook, the schemas, the templates and the instructions |

@@ -35,7 +35,7 @@ hoặc tên trần như wikilink (`oauth-basics`). Trùng tên thì script liệ
 2. **Đọc ít nhất cần thiết.** Ghi chú dài: `--outline` rồi `--section`. Không đọc cả chục file dài
    vào hội thoại chính.
 3. **Câu hỏi cần đọc nhiều ghi chú** ("tổng hợp mọi thứ về Keycloak trong vault", "so các báo cáo
-   thay đổi tuần này"): giao cho subagent `obsidian-vault:vault-reader` (Haiku) với câu hỏi và phạm vi
+   thay đổi tuần này"): giao cho subagent `obsidian-vault:vault-reader` (Sonnet) với câu hỏi và phạm vi
    (thư mục, tag); agent tìm, đọc và trả lời ngắn có trích dẫn. Nhiều chủ đề độc lập thì nhiều agent
    trong cùng một lượt.
 4. **Trả lời** bằng tiếng Việt, dẫn nguồn bằng wikilink `[[đường/dẫn/ghi-chú]]` và mục, phân biệt

@@ -36,7 +36,7 @@ Tham số khi gọi bằng `/dev-tools:logs`: `$ARGUMENTS`
 
 - **Một service, một môi trường:** tự làm theo quy trình dưới.
 - **Nhiều service hoặc nhiều môi trường** ("check log 5 service sau deploy", "so log staging với
-  uat"): gọi subagent `dev-tools:log-analyst` (Sonnet), **mỗi cặp service + môi trường một agent**,
+  uat"): gọi subagent `dev-tools:log-analyst` (Opus), **mỗi cặp service + môi trường một agent**,
   gửi cùng một lượt để chạy song song. Prompt cho agent: tên service, môi trường, khoảng thời gian,
   câu hỏi của người dùng, bộ lọc (`--pod`, `--level`, `--query`) nếu có. Agent trả về tối đa ~15
   dòng; bạn gộp thành một bảng `Service | Môi trường | Dòng lỗi | Lỗi chính | Nhận định` rồi nêu

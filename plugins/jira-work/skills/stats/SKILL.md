@@ -86,7 +86,7 @@ Người dùng tự chạy `dev-cli web`; đừng chép khóa phiên vào hội 
 ## Giao cho subagent
 
 So sánh nhiều người hoặc nhiều tháng (nhiều lệnh `stats`) mà người dùng chỉ cần kết luận: giao cho
-`jira-work:jira-reader` (Haiku, chỉ đọc) kèm các lệnh và câu hỏi. Một lệnh, một câu hỏi thì tự đọc.
+`jira-work:jira-reader` (Sonnet, chỉ đọc) kèm các lệnh và câu hỏi. Một lệnh, một câu hỏi thì tự đọc.
 
 ## Không làm
 

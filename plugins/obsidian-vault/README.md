@@ -10,8 +10,8 @@ pushes the vault. Skills and agents only.
 | Skill `read` — `/obsidian-vault:read <words or note>` | `search` (names and content, `--folder`, `--tag`, `--prop`, `--regex`), `list` (`--recent`), `read` (whole note, `--section`, `--outline`, `--props`), `links` (outgoing and backlinks), `daily`. |
 | Skill `write` — `/obsidian-vault:write <note>` | `write` creates a note (refuses an existing one unless `--overwrite`, which backs the old one up), `append` to the end or under a heading (`--create` for a missing note or heading), `prop` sets, adds to, replaces or removes properties. Rename, move and delete go through Obsidian's CLI so links are updated. |
 | Skill `sync` — `/obsidian-vault:sync` | `sync` pulls the remote's new commits first (only when that cannot conflict), then runs the sync command in Obsidian and waits for the commit and the push; `pull --check` tells what pulling would do; on a conflict the user picks keep both / keep this machine's / take the remote's / later, and `resolve` applies it; `status` shows pending changes, ahead/behind and merge conflicts. `effort: low`. |
-| Agent `vault-reader` | `model: haiku`, `effort: low`. Searches and reads the notes that answer one question and replies with `[[note#section]]` citations, so long notes stay out of the main conversation. |
-| Agent `vault-syncer` | `model: haiku`, `effort: low`. Runs `sync` and reports (on a conflict: the files and the options, never a choice), for when the main conversation should not wait for it. |
+| Agent `vault-reader` | `model: sonnet`, `effort: low`. Searches and reads the notes that answer one question and replies with `[[note#section]]` citations, so long notes stay out of the main conversation. |
+| Agent `vault-syncer` | `model: sonnet`, `effort: low`. Runs `sync` and reports (on a conflict: the files and the options, never a choice), for when the main conversation should not wait for it. |
 
 The code-review plugin (`changes` skill) writes its reports into the same vault with its own script;
 it reads `OBSIDIAN_VAULT`, `OBSIDIAN_CLI` and `OBSIDIAN_VAULT_NAME` too.

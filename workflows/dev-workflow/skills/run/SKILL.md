@@ -145,7 +145,7 @@ bước trước: `step <bước> --yes`. Dừng hẳn: `close --status dropped 
 ## 5. Kết thúc mỗi lượt
 
 - **Luôn đồng bộ vault** khi xong một yêu cầu (đã ghi xong mọi tài liệu và lệnh dev-cli của lượt này): giao cho
-  agent `dev-workflow:vault-sync` (Haiku, chạy nền, `run_in_background`), không tự chờ. Agent luôn kéo dữ liệu
+  agent `dev-workflow:vault-sync` (Sonnet, chạy nền, `run_in_background`), không tự chờ. Agent luôn kéo dữ liệu
   remote về trước. Việc kéo được tính trước, không đổi file nào; nếu sẽ conflict thì dừng và báo các lựa chọn.
   Agent đồng bộ từng repo vault (vault mặc định, rồi các vault khác của knowledge base; mỗi vault một repo), báo một dòng cho mỗi repo.
   Sau đó agent chạy Git Vault Sync; không được (Obsidian đóng, thiếu CLI, plugin chậm) thì tự `git commit` +

@@ -12,9 +12,9 @@ merged so that their scripts exist once.
 
 | Agent | Model | Job |
 |---|---|---|
-| `code-reviewer` | opus, effort medium | reads the changed files line by line with their callers and reports real defects (review-pr) |
+| `code-reviewer` | opus, effort high | reads the changed files line by line with their callers and reports real defects (review-pr) |
 | `service-changes` | sonnet, effort high (opus for very large ranges) | one service's change report (changes) |
-| `vault-publisher` | haiku | writes the reports into the vault and runs its sync (changes) |
+| `vault-publisher` | sonnet | writes the reports into the vault and runs its sync (changes) |
 
 ```text
 scripts/
@@ -87,7 +87,7 @@ The scan is a pointer, not a verdict: each flag is checked against the code befo
 
 ## Deep code review (`code-reviewer` agent)
 
-Opus at medium effort: it reads each changed file's diff with 25 lines of context, opens the file and its
+Opus at high effort: it reads each changed file's diff with 25 lines of context, opens the file and its
 callers when a hunk depends on them, and judges the code against the PR's intent. Checklists for both
 stacks (transactions, concurrency, idempotency, N+1, status codes; XSS, guards, effects, races, API
 contract). It reports at most about 15 defects with file:line, consequence and fix, lists the files it did
@@ -153,7 +153,7 @@ The skill checks the vault, finds the services (`ref_changes.py --discover <dir>
 one `service-changes` agent per service in parallel (Sonnet: reading code and writing the report is the
 expensive part), all with the same run stamp. Each runs `ref_changes.py`, reads what was flagged and writes the report from
 `changes-template.md`. The skill links the services (`ref_changes.py --cross`), writes the run summary,
-and a `vault-publisher` agent (Haiku: two commands) writes everything into the vault.
+and a `vault-publisher` agent (Sonnet: two commands) writes everything into the vault.
 
 What `ref_changes.py` compares, at both revisions:
 

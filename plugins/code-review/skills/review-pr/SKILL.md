@@ -99,7 +99,7 @@ dev-cli --ledger brief --project "<repo>" --skill review-pr --sections architect
 
 ## Bước 3b — Review code sâu (subagent, chạy song song)
 
-Ngay sau Bước 3, nếu `review_files` không rỗng, gọi `code-review:code-reviewer` (model Opus, effort medium
+Ngay sau Bước 3, nếu `review_files` không rỗng, gọi `code-review:code-reviewer` (model Opus, effort high
 theo định nghĩa agent) **ở chế độ nền**, rồi làm tiếp Bước 4–5 trong lúc chờ:
 
 ```text

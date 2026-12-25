@@ -1,6 +1,6 @@
 ---
 name: vault-publisher
-description: Writes finished code-review change reports into the Obsidian vault configured in ~/.dev-cli/.env (OBSIDIAN_VAULT), then the run's summary note, then runs the vault's sync command in Obsidian (Git Vault Sync by default), on the cheapest model. Used by the code-review:changes skill after the reports are written; the delegation prompt must give the scripts folder, the run name and the report/JSON pairs.
+description: Writes finished code-review change reports into the Obsidian vault configured in ~/.dev-cli/.env (OBSIDIAN_VAULT), then the run's summary note, then runs the vault's sync command in Obsidian (Git Vault Sync by default), on Sonnet at low effort. Used by the code-review:changes skill after the reports are written; the delegation prompt must give the scripts folder, the run name and the report/JSON pairs.
 tools: Bash
 model: sonnet
 effort: low
