@@ -176,7 +176,7 @@ class SkillsTest(unittest.TestCase):
     def test_skills_only_name_actions_dev_cli_has(self):
         known = {"search", "list", "read", "metadata", "related", "validate", "status", "index", "vault-info",
                  "create-draft", "update-draft", "move-to-review", "publish", "reject", "config", "project",
-                 "sync-templates", "init-vaults", "audit", "job", "changed"}
+                 "sync-templates", "init-vaults", "audit", "job", "changed", "eval"}
         for name in self.SKILLS:
             for action in re.findall(r"dev-cli --kb ([a-z][a-z-]*)", self.text(name)):
                 self.assertIn(action, known, f"{name}: dev-cli --kb {action}")

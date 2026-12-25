@@ -125,6 +125,11 @@ class BashTest(unittest.TestCase):
         self.assertEqual(decide("Bash", agent="knowledge:knowledge-auditor",
                                 command='dev-cli --kb job start --kind audit --subject x'), "deny")
 
+    def test_eval_measures_the_search_and_reads_only(self):
+        command = "dev-cli --kb eval --questions q.json --misses --json"
+        self.assertIsNone(decide("Bash", command=command))
+        self.assertIsNone(decide("Bash", agent="knowledge:knowledge-auditor", command=command))
+
     def test_recall_reads_only_and_passes_for_everyone(self):
         for command in ('dev-cli recall "deadlock khi hai consumer cùng ghi"', "dev-cli recall kafka retry --top 3 --json",
                         'dev-cli recall "vì sao publish cần mã" --project shop --vault work'):
