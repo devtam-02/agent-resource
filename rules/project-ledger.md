@@ -29,6 +29,10 @@ known about the files you touch.
 2. No ledger yet, or the brief warns the knowledge is stale: work normally, and suggest **once** in the
    session that the user runs `/dev-tools:project-onboard`.
 3. `dev-cli` missing, or the command fails: say so in one line and carry on; never block the task on it.
+   A question the brief does not answer ("was this tried before", "why is it done this way"): ask
+   `dev-cli recall "<question>"` before reading the code again. It searches the ledger of this repository, the
+   notes of the knowledge base and the documents of the earlier tasks, and gives a few passages with their
+   sources; treat them as hints, like the brief.
 4. The brief warns the ledger is still in `.dev-cli/ledger` (not migrated): suggest **once** that the user
    runs `dev-cli --ledger migrate` (it prints a plan and a code; run it with `--confirm` only when the user
    types the code). Until then `add` is refused: skip it, do not retry.

@@ -15,13 +15,28 @@ argument-hint: "<câu hỏi | từ khóa> [--vault work|personal] [--type T] [--
 Chỉ đọc. Mọi thứ đi qua `dev-cli --kb`; không đọc cả thư mục ghi chú, không mở `.obsidian/`.
 Quy tắc đầy đủ: rule `knowledge-safety`, và `instructions/WORKFLOW_RULES.md` (mục Search) của workflow này.
 
+## 0. Câu hỏi ngắn: hỏi một lệnh
+
+```bash
+dev-cli recall "<câu hỏi>" [--project P] [--vault work|personal] [--top 5] [--max-chars 4000] [--json]
+```
+
+- Trả 3–5 **đoạn** sát câu hỏi nhất, mỗi đoạn có nguồn: `vault:đường dẫn#mục` (ghi chú, nháp, tài liệu của các
+  task), `ledger entry <id>` hoặc `ledger lesson <id>` (ledger của repo đang đứng và các lesson đang hiệu lực).
+  Tổng cộng không quá 4.000 ký tự; đoạn dài được cắt quanh từ được hỏi.
+- Đủ để trả lời thì trả lời luôn, ghi nguồn từng ý. Chưa đủ: đọc tiếp đúng mục đó bằng `dev-cli --kb read`
+  (mục 2), hoặc tìm rộng hơn bằng `search` (mục 1) khi cần bộ lọc theo loại, domain, tag.
+- Nháp (`draft`, `review`) và tài liệu task chưa phải tri thức đã duyệt: nói rõ khi dùng.
+
 ## 1. Tìm: danh sách ngắn
 
 ```bash
 dev-cli --kb search <từ khóa> [--vault work|personal] [--type T] [--domain D] [--tag T] [--status S] [--limit 10]
 ```
 
-- Kết quả là tiêu đề, đường dẫn, loại, trạng thái và một đoạn trích, không phải cả ghi chú.
+- Kết quả là tiêu đề, đường dẫn, loại, trạng thái, tên mục và một đoạn trích của đoạn khớp nhất, không phải cả
+  ghi chú. Cần chính các đoạn đó: thêm `--full [--max-chars N]`.
+- Một nội dung nằm ở nhiều đường dẫn chỉ hiện một lần (`dev-cli --kb status --duplicates` liệt kê các bản sao).
 - Tiếng Việt gõ có dấu hay không dấu đều tìm được. Thử thêm tên kỹ thuật, từ đồng nghĩa.
 - Không thấy gì: bớt từ, đổi từ, bỏ bộ lọc rồi mới kết luận "knowledge base chưa có".
 - Không nêu `--vault` thì tìm ở mọi vault. Câu hỏi về việc công ty chỉ cần `--vault work`.

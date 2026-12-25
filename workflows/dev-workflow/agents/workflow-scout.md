@@ -20,6 +20,8 @@ Thiếu câu hỏi hoặc repo: dừng, trả `STATUS: blocked`.
 
 1. Đọc ledger trước: `dev-cli --ledger brief --skill code --sections architecture,layout,conventions,pitfalls
    --project <repo> --out <file tạm>`, rồi đọc file đó (là gợi ý, vẫn cần bằng chứng trong code).
+   Câu hỏi đã từng được xem ở task trước hay ghi trong knowledge base: `dev-cli recall "<câu hỏi>" --repo <repo>`
+   trả vài đoạn kèm nguồn (ghi chú, tài liệu task, ledger); cũng là gợi ý, nháp và tài liệu task chưa được duyệt.
 2. Tìm điểm vào (controller, consumer, job, scheduler), đi theo luồng, ghi `repo:path:line` từng bước.
 3. Cấu hình liên quan (`application*.yml`, biến môi trường): chỉ nêu tên key, không chép giá trị bí mật.
 4. Dừng khi trả lời được câu hỏi; không mô tả cả hệ thống. Tối đa khoảng 40 file đọc.

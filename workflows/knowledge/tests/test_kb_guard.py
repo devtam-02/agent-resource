@@ -125,6 +125,19 @@ class BashTest(unittest.TestCase):
         self.assertEqual(decide("Bash", agent="knowledge:knowledge-auditor",
                                 command='dev-cli --kb job start --kind audit --subject x'), "deny")
 
+    def test_recall_reads_only_and_passes_for_everyone(self):
+        for command in ('dev-cli recall "deadlock khi hai consumer cùng ghi"', "dev-cli recall kafka retry --top 3 --json",
+                        'dev-cli recall "vì sao publish cần mã" --project shop --vault work'):
+            self.assertIsNone(decide("Bash", command=command), command)
+            self.assertIsNone(decide("Bash", agent="dev-workflow:workflow-scout", command=command), command)
+
+    def test_a_write_after_a_recall_is_still_a_write(self):
+        for command in ('dev-cli recall "x" && dev-cli --kb publish x --vault work',
+                        'dev-cli recall "$(dev-cli --kb create-draft --vault work --type concept --title x)"'):
+            self.assertEqual(decide("Bash", agent="dev-workflow:workflow-scout", command=command), "deny", command)
+        self.assertEqual(decide("Bash", command='dev-cli recall x; dev-cli --kb publish x --vault work --confirm A1B2C3'),
+                         "ask")
+
     def test_subagents_never_write_through_dev_cli(self):
         for command in ('dev-cli --kb create-draft --vault work --type concept --title x',
                         "dev-cli --kb update-draft x --vault work --tag a",

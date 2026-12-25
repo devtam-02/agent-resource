@@ -19,6 +19,8 @@ In a vault laid out as a knowledge base (folders ``00-Inbox`` ... ``08-System``)
 - Bash `dev-cli --workflow onboard knowledge ... --yes` (a project gets its folder in the knowledge base) ->
   ask; a subagent -> deny. Without ``--yes`` it only prints the plan and passes.
 - A subagent (``agent_type`` set) runs only the reading actions of `dev-cli --kb`.
+- `dev-cli recall QUESTION` (passages from the notes, the task documents and the ledger) reads only: it passes,
+  for a subagent too. Nothing is taken out of the command for it: what follows the question is still checked.
 
 The user edits everything in Obsidian, outside Claude Code: a published note changed there goes back to
 review by itself. Prints hook JSON on stdout; nothing printed means "no opinion". There is no switch to
@@ -139,7 +141,8 @@ def check_bash(command, agent):
         action, rest = match.group("action"), match.group("rest") + " "
         if agent and _writes(action, rest):
             return decision("deny", f"Subagent ({agent}) chỉ chạy các lệnh đọc của `dev-cli --kb` (search, list, "
-                                    "read, metadata, related, validate, status). Việc ghi do cuộc trò chuyện chính làm.")
+                                    "read, metadata, related, validate, status) và `dev-cli recall`. Việc ghi do "
+                                    "cuộc trò chuyện chính làm.")
         confirmed = bool(CONFIRM_RE.search(rest))
         if action == "publish" and confirmed:
             return decision("ask", "XUẤT BẢN một ghi chú vào knowledge base. Chỉ đồng ý nếu chính bạn đã đọc bản "
