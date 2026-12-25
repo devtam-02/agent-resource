@@ -19,6 +19,10 @@ dev-cli `instructions/LEDGER_INSTRUCTIONS.md`).
 
 ## Before you change code
 
+The lessons in force are handed to you when the session opens (the block `Ledger lessons`, nearest first:
+repository, whole project, personal, global). Follow them from the first message. The brief below adds what is
+known about the files you touch.
+
 1. Run, with the files you are about to change:
    `dev-cli --ledger brief --skill code --sections conventions,build,pitfalls --files <a,b> --out <tmp file>`
    and read that file. Follow its lessons. Treat the rest as hints that still need evidence in the code.
@@ -28,12 +32,15 @@ dev-cli `instructions/LEDGER_INSTRUCTIONS.md`).
 4. The brief warns the ledger is still in `.dev-cli/ledger` (not migrated): suggest **once** that the user
    runs `dev-cli --ledger migrate` (it prints a plan and a code; run it with `--confirm` only when the user
    types the code). Until then `add` is refused: skip it, do not retry.
+5. A knowledge point marked `[recheck]`: a file it was read from changed since it was written. Read that
+   code before relying on the point. The brief warns how many there are; when they are many, suggest **once**
+   that the user runs `/dev-tools:project-onboard` (it rewrites those points only).
 
 ## After the change
 
 Add one entry when the task showed something **not obvious** from the code or the git log: a place that
 keeps breaking, a convention you had to discover, a mistake you made and fixed, a configuration trap.
-Skip trivial tasks (renames, typos, formatting).
+Trivial tasks (renames, typos, formatting) get no entry.
 
 ```bash
 printf '%s\n' "<summary, ≤80 chars>" "- pitfall: <what> #tag" "- hot: <path> — <why>" |
@@ -42,6 +49,23 @@ printf '%s\n' "<summary, ≤80 chars>" "- pitfall: <what> #tag" "- hot: <path> �
 
 Line kinds: `hot` (starts with a path), `convention`, `pitfall`, `env`, `fp`, `decision`; at most six
 lines. Reuse an existing `#tag` when the lesson is the same kind of thing: tags are how repeats are found.
+
+- `add` refuses an entry that says nothing (a summary alone, `- —`) and a `hot` line whose path is not in
+  the repository: correct the entry; never write a filler to get past it.
+- `warning: nearly the same summary as <id>`: the entry was written; reuse the `#tag` of that earlier entry
+  next time, a repeat is how a lesson is found.
+
+### When the session ends
+
+A session that changed the repository and wrote nothing to its ledger is asked **once**, by a hook, before it
+stops. Answer truthfully with one of:
+
+- something was learned → `add`, as above;
+- nothing worth keeping → `dev-cli --ledger skip --skill code --reason "<why, one line>"`. It writes no
+  entry, only a line the user can read on the ledger page;
+- the work is not finished, or the user asked for neither → stop again; the question is not repeated.
+
+Only the main conversation answers: a subagent never runs `skip` (a hook denies it).
 
 ## Lessons: always the user's decision
 

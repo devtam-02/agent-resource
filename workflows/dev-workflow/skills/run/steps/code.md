@@ -1,7 +1,13 @@
 # Bước code
 
-Làm theo bảng việc (plan §4, hoặc report §6.1 với hotfix). Rule `project-ledger` vẫn áp dụng: `dev-cli --ledger
-brief --skill code ...` trước khi sửa code, `ledger add` khi học được điều không hiển nhiên.
+Làm theo bảng việc (plan §4, hoặc report §6.1 với hotfix). Rule `project-ledger` vẫn áp dụng:
+
+- Luật của ledger đã được đưa vào đầu phiên (khối `Ledger lessons`): làm theo ngay từ đầu.
+- Trước khi sửa code: `dev-cli --ledger brief --skill code ...`. Ý của bản mô tả code có dấu `[recheck]` là ý
+  có file nguồn đã đổi: đọc lại code trước khi tin.
+- Xong một đầu việc mà học được điều không hiển nhiên: `dev-cli --ledger add --skill code --ref "<task> T<n>"`.
+- Cuối phiên, phiên có sửa repo mà chưa ghi gì sẽ bị hook hỏi **một lần**: ghi entry, hoặc
+  `dev-cli --ledger skip --skill code --reason "<vì sao không có gì>"`. Không ghi entry cho có.
 
 ## Trong lúc code
 

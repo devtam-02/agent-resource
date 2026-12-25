@@ -95,7 +95,8 @@ dev-cli --ledger brief --project "<repo>" --skill review-pr --sections architect
 ```
 
 - Chưa có ledger, hoặc không có `dev-cli`: bỏ qua bước này, không truyền `LEDGER` ở Bước 3b.
-- Brief chỉ là gợi ý. Mọi kết luận vẫn phải có bằng chứng trong diff.
+- Brief chỉ là gợi ý. Mọi kết luận vẫn phải có bằng chứng trong diff. Ý có dấu `[recheck]` là ý có file nguồn
+  đã đổi từ khi viết: càng phải đối chiếu với code.
 
 ## Bước 3b — Review code sâu (subagent, chạy song song)
 
@@ -195,7 +196,8 @@ không cần giữ.
 
 ## Bước 6b — Ghi bài học vào ledger
 
-Sau khi viết báo cáo, ghi **một** entry vào ledger project. Ledger nằm trong `.dev-cli/`, không vào git.
+Sau khi viết báo cáo, ghi **một** entry vào ledger project (dev-cli tự chọn nơi lưu: vault, hoặc `.dev-cli/`
+của repo khi không có vault).
 Nội dung entry chỉ lấy từ các mục 🔴/🟡 **đã kiểm lại trên code**, và chỉ ghi điều lần review sau cần biết:
 
 - `hot`: chỗ hay hỏng, mở đầu bằng đường dẫn;
@@ -203,7 +205,8 @@ Nội dung entry chỉ lấy từ các mục 🔴/🟡 **đã kiểm lại trên
 - `fp`: cờ của `pr_scan` hoặc của agent bị xác nhận là báo sai;
 - `env`: cấu hình theo môi trường dễ sai.
 
-Không có gì đáng nhớ thì ghi `- —`. Dùng lại `#tag` đã có trong brief khi cùng loại.
+Không có gì đáng nhớ thì **không ghi entry**: dev-cli từ chối entry không có dòng nào (chỉ tóm tắt, hoặc
+`- —`), và dòng `hot` có đường dẫn không nằm trong repo. Dùng lại `#tag` đã có trong brief khi cùng loại.
 
 ```bash
 printf '%s\n' "<tóm tắt ≤80 ký tự>" "- hot: <path> — <vì sao> #tag" |
@@ -212,6 +215,8 @@ printf '%s\n' "<tóm tắt ≤80 ký tự>" "- hot: <path> — <vì sao> #tag" |
 
 - Lệnh in `promotion candidate`: hỏi người dùng có nâng thành luật không, theo rule `project-ledger` (mã xác
   nhận do chính người dùng gõ lại).
+- Lệnh in `warning: nearly the same summary as <id>`: entry đã được ghi; đó là lỗi lặp lại, nêu trong câu trả
+  lời và lần sau dùng lại `#tag` của entry đó.
 - Lỗi do định dạng: sửa rồi chạy lại một lần. Lỗi khác: ghi một dòng trong câu trả lời, không chặn báo cáo.
 
 ## Bước 7 — Gửi Telegram (chỉ khi người dùng yêu cầu)
