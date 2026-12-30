@@ -147,7 +147,11 @@ config" và "Không có migration" rồi kết thúc mục.>
 <đoạn code>
 ```
 
-**Chưa đọc:** <file chưa review>. **Câu hỏi cho tác giả:** <câu hỏi mở>.
+<!-- Chỉ khi agent được giao PLAN: bảng "Đối chiếu plan" của agent (Việc / Trạng thái / Bằng chứng). -->
+
+**Chưa đọc:** <file chưa review>.
+**Chưa đánh giá được:** <điều chưa kết luận được từ code và lý do: cần chạy thử, nằm ngoài repo...>.
+**Câu hỏi cho tác giả:** <câu hỏi mở>.
 
 ---
 

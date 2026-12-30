@@ -39,7 +39,7 @@ with that file in place of the two SHAs.
 
 | Reviewer | When |
 |---|---|
-| `code-review:code-reviewer` (agent of the `code-review` plugin) | the agent is installed and there is a commit range. It reads each changed file with its callers, and writes its findings to a file |
+| `code-review:code-reviewer` (agent of the `code-review` plugin) | the agent is installed and there is a commit range. It reads each changed file with its callers, checks the change against the plan, and writes its findings to a file |
 | a `general-purpose` subagent with [code-reviewer.md](code-reviewer.md) | the agent is not installed, there is no commit range, or the change is in a stack that agent does not cover |
 
 **`code-review:code-reviewer`** takes these lines as its prompt:
@@ -50,11 +50,23 @@ BASE=<BASE_SHA>  HEAD=<HEAD_SHA>
 STACK=<spring | frontend | both>
 FILES=<changed source files, largest change first: git diff --numstat BASE...HEAD>
 INTENT=<what was built, and the plan task or requirement it must meet, in full>
+PLAN=<absolute path of the plan or requirement file; leave the line out when there is none>
 OUT=<absolute path of a Markdown file outside the repository>
 ```
 
 Read `OUT` when it returns. Its levels map to this skill's: 🔴 Critical,
 🟡 Important, ⚪ Minor. Check each 🔴 against the code before acting on it.
+
+With `PLAN` (code-review 1.2.0 or later; an older agent ignores the line,
+so `INTENT` still carries the requirement), `OUT` also has:
+- **Đối chiếu plan**: each planned item as `đủ` (done), `lệch` (done
+  another way), `thiếu` (missing) or `ngoài plan` (not asked for). A
+  missing item is fixed or the plan is changed with your human partner;
+  a deviation is confirmed or undone.
+- **Chưa đánh giá được**: what the reviewer could not settle from the
+  code. You rule on each line (run the check, read the other
+  repository, or tell your human partner it stays unverified); none is
+  dropped, and none counts as reviewed.
 
 **`general-purpose` with the template** fills these placeholders:
 - `{DESCRIPTION}` - Brief summary of what you built
@@ -94,14 +106,17 @@ HEAD_SHA=$(git rev-parse HEAD)
   STACK=spring
   FILES=src/main/java/.../IndexVerifier.java, src/test/java/.../IndexVerifierTest.java
   INTENT=Task T2 of 2-plan.md: verifyIndex() and repairIndex() with 4 issue types
+  PLAN=<task folder>/2-plan.md
   OUT=<temp>/review-T2.md
 
 [Agent returns]:
   OK indexer: a7981ec..3df7661 · 🔴 0 · 🟡 1 · ⚪ 1
-  - 🟡 repairIndex() reports no progress on a large index
+  plan: đủ 3 · lệch 0 · thiếu 1 · ngoài plan 0
+  - 🟡 thiếu: repairIndex() reports no progress (plan T2 step 4)
   - ⚪ magic number (100) for the reporting interval
+  not assessed: repair time on a large index (needs a run)
 
-You: [Fix the 🟡 finding, log the review]
+You: [Fix the 🟡 finding, time one repair on the test index, log the review]
 [Continue to Task T3]
 ```
 
