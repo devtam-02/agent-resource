@@ -395,7 +395,9 @@ def find_section(lines, heading):
 
 def git(root, *args, timeout=30):
     try:
-        proc = subprocess.run(["git", "-C", root, *args], capture_output=True, text=True, timeout=timeout)
+        proc = subprocess.run(["git", "-C", root, *args], capture_output=True,
+                              text=True, encoding="utf-8", errors="replace",
+                              timeout=timeout)
     except (OSError, subprocess.TimeoutExpired):
         return 1, ""
     return proc.returncode, proc.stdout.rstrip("\n")
@@ -905,7 +907,9 @@ def git_env(root, *args, timeout=120):
     env = dict(os.environ, GIT_TERMINAL_PROMPT="0", GIT_ASKPASS="true", SSH_ASKPASS="true",
                GIT_SSH_COMMAND=os.environ.get("GIT_SSH_COMMAND", "ssh -o BatchMode=yes"))
     try:
-        proc = subprocess.run(["git", "-C", root, *args], capture_output=True, text=True, timeout=timeout,
+        proc = subprocess.run(["git", "-C", root, *args], capture_output=True,
+                              text=True, encoding="utf-8", errors="replace",
+                              timeout=timeout,
                               env=env, stdin=subprocess.DEVNULL)
     except (OSError, subprocess.TimeoutExpired):
         return 1, "", "timeout"
@@ -1012,7 +1016,7 @@ def pull(root):
     if info["conflicts"]:
         raise VaultError(conflict_message(info["conflicts"], info["upstream"]), 7)
     wait_for_lock(root)
-    code, _, err = git_env(root, "-c", "core.hooksPath=/dev/null", "pull", "--quiet", "--rebase", "--autostash",
+    code, _, err = git_env(root, "-c", f"core.hooksPath={os.devnull}", "pull", "--quiet", "--rebase", "--autostash",
                            "--no-edit", *upstream_args(info["upstream"]))
     if code or conflicts(root):
         bad = conflicts(root)
@@ -1128,7 +1132,7 @@ def resolve_conflicts(root, keep, overrides=None):
         if paths:
             for i in range(0, len(paths), 100):
                 git(root, "add", "-A", "--", *paths[i:i + 100])
-            code, _ = git(root, "-c", "core.hooksPath=/dev/null", "commit", "-q", "-m",
+            code, _ = git(root, "-c", f"core.hooksPath={os.devnull}", "commit", "-q", "-m",
                           f"vault sync {stamp} (trước khi gộp remote)")
             if code:
                 raise VaultError("không commit được thay đổi trên máy trước khi gộp", 6)
@@ -1140,14 +1144,14 @@ def resolve_conflicts(root, keep, overrides=None):
                 _keep_copy(backups, path, fh.read(), "local-untracked")
             os.remove(os.path.join(root, path))
             lines.append(f"{path}: file chưa theo dõi trùng tên với remote, đã chuyển vào {backups}")
-        git_env(root, "-c", "core.hooksPath=/dev/null", "merge", "--no-ff", "--no-commit", info["upstream"])
+        git_env(root, "-c", f"core.hooksPath={os.devnull}", "merge", "--no-ff", "--no-commit", info["upstream"])
     backups = _backup_dir()
     for path in conflicts(root):
         lines.append(_resolve_one(root, path, overrides.get(path, keep), backups))
     if conflicts(root):
         raise VaultError("vẫn còn conflict: " + ", ".join(conflicts(root)), 7)
     if operation_in_progress(root) == "merge":
-        code, _ = git(root, "-c", "core.hooksPath=/dev/null", "commit", "-q", "--no-edit", "-m",
+        code, _ = git(root, "-c", f"core.hooksPath={os.devnull}", "commit", "-q", "--no-edit", "-m",
                       f"vault sync {stamp}: gộp remote (giữ {keep}"
                       + (", " + ", ".join(f"{k}={v}" for k, v in overrides.items()) if overrides else "") + ")")
         if code:
@@ -1201,7 +1205,7 @@ def run_sync_command(root):
                          "interface, hoặc đặt OBSIDIAN_CLI): chưa đồng bộ", 5)
     try:
         proc = subprocess.run([exe, "command", f"id={command}", f"vault={name}"],
-                              capture_output=True, text=True, timeout=60)
+                              capture_output=True, text=True, encoding="utf-8", errors="replace", timeout=60)
     except subprocess.TimeoutExpired:
         raise VaultError("Obsidian CLI không trả lời sau 60 giây", 5) from None
     out = "\n".join(x for x in (proc.stdout.strip(), proc.stderr.strip()) if x)

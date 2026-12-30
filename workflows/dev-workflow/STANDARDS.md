@@ -1,7 +1,7 @@
 # Quy chuẩn tài liệu của dev-workflow
 
-> Áp dụng cho mọi file trong `<vault>/workflows/dev-workflow/`: `_project.md`, `00-task.md`, `1-report.md`, `2-plan.md`,
-> `3-log.md`, `4-ticket.md`, `_index.md`. Agent đọc phần cần dùng bằng
+> Áp dụng cho mọi file trong `<vault>/workflows/dev-workflow/`: `_project.md`, `00-task.md`, `1-report.md`,
+> `1-report_summary.md`, `2-plan.md`, `2-plan_summary.md`, `3-log.md`, `4-ticket.md`, `_index.md`. Agent đọc phần cần dùng bằng
 > `dev-cli --workflow standards dev-workflow <doc>`: lệnh in mục 1, mục 2 và mục của `<doc>`, không in cả file.
 > `dev-cli --workflow check` kiểm phần máy kiểm được; phần còn lại là trách nhiệm của người viết.
 > Spec: dev-cli `instructions/WORKFLOWS_INSTRUCTIONS.md`. File này thuộc workflow `dev-workflow` trong agent-resource
@@ -27,11 +27,13 @@ hoặc dev-cli ghi.
 | Tài liệu | File | Ai ghi | Cách ghi | Giới hạn |
 |---|---|---|---|---|
 | project | `_project.md` | dev-cli (frontmatter, khối sinh) + người dùng | `onboard`; người dùng sửa các mục chữ | 8 KB |
-| task | `00-task.md` | dev-cli; người dùng sửa "Tóm tắt" | agent dùng lệnh (`summary`, `step`, `log`); khối sinh bị dựng lại sau mỗi lệnh | 8 KB |
-| report | `1-report.md` | agent (cuộc trò chuyện chính) + người dùng | Write / Edit hoặc Obsidian, rồi `check` | 25 KB |
-| plan | `2-plan.md` | agent + người dùng | Write / Edit hoặc Obsidian, rồi `check` | 30 KB |
+| task | `00-task.md` | dev-cli; người dùng sửa "Tóm tắt" | agent dùng lệnh (`summary`, `step`, `log`); khối sinh bị dựng lại sau mỗi lệnh | 16 KB |
+| report | `1-report.md` | agent (cuộc trò chuyện chính) + người dùng | Write / Edit hoặc Obsidian, rồi `check` | 60 KB |
+| report_summary | `1-report_summary.md` | agent + người dùng | `summary-writer` soạn nháp, cuộc trò chuyện chính kiểm và ghi; làm lại mỗi khi report đổi | 5 KB |
+| plan | `2-plan.md` | agent + người dùng | Write / Edit hoặc Obsidian, rồi `check` | 60 KB |
+| plan_summary | `2-plan_summary.md` | agent + người dùng | như `report_summary`, làm lại mỗi khi plan đổi | 5 KB |
 | log | `3-log.md` | dev-cli (lệnh `log`, hook commit); người dùng thêm dòng tay được | **chỉ ghi nối**, không sửa dòng cũ | 300 ký tự / dòng |
-| ticket | `4-ticket.md` | dev-cli ghi bản đầu từ bản agent soạn; sau đó agent + người dùng | `ticket --write` lần đầu và khi người dùng bảo sinh lại (bản cũ được lưu); giữa hai lần thì sửa tự do | 25 KB |
+| ticket | `4-ticket.md` | dev-cli ghi bản đầu từ bản agent soạn; sau đó agent + người dùng | `ticket --write` lần đầu và khi người dùng bảo sinh lại (bản cũ được lưu); giữa hai lần thì sửa tự do | 50 KB |
 | index | `_index.md` | dev-cli | sinh lại sau mỗi lệnh đổi trạng thái | |
 
 Hook của plugin `dev-workflow` chỉ ràng buộc agent: chặn agent Write / Edit trực tiếp vào `00-task.md`, `3-log.md`,
@@ -230,6 +232,32 @@ nhất một (F), không có mẫu bí mật, cỡ file.
 
 <!-- /standards:report -->
 
+<!-- standards:report_summary -->
+## 5a. `1-report_summary.md`: tóm tắt report
+
+**Mục đích:** người dùng kiểm nhanh report có đúng ý không mà chưa cần mở bản đầy đủ. Mọi loại task đều có.
+
+**Mục bắt buộc:** Kết luận · mục thứ hai theo loại (tính năng: Cần làm gì; lỗi, hotfix: Lỗi gì, vì sao; phân tích: Đã
+tìm ra gì) · Hướng đề xuất · Cần bạn kiểm.
+
+**Quy tắc:**
+- Tối đa khoảng 20 dòng nội dung, đọc xong trong một phút. **Mỗi dòng một ý, tối đa khoảng 25 từ**; không nối nhiều
+  ý bằng `;`, không liệt kê dài trong ngoặc. Viết như kể cho người chưa đọc bản đầy đủ: nói việc và kết quả bằng từ
+  thường dùng; tên class, bảng, key cấu hình, mã lỗi chỉ nêu khi người dùng phải nhận ra nó để kiểm. Không bảng,
+  không khối code, không sơ đồ. Chi tiết bị bỏ đã có ở bản đầy đủ.
+- Chỉ nói điều report có; số liệu và mã khớp với report. Điều report ghi (S) thì ghi "(chưa chắc)".
+- "Cần bạn kiểm": câu hỏi đang chờ (`A<n>`), chỗ dễ sai nhất, chỗ chỉ suy luận; mỗi dòng một điều, ghi mục của
+  report để mở ra xem. Nhiều hơn 5 thì chọn những điều chặn việc hay tốn kém nhất nếu sai, dòng cuối ghi "Còn <n>
+  câu hỏi khác: mục Cần quyết của 00-task". Không có thì ghi "Không có".
+- Hotfix: "Hướng đề xuất" nêu luôn các việc của kế hoạch ngắn (§6.1) và tổng estimate.
+- Report đổi nội dung thì làm lại bản này trong cùng lượt. Người dùng sửa report trong Obsidian: bản này cũ cho tới
+  lượt làm việc kế tiếp của agent. Khi hai bản khác nhau, **report đúng**.
+- Là bản để người đọc: agent không dùng nó thay report khi viết plan, code hay ticket.
+
+**`check` kiểm:** đủ mục theo loại, không còn gợi ý, không có mẫu bí mật, cỡ file.
+
+<!-- /standards:report_summary -->
+
 <!-- standards:plan -->
 ## 6. `2-plan.md`: kế hoạch
 
@@ -272,6 +300,35 @@ nhất một `T`, repo trong §4 có trong `repos` của task, §10 có dòng c�
 không có mẫu bí mật, cỡ file.
 
 <!-- /standards:plan -->
+
+<!-- standards:plan_summary -->
+## 6a. `2-plan_summary.md`: tóm tắt plan
+
+**Mục đích:** người dùng kiểm nhanh sẽ làm gì, mất bao lâu, cần chú ý gì, trước khi bảo sang code. Chỉ có ở loại có
+plan (tính năng, lỗi).
+
+**Mục bắt buộc:** Mục tiêu · Sẽ làm gì · Cần chú ý · Cần bạn kiểm.
+
+**Quy tắc:**
+- Tối đa khoảng 20 dòng nội dung, đọc xong trong một phút. **Mỗi dòng một ý, tối đa khoảng 25 từ**; không nối nhiều
+  ý bằng `;`, không liệt kê dài trong ngoặc. Viết như kể cho người chưa đọc bản đầy đủ: nói việc và kết quả bằng từ
+  thường dùng; tên class, bảng, key cấu hình, mã lỗi chỉ nêu khi người dùng phải nhận ra nó để kiểm. Không bảng,
+  không khối code, không sơ đồ. Chi tiết bị bỏ đã có ở bản đầy đủ.
+- Chỉ nói điều plan có; mã, repo, estimate khớp với plan §4.
+- "Sẽ làm gì": mỗi đầu việc `V` một dòng kèm repo và estimate, dòng cuối là tổng; không liệt kê từng `T`. Plan cũ
+  không có `V` thì gom các `T` thành 2–5 dòng theo mục đích, mở đầu bằng dải mã (`T1–T6`).
+- Tổng estimate: cộng mọi việc còn trong plan, kể cả việc đã xong, trừ việc đã gạch (`~~T3~~`); 8 giờ là một ngày.
+- "Cần chú ý": thay đổi ngoài code (§6; không có thì nói rõ là không có), một hoặc hai rủi ro
+  lớn nhất kèm cách hoàn tác (§8): ưu tiên điều không hoàn tác được, rồi tới điều làm mất dữ liệu hay dừng dịch vụ.
+- "Cần bạn kiểm": câu hỏi đang chờ (`A<n>`), quyết định nên xem lại, giả định chưa chắc; mỗi dòng một điều, ghi mục
+  của plan. Nhiều hơn 5 thì chọn những điều chặn việc hay tốn kém nhất nếu sai, dòng cuối ghi "Còn <n> câu hỏi
+  khác: mục Cần quyết của 00-task". Không có thì ghi "Không có".
+- Không ghi tiến độ. Plan đổi nội dung thì làm lại bản này trong cùng lượt (dấu `✅` do dev-cli đặt thì không cần).
+  Khi hai bản khác nhau, **plan đúng**; agent không dùng bản này thay plan khi code hay làm ticket.
+
+**`check` kiểm:** đủ mục, không còn gợi ý, không có mẫu bí mật, cỡ file.
+
+<!-- /standards:plan_summary -->
 
 <!-- standards:log -->
 ## 7. `3-log.md`: nhật ký
@@ -386,8 +443,8 @@ dev-cli chạy các check của bước, in cảnh báo, rồi chuyển. Chỉ m
 
 | Bước | Người viết tự kiểm trước | dev-cli cảnh báo |
 |---|---|---|
-| report | §1 viết sau cùng; (F)/(S) đủ; câu hỏi mở đã ghi `ask` | mục thiếu, còn gợi ý; hotfix: bảng T trống; còn `ask` chưa trả lời |
-| plan | §4 đủ estimate; §6 đủ 4 loại; §7 có lệnh test | mục thiếu, bảng T lỗi, còn `ask` |
+| report | §1 viết sau cùng; (F)/(S) đủ; câu hỏi mở đã ghi `ask`; `1-report_summary.md` khớp report | mục thiếu, còn gợi ý; hotfix: bảng T trống; còn `ask` chưa trả lời |
+| plan | §4 đủ estimate; §6 đủ 4 loại; §7 có lệnh test; `2-plan_summary.md` khớp plan | mục thiếu, bảng T lỗi, còn `ask` |
 | code | test pass sau commit cuối; review không blocker; PR đã mở | commit chưa sync vào log, review có blocker, thiếu nhánh / PR / test, việc chưa `done` |
 | ticket | đã lên production; kiểm sau deploy đã tích | ticket cũ hơn commit cuối, mục thiếu, chưa có `deploy · production`, nợ chưa xong |
 

@@ -25,7 +25,10 @@ Mọi thứ cơ học đi qua `dev-cli --workflow` (thư mục, trạng thái, l
 - **Hỏi thì hỏi rõ, ở chỗ rõ** (mục 3c): AskUserQuestion, câu hỏi tự đủ nghĩa, có thông tin cụ thể; câu hỏi về nội
   dung task còn ghi `log --kind ask` để nằm ở mục "Cần quyết" của `00-task.md`.
 - **Người dùng sửa được mọi tài liệu chữ trong Obsidian.** Trước khi làm tiếp, đọc phần họ sửa.
-- **Một chủ ghi**: bạn (cuộc trò chuyện chính) ghi report, plan, ticket bằng Write / Edit; `00-task.md`, `3-log.md`,
+- **Report, plan luôn có bản tóm tắt đi kèm** (`1-report_summary.md`, `2-plan_summary.md`, một màn hình) để người
+  dùng kiểm nhanh. Viết hay sửa report / plan xong thì làm lại bản tóm tắt của nó ngay trong lượt đó, theo
+  `steps/summary.md`; đây là phần cuối của việc viết, không tính là làm dây chuyền.
+- **Một chủ ghi**: bạn (cuộc trò chuyện chính) ghi report, plan, bản tóm tắt, ticket bằng Write / Edit; `00-task.md`, `3-log.md`,
   `_index.md` chỉ qua lệnh dev-cli (hook chặn sửa tay). Subagent chỉ đọc và trả `STATUS / FILES / HUMAN`.
 - **Trước khi viết một tài liệu**: `dev-cli --workflow standards dev-workflow <doc>` (report, plan, ticket, log)
   và làm theo.
@@ -79,12 +82,14 @@ dev-cli --workflow tasks                        # các task đang mở
 | sinh plan từ report | plan-from-report | `steps/plan.md` |
 | tôi sửa plan rồi, đánh giá lại report | review-report | `steps/report.md` (mục "Đánh giá lại") |
 | tôi sửa report rồi, xem lại plan | review-plan | `steps/plan.md` (mục "Đánh giá lại") |
+| tóm tắt lại report / plan | summarize-report / summarize-plan | `steps/summary.md` |
 | làm code, sửa theo plan | code | `steps/code.md` |
 | làm ticket, hướng dẫn upcode, đối chiếu ticket | ticket-from-facts / review-ticket | `steps/ticket.md` |
 | tạo task Jira từ plan | jira-from-plan | `steps/plan.md` (mục "Jira") |
 | sang bước sau, chuyển sang code / ticket | next-step | mục 4 dưới đây |
 
-**Chỉ đọc file hướng dẫn của việc đang làm** (`${CLAUDE_PLUGIN_ROOT}/skills/run/steps/<bước>.md`).
+**Chỉ đọc file hướng dẫn của việc đang làm** (`${CLAUDE_PLUGIN_ROOT}/skills/run/steps/<bước>.md`); việc viết hay
+sửa report / plan đọc thêm `steps/summary.md` khi tới phần tóm tắt.
 
 Trong lúc làm, ghi sự kiện bằng lệnh (một dòng một sự kiện):
 
@@ -151,7 +156,8 @@ bước trước: `step <bước> --yes`. Dừng hẳn: `close --status dropped 
   Sau đó agent chạy Git Vault Sync; không được (Obsidian đóng, thiếu CLI, plugin chậm) thì tự `git commit` +
   `git push` phần đổi của vault (không force, không đụng `.obsidian/plugins/git-vault-sync/`, bỏ qua file trông như bí mật). Không gọi agent khi còn
   subagent khác đang ghi nháp cho lượt này, và chỉ gọi một lần mỗi lượt.
-- Một đoạn ngắn: đã làm gì, tài liệu nào đổi, việc tiếp theo nên làm. Câu hỏi còn mở đặt riêng dưới tiêu đề
+- Một đoạn ngắn: đã làm gì, tài liệu nào đổi, việc tiếp theo nên làm. Report / plan vừa đổi: chỉ bản tóm tắt trước
+  để người dùng kiểm nhanh, bản đầy đủ sau. Câu hỏi còn mở đặt riêng dưới tiêu đề
   **Cần bạn quyết**, mỗi dòng `A<n> — <câu hỏi đủ ý>` (đúng như trong `00-task.md`), không lẫn vào đoạn văn. Khi agent sync
   báo về: một dòng kết quả; chưa đẩy được (exit 6) thì nói rõ cho người dùng, không tự xử lý.
 - Agent báo conflict (exit 7, chưa đổi gì): đưa người dùng các lựa chọn agent trả về bằng AskUserQuestion

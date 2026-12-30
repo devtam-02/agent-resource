@@ -32,7 +32,7 @@ here.
 
 | Workflow | Purpose |
 |---|---|
-| [`dev-workflow`](workflows/dev-workflow/) | One task from analysis to production: report → plan → code with a log kept by a hook → ticket (upcode guide). Types feature, bug, hotfix, analysis. Every document is edited freely in Obsidian; the user decides what comes next. Requires the projects' ledger knowledge. Skills `run`, `onboard`; read-only agents `workflow-scout`, `ticket-writer` (Sonnet); agent `vault-sync` (Sonnet) syncs the vault after every request (Git Vault Sync, else git commit + push); hooks log commits without tokens and keep the vault's documents safe. |
+| [`dev-workflow`](workflows/dev-workflow/) | One task from analysis to production: report → plan → code with a log kept by a hook → ticket (upcode guide). Types feature, bug, hotfix, analysis. Every document is edited freely in Obsidian; the user decides what comes next. Requires the projects' ledger knowledge. Skills `run`, `onboard`; read-only agents `workflow-scout`, `ticket-writer`, `summary-writer` (Sonnet); agent `vault-sync` (Sonnet) syncs the vault after every request (Git Vault Sync, else git commit + push); hooks log commits without tokens and keep the vault's documents safe. |
 | [`knowledge`](workflows/knowledge/) | A knowledge base in Obsidian (a work vault and a personal vault): agents search it and prepare notes as drafts, the user approves every note (`dev-cli --kb`). A background workflow: no task, it runs beside the others. For now the note schema, the vault and project configuration schemas, one template per note type, the agent instructions, the hook `kb_guard` (published notes are never written directly, the user's decisions go through Claude Code's prompt, subagents only read) and its `workflow.json` (kind `background`, engine `kb`: `dev-cli --workflow doctor knowledge`, `dev-cli --workflow onboard knowledge --project <slug> --vault <vault>`). Skills `search` (answer from the notes, with citations), `onboard` (a project joins the knowledge base) and `review` (what waits for the user's approval). |
 
 ## Rules
@@ -76,6 +76,15 @@ Moving from a plugin that was merged into another (`app-logs`, `jira-issues`, `t
 dev-cli --agent-resource clean --only plugin/app-logs     # once per old plugin
 dev-cli --agent-resource init
 ```
+
+### Windows
+
+Install dev-cli with its `install.ps1` (Python 3.10+, Git for Windows), then run the same
+`dev-cli --agent-resource init` in PowerShell. Hooks here are written `python3 ...`, which Windows
+does not have, and a hook that cannot start blocks nothing: dev-cli's copy in the local marketplace
+starts them with a Python it found and checked instead (`DEV_CLI_HOOK_PYTHON` names one by full
+path). The scripts read and write UTF-8 whatever the console's code page, and accept `C:\...` and
+`/c/...` paths. Skills show shell snippets in bash: Claude Code runs them through Git Bash.
 
 Without `dev-cli`, try a plugin for one session:
 

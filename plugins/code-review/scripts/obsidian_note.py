@@ -362,7 +362,8 @@ def index(stamp, summary=None, include=()):
 
 
 def _git(vault, *args):
-    proc = subprocess.run(["git", "-C", vault, *args], capture_output=True, text=True)
+    proc = subprocess.run(["git", "-C", vault, *args], capture_output=True,
+                          text=True, encoding="utf-8", errors="replace")
     return proc.returncode, proc.stdout.strip()
 
 
@@ -395,7 +396,7 @@ def sync(timeout=90, poll=2.0):
     try:
         name, _ = setting("OBSIDIAN_VAULT_NAME", os.path.basename(vault))
         proc = subprocess.run([exe, "command", f"id={command}", f"vault={name}"],
-                              capture_output=True, text=True, timeout=60)
+                              capture_output=True, text=True, encoding="utf-8", errors="replace", timeout=60)
     except subprocess.TimeoutExpired:
         raise NoteError("Obsidian CLI không trả lời sau 60 giây", 5) from None
     out = "\n".join(x for x in (proc.stdout.strip(), proc.stderr.strip()) if x)

@@ -284,7 +284,9 @@ def cache_root():
 
 def git(args, cwd=None, timeout=300):
     env = dict(os.environ, GIT_TERMINAL_PROMPT="0", GIT_ASKPASS="true", LC_ALL="C")
-    p = subprocess.run(["git", *args], cwd=cwd, env=env, capture_output=True, text=True, timeout=timeout)
+    p = subprocess.run(["git", *args], cwd=cwd, env=env, capture_output=True,
+                       text=True, encoding="utf-8", errors="replace",
+                       timeout=timeout)
     return p.returncode, (p.stdout + p.stderr).strip()
 
 

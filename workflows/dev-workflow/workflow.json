@@ -2,7 +2,7 @@
   "schema": "dev-cli/workflow",
   "schema_version": 1,
   "name": "dev-workflow",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "title": "Dev workflow: report → plan → code → ticket",
   "description": "One developer takes one task from analysis to production: a report, a plan, code with a log kept by scripts and hooks, then a ticket (upcode guide) built from facts. Every document can be reviewed and edited by the user in Obsidian; the user decides what comes next. State lives in the Obsidian vault, one folder per task.",
   "vault_root": "dev-workflow",
@@ -24,11 +24,13 @@
     ]
   },
   "documents": {
-    "task": {"file": "00-task.md", "template": "templates/00-task.md.j2", "label": "Task", "writer": "script", "max_kb": 8},
-    "report": {"file": "1-report.md", "template": "templates/1-report.md.j2", "label": "Report", "writer": "agent+user", "max_kb": 25},
-    "plan": {"file": "2-plan.md", "template": "templates/2-plan.md.j2", "label": "Plan", "writer": "agent+user", "max_kb": 30},
+    "task": {"file": "00-task.md", "template": "templates/00-task.md.j2", "label": "Task", "writer": "script", "max_kb": 16},
+    "report": {"file": "1-report.md", "template": "templates/1-report.md.j2", "label": "Report", "writer": "agent+user", "max_kb": 60},
+    "report_summary": {"file": "1-report_summary.md", "template": "templates/1-report_summary.md.j2", "label": "Tóm tắt report", "writer": "agent+user", "max_kb": 5},
+    "plan": {"file": "2-plan.md", "template": "templates/2-plan.md.j2", "label": "Plan", "writer": "agent+user", "max_kb": 60},
+    "plan_summary": {"file": "2-plan_summary.md", "template": "templates/2-plan_summary.md.j2", "label": "Tóm tắt plan", "writer": "agent+user", "max_kb": 5},
     "log": {"file": "3-log.md", "template": "templates/3-log.md.j2", "label": "Log", "writer": "script", "append_only": true, "max_line": 300},
-    "ticket": {"file": "4-ticket.md", "template": "templates/4-ticket.md.j2", "label": "Ticket", "writer": "agent+user", "max_kb": 25, "keep_sections": ["Ghi chú của người"]}
+    "ticket": {"file": "4-ticket.md", "template": "templates/4-ticket.md.j2", "label": "Ticket", "writer": "agent+user", "max_kb": 50, "keep_sections": ["Ghi chú của người"]}
   },
   "project_document": {"file": "_project.md", "template": "templates/_project.md.j2", "writer": "script+user"},
   "index_document": {"file": "_index.md", "template": "templates/_index.md.j2", "writer": "script", "done_days": 30},
@@ -53,19 +55,19 @@
     "feature": {
       "label": "Tính năng",
       "steps": ["report", "plan", "code", "ticket", "done"],
-      "documents": ["task", "report", "plan", "log", "ticket"],
+      "documents": ["task", "report", "report_summary", "plan", "plan_summary", "log", "ticket"],
       "work_items": "plan#4"
     },
     "bug": {
       "label": "Lỗi",
       "steps": ["report", "plan", "code", "ticket", "done"],
-      "documents": ["task", "report", "plan", "log", "ticket"],
+      "documents": ["task", "report", "report_summary", "plan", "plan_summary", "log", "ticket"],
       "work_items": "plan#4"
     },
     "hotfix": {
       "label": "Hotfix",
       "steps": ["report", "code", "ticket", "done"],
-      "documents": ["task", "report", "log", "ticket"],
+      "documents": ["task", "report", "report_summary", "log", "ticket"],
       "work_items": "report#6.1",
       "auto_debts": {
         "after_step": "code",
@@ -79,7 +81,7 @@
     "analysis": {
       "label": "Phân tích",
       "steps": ["report", "done"],
-      "documents": ["task", "report", "log"],
+      "documents": ["task", "report", "report_summary", "log"],
       "work_items": null
     }
   },
@@ -87,12 +89,16 @@
     "report": [
       {"id": "doc_complete", "doc": "report", "level": "warn"},
       {"id": "no_secrets", "doc": "report", "level": "block"},
+      {"id": "doc_complete", "doc": "report_summary", "level": "warn"},
+      {"id": "no_secrets", "doc": "report_summary", "level": "block"},
       {"id": "work_items", "level": "warn", "types": ["hotfix"]},
       {"id": "asks_open", "level": "warn"}
     ],
     "plan": [
       {"id": "doc_complete", "doc": "plan", "level": "warn"},
       {"id": "no_secrets", "doc": "plan", "level": "block"},
+      {"id": "doc_complete", "doc": "plan_summary", "level": "warn"},
+      {"id": "no_secrets", "doc": "plan_summary", "level": "block"},
       {"id": "work_items", "level": "warn"},
       {"id": "asks_open", "level": "warn"}
     ],
@@ -117,6 +123,8 @@
     {"id": "plan-from-report", "label": "Sinh plan từ report", "steps": ["report", "plan"], "reads": ["report"], "writes": "plan", "types": ["feature", "bug"]},
     {"id": "review-report", "label": "Đánh giá lại report (theo plan hay phát hiện mới)", "steps": ["plan", "code"], "reads": ["plan", "log"], "writes": "report"},
     {"id": "review-plan", "label": "Đánh giá lại plan (theo report đã sửa hay code thực tế)", "steps": ["plan", "code"], "reads": ["report", "log"], "writes": "plan", "types": ["feature", "bug"]},
+    {"id": "summarize-report", "label": "Tóm tắt lại report để kiểm nhanh", "steps": ["report", "plan", "code"], "reads": ["report"], "writes": "report_summary"},
+    {"id": "summarize-plan", "label": "Tóm tắt lại plan để kiểm nhanh", "steps": ["plan", "code"], "reads": ["plan"], "writes": "plan_summary", "types": ["feature", "bug"]},
     {"id": "code", "label": "Code theo plan", "steps": ["code"], "reads": ["plan", "report"], "writes": null},
     {"id": "ticket-from-facts", "label": "Sinh hoặc sinh lại ticket", "steps": ["code", "ticket"], "reads": ["plan", "report", "log"], "writes": "ticket"},
     {"id": "review-ticket", "label": "Đối chiếu ticket với code và cấu hình", "steps": ["ticket"], "reads": ["ticket", "log"], "writes": "ticket"},

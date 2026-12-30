@@ -8,7 +8,8 @@ description: >
   `/jira/tasks` page of `dev-cli web`. A parent can be an issue already on Jira or another draft (a story and
   its sub-tasks in one go); each draft is looked for on Jira before it is created, so nothing is created twice.
   Use when the user says "tạo task", "tạo sub-task", "tạo issue trên Jira", "tạo story và các sub-task",
-  "thêm task con cho APP-12", "tạo task cho sprint", "lên task giúp tôi".
+  "thêm task con cho APP-12", "tạo task cho sprint", "lên task giúp tôi", and to change a saved draft ("sửa
+  bản nháp task", "đổi estimate task nháp #12"): the draft is edited in place, never re-created.
 argument-hint: "<danh sách việc: tên - estimate - task/story cha> | <mô tả việc cần tạo>"
 ---
 
@@ -94,8 +95,31 @@ dev-cli --jira-tool create-task --plan /tmp/tasks.json --out -
 - Người dùng chưa xác nhận, muốn xem sau, hay từ chối: **bản nháp vẫn được giữ**. Nói cho họ biết các id và
   rằng có thể duyệt, sửa, xoá rồi tạo trên trang `/jira/tasks` của `dev-cli web` (bấm "Tạo trên Jira" ở đó là
   họ tự xác nhận), hoặc nhờ bạn sau với `--drafts <ids>`.
-- Bản nháp đổi thì mã đổi. Sửa một bản nháp đã lưu: dùng trang web, hoặc soạn file mới (bản nháp mới) và nhờ
-  người dùng xoá bản cũ trên trang web.
+- Bản nháp đổi thì mã đổi.
+
+## 3a. Sửa bản nháp đã lưu (không tạo bản mới)
+
+Người dùng bảo sửa ("đổi estimate task #12", "sửa summary", "đổi cha", "thêm field Role") thì **sửa bản nháp
+cũ**, không soạn mục mới:
+1. Biết id chưa: lấy từ lượt trước, hoặc `dev-cli --jira-tool create-task --list --out -`. Không chắc bản nào
+   thì hỏi người dùng.
+2. Viết file chỉ gồm các mục cần sửa, mỗi mục có `"id"` và **chỉ những field đổi**; field không ghi giữ như cũ:
+   ```json
+   {"source": "agent", "items": [
+     {"id": 12, "estimate": "4h", "summary": "API tạo yêu cầu hoàn tiền (bản 2)"},
+     {"id": 13, "parent": "APP-20"},
+     {"site": "core", "project": "APP", "parent": "@1", "summary": "Viết tài liệu API"}
+   ]}
+   ```
+   Mục không có `id` vẫn là bản nháp mới (ở ví dụ: một sub-task mới dưới #12). `"parent": ""` bỏ cha.
+3. Chạy `dev-cli --jira-tool create-task --plan <file> --out -` như bước 2: chưa gửi gì lên Jira. Kết quả có
+   bản nháp đã sửa (cùng id) và **mã mới**.
+4. Xác nhận như bước 3, với **tất cả** id cần tạo cùng lượt (cả cha chưa tạo), không chỉ id vừa sửa.
+
+- Bản nháp đã tạo trên Jira không sửa được (dev-cli từ chối): nói với người dùng; muốn issue khác thì soạn bản
+  nháp mới, issue trên Jira giữ nguyên (không sửa issue sau khi tạo).
+- Một mục sai (id không có, hai mục cùng id, cha trỏ vòng) thì không mục nào được lưu: sửa file rồi chạy lại.
+- Không xoá bản nháp: người dùng xoá trên trang `/jira/tasks`.
 
 ## 4. Kết quả
 
@@ -107,7 +131,7 @@ Mỗi bản nháp có một trong các kết quả:
 - **có thể đã gửi** (`maybe_sent`): **không** tự tạo lại bằng cách khác. Lần chạy lại cùng lệnh sẽ dò trên Jira
   trước và không tạo trùng;
 - **bị từ chối** (`refused`): nêu lý do Jira trả về (thường là thiếu field bắt buộc, sai loại issue, không có
-  quyền). Sửa bản nháp (trạng thái về nháp) rồi xác nhận lại với mã mới.
+  quyền). Sửa bản nháp theo mục 3a (trạng thái về nháp) rồi xác nhận lại với mã mới.
 
 Exit code: 0 xong; 5 còn bản nháp chưa gửi hoặc có thể đã gửi; 6 có bản nháp bị từ chối.
 

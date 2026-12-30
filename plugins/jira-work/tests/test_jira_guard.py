@@ -91,5 +91,19 @@ class GuardTest(unittest.TestCase):
         self.assertEqual(quiet, "")
 
 
+
+class CodePageTest(unittest.TestCase):
+    """On Windows the hook's stdin / stdout use the console code page; Claude Code sends UTF-8."""
+
+    def test_a_vietnamese_comment_still_reaches_the_guard(self):
+        event = {"tool_name": "Bash", "tool_input": {
+            "command": 'dev-cli --jira-tool log-work --issue core:APP-1 --time 1h --comment "Sửa lỗi ví" --confirm abc123'}}
+        env = dict(os.environ, PYTHONIOENCODING="cp1252")
+        done = subprocess.run([sys.executable, os.path.join(HOOKS, "jira_guard.py")], env=env, capture_output=True,
+                              input=json.dumps(event, ensure_ascii=False).encode("utf-8"), timeout=30)
+        self.assertEqual(done.returncode, 0, done.stderr.decode("utf-8", "replace"))
+        out = json.loads(done.stdout.decode("utf-8"))["hookSpecificOutput"]
+        self.assertEqual(out["permissionDecision"], "ask")
+
 if __name__ == "__main__":
     unittest.main()

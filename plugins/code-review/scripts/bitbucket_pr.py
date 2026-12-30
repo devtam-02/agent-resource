@@ -5,6 +5,7 @@ GET requests only: nothing is created, approved, commented or merged. The token 
 
 Settings (~/.dev-cli/.env, or a process environment variable with the same name):
   BITBUCKET_URL         base URL, e.g. https://bitbucket.example.com (optional when a PR URL is given)
+                        http:// is accepted too; the token then travels unencrypted.
   BITBUCKET_TOKEN       HTTP access token, sent as Bearer. Or, instead:
   BITBUCKET_USER, BITBUCKET_PASSWORD   basic authentication
   BITBUCKET_CA_BUNDLE   CA file for an internal certificate authority. TLS verification is never turned off.
@@ -85,7 +86,8 @@ def parse_remote(url):
 
 
 def git_remote(repo):
-    proc = subprocess.run(["git", "-C", repo, "remote", "get-url", "origin"], capture_output=True, text=True)
+    proc = subprocess.run(["git", "-C", repo, "remote", "get-url", "origin"], capture_output=True,
+                          text=True, encoding="utf-8", errors="replace")
     return proc.stdout.strip() if proc.returncode == 0 else ""
 
 
@@ -95,9 +97,7 @@ def base_url(explicit=None):
     if not base:
         raise BitbucketError("chưa có BITBUCKET_URL (thêm vào ~/.dev-cli/.env hoặc đưa link PR đầy đủ)", 3)
     parsed = urllib.parse.urlparse(base)
-    if parsed.scheme == "http" and parsed.hostname not in ("localhost", "127.0.0.1"):
-        raise BitbucketError("BITBUCKET_URL phải là https:// (không gửi token qua http)", 3)
-    if parsed.scheme not in ("http", "https"):
+    if parsed.scheme not in ("http", "https") or not parsed.hostname:
         raise BitbucketError(f"BITBUCKET_URL không hợp lệ: {base}", 3)
     return base
 
@@ -185,7 +185,7 @@ def locate(args):
 
 def local_check(repo, branch, commit):
     def git(*a):
-        p = subprocess.run(["git", "-C", repo, *a], capture_output=True, text=True)
+        p = subprocess.run(["git", "-C", repo, *a], capture_output=True, text=True, encoding="utf-8", errors="replace")
         return p.returncode, p.stdout.strip()
 
     present = git("cat-file", "-e", f"{commit}^{{commit}}")[0] == 0 if commit else False

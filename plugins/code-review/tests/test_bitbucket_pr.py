@@ -197,10 +197,12 @@ class ParseTest(unittest.TestCase):
                          {"host": "bb.example", "project": "shop", "repo": "svc"})
         self.assertEqual(p("git@bb.example:shop/svc.git"), {"host": "bb.example", "project": "shop", "repo": "svc"})
 
-    def test_base_url_refuses_plain_http(self):
-        with self.assertRaises(bitbucket_pr.BitbucketError) as ctx:
-            bitbucket_pr.base_url("http://bb.example")
-        self.assertEqual(ctx.exception.code, 3)
+    def test_base_url(self):
+        self.assertEqual(bitbucket_pr.base_url("http://bb.example/"), "http://bb.example")
+        for bad in ("ftp://bb.example", "bb.example", "http://"):
+            with self.assertRaises(bitbucket_pr.BitbucketError) as ctx:
+                bitbucket_pr.base_url(bad)
+            self.assertEqual(ctx.exception.code, 3)
         self.assertEqual(bitbucket_pr.base_url("https://bb.example/"), "https://bb.example")
         os.environ["BITBUCKET_URL"] = "https://configured.example"
         self.assertEqual(bitbucket_pr.base_url("https://from-url.example"), "https://configured.example")

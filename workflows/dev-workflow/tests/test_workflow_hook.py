@@ -180,5 +180,33 @@ class StartTest(Base):
         self.assertEqual(done.stdout, "")
 
 
+
+class WindowsPaths(unittest.TestCase):
+    def test_drive_paths_are_absolute(self):
+        base = Path(tempfile.mkdtemp())
+        self.assertEqual(hook._join(base, "C:/work/shop"), Path("C:/work/shop"))
+        self.assertEqual(hook._join(base, "C:\\work\\shop"), Path("C:\\work\\shop"))
+        self.assertEqual(hook._join(base, "/srv/shop"), Path("/srv/shop"))
+        self.assertEqual(hook._join(base, "shop"), (base / "shop").resolve())
+
+    def test_git_bash_drive_paths_on_windows(self):
+        with mock.patch.object(hook.os, "name", "nt"):
+            self.assertEqual(str(hook._join(Path("."), "/c/work/shop")).replace("\\", "/"), "C:/work/shop")
+
+    def test_git_dash_c_with_a_drive_path(self):
+        self.assertEqual(hook._repo_dir("git -C 'C:/work/shop' commit -m x", "/tmp"), Path("C:/work/shop"))
+
+
+class Utf8Stdin(unittest.TestCase):
+    def test_a_vietnamese_command_is_read_whatever_the_code_page(self):
+        import io
+        raw = json.dumps({"tool_name": "Bash", "tool_input": {"command": "echo tiếng Việt"}},
+                         ensure_ascii=False).encode("utf-8")
+        stdin = io.TextIOWrapper(io.BytesIO(raw), encoding="cp1252")
+        with mock.patch.object(hook.sys, "stdin", stdin), \
+                mock.patch.object(hook.sys, "stdout", io.TextIOWrapper(io.BytesIO(), encoding="cp1252")):
+            hook._utf8_stdio()
+            self.assertEqual(json.load(hook.sys.stdin)["tool_input"]["command"], "echo tiếng Việt")
+
 if __name__ == "__main__":
     unittest.main()

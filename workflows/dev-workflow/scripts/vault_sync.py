@@ -91,7 +91,8 @@ def knowledge_vaults():
     if not exe:
         return []
     try:
-        done = subprocess.run([exe, "--kb", "vault-info", "--json"], capture_output=True, text=True,
+        done = subprocess.run([exe, "--kb", "vault-info", "--json"], capture_output=True,
+                              text=True, encoding="utf-8", errors="replace",
                               timeout=VAULT_INFO_TIMEOUT, stdin=subprocess.DEVNULL)
         data = json.loads(done.stdout) if done.returncode == 0 else {}
     except (OSError, ValueError, subprocess.TimeoutExpired):

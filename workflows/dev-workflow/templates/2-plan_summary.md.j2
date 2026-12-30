@@ -1,0 +1,25 @@
+---
+workflow: {{ workflow }}
+task: {{ task }}
+doc: plan_summary
+tags: [{{ workflow }}, {{ project }}, plan_summary]
+---
+# Tóm tắt plan: {{ title }}
+
+> Bản đầy đủ: [[{{ path }}/2-plan|2-plan]] · Tóm tắt report: [[{{ path }}/1-report_summary|1-report_summary]] · Task: [[{{ path }}/00-task|{{ task }}]]
+
+## Mục tiêu
+
+<!-- hd: 1–2 câu: làm xong thì được gì, biết là xong bằng cách nào. -->
+
+## Sẽ làm gì
+
+<!-- hd: mỗi đầu việc V một gạch đầu dòng: "V1 · <việc bằng lời dễ hiểu> · <repo> · <estimate>"; dòng cuối là tổng estimate. Không liệt kê từng T. -->
+
+## Cần chú ý
+
+<!-- hd: 1–5 gạch đầu dòng, mỗi dòng một ý: thay đổi cấu hình / database / Kafka / API (không có thì nói rõ là không có), một hoặc hai rủi ro lớn nhất và cách hoàn tác, thứ tự deploy nếu quan trọng. -->
+
+## Cần bạn kiểm
+
+<!-- hd: tối đa 5 dòng: câu hỏi đang chờ (A1…), quyết định nên xem lại, giả định chưa chắc; mỗi dòng ghi mục của plan để mở ra xem (§4). Không có thì ghi "Không có". -->
