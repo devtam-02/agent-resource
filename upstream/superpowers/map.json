@@ -222,10 +222,11 @@
    "why": "diagnoses the original plugin only"
   },
   "skills/dispatching-parallel-agents/SKILL.md": {
-   "status": "kept",
+   "status": "changed",
    "ours": [
     "plugins/coding/skills/dispatching-parallel-agents/SKILL.md"
-   ]
+   ],
+   "why": "limits of a subagent: no database, Jira, vault, push, containers"
   },
   "skills/executing-plans/SKILL.md": {
    "status": "changed",
@@ -398,10 +399,11 @@
    ]
   },
   "skills/test-driven-development/SKILL.md": {
-   "status": "kept",
+   "status": "changed",
    "ours": [
     "plugins/coding/skills/test-driven-development/SKILL.md"
-   ]
+   ],
+   "why": "points to our Java / Spring Boot examples (java-spring-examples.md)"
   },
   "skills/test-driven-development/writing-good-tests.md": {
    "status": "kept",
@@ -456,10 +458,11 @@
    "why": "its start hook puts text in every session; the workflow steps name the skills instead"
   },
   "skills/verification-before-completion/SKILL.md": {
-   "status": "kept",
+   "status": "changed",
    "ours": [
     "plugins/coding/skills/verification-before-completion/SKILL.md"
-   ]
+   ],
+   "why": "records each run in the dev-workflow log (log --kind test)"
   },
   "skills/writing-plans/SKILL.md": {
    "status": "kept",

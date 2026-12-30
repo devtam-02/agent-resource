@@ -68,6 +68,10 @@ digraph tdd_cycle {
 }
 ```
 
+The examples below are TypeScript. In a Java / Spring Boot project, read
+[java-spring-examples.md](java-spring-examples.md) first: the same cycle with JUnit 5,
+the Maven and Gradle commands, and which kind of Spring test to write.
+
 ### RED - Write Failing Test
 
 Write one minimal test showing what should happen.

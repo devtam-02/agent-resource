@@ -35,6 +35,22 @@ BEFORE claiming any status or expressing satisfaction:
 Skip any step = lying, not verifying
 ```
 
+## Record It (dev-workflow)
+
+When a dev-workflow task is open (`dev-cli --workflow show --brief` prints one), record
+each verification run in the task's log, right after reading its output:
+
+```bash
+dev-cli --workflow log --kind test --repo <repo> --text "pass · <command> (<n> tests)"
+dev-cli --workflow log --kind test --repo <repo> --text "fail · <command> (<n> failed: <names>)"
+```
+
+- Record what the output said, a failure included. A `pass` line for a run you did not
+  make, or did not read, is a false record.
+- The log line is a record, not evidence: a `pass` written earlier does not let you claim
+  anything now. Run the command again.
+- No task open, or no `dev-cli`: nothing to record; the gate above still holds.
+
 ## Common Failures
 
 | Claim | Requires | Not Sufficient |
