@@ -483,7 +483,7 @@
    "ours": [
     "plugins/coding/skills/writing-skills/SKILL.md"
    ],
-   "why": "Claude Code only; the official guide is a link, not a copy"
+   "why": "Claude Code only; the official guide is a link, not a copy; a skill in a plugin repository follows references/plugin-repository.md; no push as part of writing a skill"
   },
   "skills/writing-skills/references/CLAUDE_MD_TESTING.md": {
    "status": "kept",

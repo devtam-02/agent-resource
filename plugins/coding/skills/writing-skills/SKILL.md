@@ -9,7 +9,7 @@ description: Use when creating new skills, editing existing skills, or verifying
 
 **Writing skills IS Test-Driven Development applied to process documentation.**
 
-**Personal skills live in your runtime's skills directory** (`~/.claude/skills/` on Claude Code).
+**Personal skills live in your runtime's skills directory** (`~/.claude/skills/` on Claude Code). **A skill that others install lives in a plugin**: when you work in a repository of plugins (a `plugins/<plugin>/skills/` folder, such as `agent-resource`), read [references/plugin-repository.md](references/plugin-repository.md) before you create a file. It says where each file goes, which tests are code, and how the result is tried.
 
 You write test cases (pressure scenarios with subagents), watch them fail (baseline behavior), write the skill (documentation), watch tests pass (agents comply), and refactor (close loopholes).
 
@@ -159,6 +159,8 @@ pptx/
 When: Reference material too large for inline
 
 Invoke bundled scripts through their interpreter in the prose (`bash scripts/tool.sh`, `node scripts/tool.js`), never by bare path: some harness plugin packagers strip executable bits, and a bare `scripts/tool.sh` fails there with `Permission denied`.
+
+A bundled script is code: it gets a failing test first, like any other code (coding:test-driven-development). Pressure scenarios test what the text makes an agent do; they do not test the script.
 
 ## The Iron Law (Same as TDD)
 
@@ -382,8 +384,9 @@ Deploying untested skills = deploying untested code. It's a violation of quality
 - [ ] Supporting files only for tools or heavy reference
 
 **Deployment:**
-- [ ] Commit skill to git and push to your fork (if configured)
-- [ ] Consider contributing back via PR (if broadly useful)
+- [ ] In a plugin repository: the "Before You Hand It Over" list of [references/plugin-repository.md](references/plugin-repository.md)
+- [ ] Say what was made, how it was tested and how to try it; then stop
+- [ ] Commit when your human partner asks for it. Never push, and never open a pull request, as part of writing a skill
 
 ## Discovery Workflow
 
