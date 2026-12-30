@@ -1,0 +1,863 @@
+{
+ "schema": 1,
+ "scope": [
+  "skills/",
+  "hooks/",
+  "scripts/",
+  "tests/"
+ ],
+ "left_out": [
+  "skills/writing-skills/references/anthropic-best-practices.md"
+ ],
+ "renames": [
+  [
+   "docs/superpowers/",
+   "docs/coding/"
+  ],
+  [
+   ".superpowers/",
+   ".dev-cli/coding/"
+  ],
+  [
+   "superpowers:",
+   "coding:"
+  ]
+ ],
+ "files": {
+  "hooks/hooks-cursor.json": {
+   "status": "snapshot-only",
+   "ours": [],
+   "why": "no start hook in our plugin"
+  },
+  "hooks/hooks.json": {
+   "status": "snapshot-only",
+   "ours": [],
+   "why": "no start hook in our plugin"
+  },
+  "hooks/run-hook.cmd": {
+   "status": "snapshot-only",
+   "ours": [],
+   "why": "no start hook in our plugin"
+  },
+  "hooks/session-start": {
+   "status": "snapshot-only",
+   "ours": [],
+   "why": "no start hook in our plugin"
+  },
+  "scripts/bump-version.sh": {
+   "status": "snapshot-only",
+   "ours": [],
+   "why": "release tooling of the original project"
+  },
+  "scripts/lint-shell.sh": {
+   "status": "snapshot-only",
+   "ours": [],
+   "why": "release tooling of the original project"
+  },
+  "scripts/package-codex-plugin.sh": {
+   "status": "snapshot-only",
+   "ours": [],
+   "why": "release tooling of the original project"
+  },
+  "scripts/render-antigravity-logo.sh": {
+   "status": "snapshot-only",
+   "ours": [],
+   "why": "release tooling of the original project"
+  },
+  "scripts/sync-to-codex-plugin.sh": {
+   "status": "snapshot-only",
+   "ours": [],
+   "why": "release tooling of the original project"
+  },
+  "skills/brainstorming/SKILL.md": {
+   "status": "snapshot-only",
+   "ours": [],
+   "why": "not taken yet"
+  },
+  "skills/brainstorming/builder-check-prompt.md": {
+   "status": "snapshot-only",
+   "ours": [],
+   "why": "not taken yet"
+  },
+  "skills/brainstorming/scripts/frame-template.html": {
+   "status": "snapshot-only",
+   "ours": [],
+   "why": "not taken yet"
+  },
+  "skills/brainstorming/scripts/helper.js": {
+   "status": "snapshot-only",
+   "ours": [],
+   "why": "not taken yet"
+  },
+  "skills/brainstorming/scripts/server.cjs": {
+   "status": "snapshot-only",
+   "ours": [],
+   "why": "not taken yet"
+  },
+  "skills/brainstorming/scripts/start-server.sh": {
+   "status": "snapshot-only",
+   "ours": [],
+   "why": "not taken yet"
+  },
+  "skills/brainstorming/scripts/stop-server.sh": {
+   "status": "snapshot-only",
+   "ours": [],
+   "why": "not taken yet"
+  },
+  "skills/brainstorming/visual-companion.md": {
+   "status": "snapshot-only",
+   "ours": [],
+   "why": "not taken yet"
+  },
+  "skills/diagnosing-superpowers/SKILL.md": {
+   "status": "snapshot-only",
+   "ours": [],
+   "why": "diagnoses the original plugin only"
+  },
+  "skills/diagnosing-superpowers/prompts/analyst-common.md": {
+   "status": "snapshot-only",
+   "ours": [],
+   "why": "diagnoses the original plugin only"
+  },
+  "skills/diagnosing-superpowers/prompts/cost-and-time.md": {
+   "status": "snapshot-only",
+   "ours": [],
+   "why": "diagnoses the original plugin only"
+  },
+  "skills/diagnosing-superpowers/prompts/plan-adherence.md": {
+   "status": "snapshot-only",
+   "ours": [],
+   "why": "diagnoses the original plugin only"
+  },
+  "skills/diagnosing-superpowers/prompts/quality-evidence.md": {
+   "status": "snapshot-only",
+   "ours": [],
+   "why": "diagnoses the original plugin only"
+  },
+  "skills/diagnosing-superpowers/prompts/repeated-work.md": {
+   "status": "snapshot-only",
+   "ours": [],
+   "why": "diagnoses the original plugin only"
+  },
+  "skills/diagnosing-superpowers/prompts/request-conflicts.md": {
+   "status": "snapshot-only",
+   "ours": [],
+   "why": "diagnoses the original plugin only"
+  },
+  "skills/diagnosing-superpowers/prompts/scrub-audit.md": {
+   "status": "snapshot-only",
+   "ours": [],
+   "why": "diagnoses the original plugin only"
+  },
+  "skills/diagnosing-superpowers/prompts/scrub.md": {
+   "status": "snapshot-only",
+   "ours": [],
+   "why": "diagnoses the original plugin only"
+  },
+  "skills/diagnosing-superpowers/prompts/similar-session.md": {
+   "status": "snapshot-only",
+   "ours": [],
+   "why": "diagnoses the original plugin only"
+  },
+  "skills/diagnosing-superpowers/prompts/skill-timeline.md": {
+   "status": "snapshot-only",
+   "ours": [],
+   "why": "diagnoses the original plugin only"
+  },
+  "skills/diagnosing-superpowers/prompts/stumbles.md": {
+   "status": "snapshot-only",
+   "ours": [],
+   "why": "diagnoses the original plugin only"
+  },
+  "skills/diagnosing-superpowers/references/context-safety.md": {
+   "status": "snapshot-only",
+   "ours": [],
+   "why": "diagnoses the original plugin only"
+  },
+  "skills/diagnosing-superpowers/references/github-issues.md": {
+   "status": "snapshot-only",
+   "ours": [],
+   "why": "diagnoses the original plugin only"
+  },
+  "skills/diagnosing-superpowers/references/redaction-policy.md": {
+   "status": "snapshot-only",
+   "ours": [],
+   "why": "diagnoses the original plugin only"
+  },
+  "skills/diagnosing-superpowers/references/session-discovery.md": {
+   "status": "snapshot-only",
+   "ours": [],
+   "why": "diagnoses the original plugin only"
+  },
+  "skills/diagnosing-superpowers/templates/bundle-README.md": {
+   "status": "snapshot-only",
+   "ours": [],
+   "why": "diagnoses the original plugin only"
+  },
+  "skills/diagnosing-superpowers/templates/case.md": {
+   "status": "snapshot-only",
+   "ours": [],
+   "why": "diagnoses the original plugin only"
+  },
+  "skills/diagnosing-superpowers/templates/issue.md": {
+   "status": "snapshot-only",
+   "ours": [],
+   "why": "diagnoses the original plugin only"
+  },
+  "skills/diagnosing-superpowers/templates/report.md": {
+   "status": "snapshot-only",
+   "ours": [],
+   "why": "diagnoses the original plugin only"
+  },
+  "skills/dispatching-parallel-agents/SKILL.md": {
+   "status": "snapshot-only",
+   "ours": [],
+   "why": "not taken yet"
+  },
+  "skills/executing-plans/SKILL.md": {
+   "status": "snapshot-only",
+   "ours": [],
+   "why": "not taken yet"
+  },
+  "skills/executing-plans/scripts/task-done": {
+   "status": "snapshot-only",
+   "ours": [],
+   "why": "not taken yet"
+  },
+  "skills/executing-plans/scripts/task-start": {
+   "status": "snapshot-only",
+   "ours": [],
+   "why": "not taken yet"
+  },
+  "skills/finishing-a-development-branch/SKILL.md": {
+   "status": "snapshot-only",
+   "ours": [],
+   "why": "not taken yet"
+  },
+  "skills/receiving-code-review/SKILL.md": {
+   "status": "snapshot-only",
+   "ours": [],
+   "why": "not taken yet"
+  },
+  "skills/requesting-code-review/SKILL.md": {
+   "status": "snapshot-only",
+   "ours": [],
+   "why": "not taken yet"
+  },
+  "skills/requesting-code-review/code-reviewer.md": {
+   "status": "snapshot-only",
+   "ours": [],
+   "why": "not taken yet"
+  },
+  "skills/subagent-driven-development/SKILL.md": {
+   "status": "snapshot-only",
+   "ours": [],
+   "why": "not taken yet"
+  },
+  "skills/subagent-driven-development/implementer-prompt.md": {
+   "status": "snapshot-only",
+   "ours": [],
+   "why": "not taken yet"
+  },
+  "skills/subagent-driven-development/re-review-prompt.md": {
+   "status": "snapshot-only",
+   "ours": [],
+   "why": "not taken yet"
+  },
+  "skills/subagent-driven-development/references/batching.md": {
+   "status": "snapshot-only",
+   "ours": [],
+   "why": "not taken yet"
+  },
+  "skills/subagent-driven-development/references/cannot-verify.md": {
+   "status": "snapshot-only",
+   "ours": [],
+   "why": "not taken yet"
+  },
+  "skills/subagent-driven-development/references/final-review.md": {
+   "status": "snapshot-only",
+   "ours": [],
+   "why": "not taken yet"
+  },
+  "skills/subagent-driven-development/references/fix-loop.md": {
+   "status": "snapshot-only",
+   "ours": [],
+   "why": "not taken yet"
+  },
+  "skills/subagent-driven-development/references/handling-reports.md": {
+   "status": "snapshot-only",
+   "ours": [],
+   "why": "not taken yet"
+  },
+  "skills/subagent-driven-development/references/preflight.md": {
+   "status": "snapshot-only",
+   "ours": [],
+   "why": "not taken yet"
+  },
+  "skills/subagent-driven-development/references/resuming.md": {
+   "status": "snapshot-only",
+   "ours": [],
+   "why": "not taken yet"
+  },
+  "skills/subagent-driven-development/scripts/review-package": {
+   "status": "snapshot-only",
+   "ours": [],
+   "why": "not taken yet"
+  },
+  "skills/subagent-driven-development/scripts/sdd-repo": {
+   "status": "snapshot-only",
+   "ours": [],
+   "why": "not taken yet"
+  },
+  "skills/subagent-driven-development/scripts/sdd-workspace": {
+   "status": "snapshot-only",
+   "ours": [],
+   "why": "not taken yet"
+  },
+  "skills/subagent-driven-development/scripts/task-brief": {
+   "status": "snapshot-only",
+   "ours": [],
+   "why": "not taken yet"
+  },
+  "skills/subagent-driven-development/task-reviewer-prompt.md": {
+   "status": "snapshot-only",
+   "ours": [],
+   "why": "not taken yet"
+  },
+  "skills/systematic-debugging/SKILL.md": {
+   "status": "snapshot-only",
+   "ours": [],
+   "why": "not taken yet"
+  },
+  "skills/systematic-debugging/condition-based-waiting-example.ts": {
+   "status": "snapshot-only",
+   "ours": [],
+   "why": "not taken yet"
+  },
+  "skills/systematic-debugging/condition-based-waiting.md": {
+   "status": "snapshot-only",
+   "ours": [],
+   "why": "not taken yet"
+  },
+  "skills/systematic-debugging/defense-in-depth.md": {
+   "status": "snapshot-only",
+   "ours": [],
+   "why": "not taken yet"
+  },
+  "skills/systematic-debugging/find-polluter.sh": {
+   "status": "snapshot-only",
+   "ours": [],
+   "why": "not taken yet"
+  },
+  "skills/systematic-debugging/root-cause-tracing.md": {
+   "status": "snapshot-only",
+   "ours": [],
+   "why": "not taken yet"
+  },
+  "skills/test-driven-development/SKILL.md": {
+   "status": "snapshot-only",
+   "ours": [],
+   "why": "not taken yet"
+  },
+  "skills/test-driven-development/writing-good-tests.md": {
+   "status": "snapshot-only",
+   "ours": [],
+   "why": "not taken yet"
+  },
+  "skills/using-git-worktrees/SKILL.md": {
+   "status": "snapshot-only",
+   "ours": [],
+   "why": "not taken yet"
+  },
+  "skills/using-superpowers/SKILL.md": {
+   "status": "snapshot-only",
+   "ours": [],
+   "why": "its start hook puts text in every session; the workflow steps name the skills instead"
+  },
+  "skills/using-superpowers/references/antigravity-tools.md": {
+   "status": "snapshot-only",
+   "ours": [],
+   "why": "its start hook puts text in every session; the workflow steps name the skills instead"
+  },
+  "skills/using-superpowers/references/claude-code-tools.md": {
+   "status": "snapshot-only",
+   "ours": [],
+   "why": "its start hook puts text in every session; the workflow steps name the skills instead"
+  },
+  "skills/using-superpowers/references/codex-tools.md": {
+   "status": "snapshot-only",
+   "ours": [],
+   "why": "its start hook puts text in every session; the workflow steps name the skills instead"
+  },
+  "skills/using-superpowers/references/gemini-tools.md": {
+   "status": "snapshot-only",
+   "ours": [],
+   "why": "its start hook puts text in every session; the workflow steps name the skills instead"
+  },
+  "skills/using-superpowers/references/hermes-tools.md": {
+   "status": "snapshot-only",
+   "ours": [],
+   "why": "its start hook puts text in every session; the workflow steps name the skills instead"
+  },
+  "skills/using-superpowers/references/muse-tools.md": {
+   "status": "snapshot-only",
+   "ours": [],
+   "why": "its start hook puts text in every session; the workflow steps name the skills instead"
+  },
+  "skills/using-superpowers/references/pi-tools.md": {
+   "status": "snapshot-only",
+   "ours": [],
+   "why": "its start hook puts text in every session; the workflow steps name the skills instead"
+  },
+  "skills/verification-before-completion/SKILL.md": {
+   "status": "snapshot-only",
+   "ours": [],
+   "why": "not taken yet"
+  },
+  "skills/writing-plans/SKILL.md": {
+   "status": "snapshot-only",
+   "ours": [],
+   "why": "not taken yet"
+  },
+  "skills/writing-skills/SKILL.md": {
+   "status": "snapshot-only",
+   "ours": [],
+   "why": "not taken yet"
+  },
+  "skills/writing-skills/references/CLAUDE_MD_TESTING.md": {
+   "status": "snapshot-only",
+   "ours": [],
+   "why": "not taken yet"
+  },
+  "skills/writing-skills/references/bulletproofing.md": {
+   "status": "snapshot-only",
+   "ours": [],
+   "why": "not taken yet"
+  },
+  "skills/writing-skills/references/discovery.md": {
+   "status": "snapshot-only",
+   "ours": [],
+   "why": "not taken yet"
+  },
+  "skills/writing-skills/references/flowcharts.md": {
+   "status": "snapshot-only",
+   "ours": [],
+   "why": "not taken yet"
+  },
+  "skills/writing-skills/references/graphviz-conventions.dot": {
+   "status": "snapshot-only",
+   "ours": [],
+   "why": "not taken yet"
+  },
+  "skills/writing-skills/references/persuasion-principles.md": {
+   "status": "snapshot-only",
+   "ours": [],
+   "why": "not taken yet"
+  },
+  "skills/writing-skills/references/testing-skills-with-subagents.md": {
+   "status": "snapshot-only",
+   "ours": [],
+   "why": "not taken yet"
+  },
+  "skills/writing-skills/render-graphs.js": {
+   "status": "snapshot-only",
+   "ours": [],
+   "why": "not taken yet"
+  },
+  "tests/antigravity/run-tests.sh": {
+   "status": "snapshot-only",
+   "ours": [],
+   "why": "tests a part we did not take"
+  },
+  "tests/antigravity/test-antigravity-tools.sh": {
+   "status": "snapshot-only",
+   "ours": [],
+   "why": "tests a part we did not take"
+  },
+  "tests/antigravity/test-logo.sh": {
+   "status": "snapshot-only",
+   "ours": [],
+   "why": "tests a part we did not take"
+  },
+  "tests/antigravity/test-plugin-manifest.sh": {
+   "status": "snapshot-only",
+   "ours": [],
+   "why": "tests a part we did not take"
+  },
+  "tests/brainstorm-server/auth.test.js": {
+   "status": "snapshot-only",
+   "ours": [],
+   "why": "tests a part we did not take"
+  },
+  "tests/brainstorm-server/branding.test.js": {
+   "status": "snapshot-only",
+   "ours": [],
+   "why": "tests a part we did not take"
+  },
+  "tests/brainstorm-server/browser-launcher.test.js": {
+   "status": "snapshot-only",
+   "ours": [],
+   "why": "tests a part we did not take"
+  },
+  "tests/brainstorm-server/helper.test.js": {
+   "status": "snapshot-only",
+   "ours": [],
+   "why": "tests a part we did not take"
+  },
+  "tests/brainstorm-server/lifecycle.test.js": {
+   "status": "snapshot-only",
+   "ours": [],
+   "why": "tests a part we did not take"
+  },
+  "tests/brainstorm-server/package-lock.json": {
+   "status": "snapshot-only",
+   "ours": [],
+   "why": "tests a part we did not take"
+  },
+  "tests/brainstorm-server/package.json": {
+   "status": "snapshot-only",
+   "ours": [],
+   "why": "tests a part we did not take"
+  },
+  "tests/brainstorm-server/server.test.js": {
+   "status": "snapshot-only",
+   "ours": [],
+   "why": "tests a part we did not take"
+  },
+  "tests/brainstorm-server/start-server.test.sh": {
+   "status": "snapshot-only",
+   "ours": [],
+   "why": "tests a part we did not take"
+  },
+  "tests/brainstorm-server/stop-server.test.sh": {
+   "status": "snapshot-only",
+   "ours": [],
+   "why": "tests a part we did not take"
+  },
+  "tests/brainstorm-server/windows-lifecycle.test.sh": {
+   "status": "snapshot-only",
+   "ours": [],
+   "why": "tests a part we did not take"
+  },
+  "tests/brainstorm-server/ws-protocol.test.js": {
+   "status": "snapshot-only",
+   "ours": [],
+   "why": "tests a part we did not take"
+  },
+  "tests/claude-code/README.md": {
+   "status": "snapshot-only",
+   "ours": [],
+   "why": "tests a part we did not take"
+  },
+  "tests/claude-code/analyze-token-usage.py": {
+   "status": "snapshot-only",
+   "ours": [],
+   "why": "tests a part we did not take"
+  },
+  "tests/claude-code/run-skill-tests.sh": {
+   "status": "snapshot-only",
+   "ours": [],
+   "why": "tests a part we did not take"
+  },
+  "tests/claude-code/test-executing-plans-scripts.sh": {
+   "status": "snapshot-only",
+   "ours": [],
+   "why": "tests a part we did not take"
+  },
+  "tests/claude-code/test-helpers.sh": {
+   "status": "snapshot-only",
+   "ours": [],
+   "why": "tests a part we did not take"
+  },
+  "tests/claude-code/test-sdd-workspace.sh": {
+   "status": "snapshot-only",
+   "ours": [],
+   "why": "tests a part we did not take"
+  },
+  "tests/claude-code/test-subagent-driven-development-integration.sh": {
+   "status": "snapshot-only",
+   "ours": [],
+   "why": "tests a part we did not take"
+  },
+  "tests/claude-code/test-subagent-driven-development.sh": {
+   "status": "snapshot-only",
+   "ours": [],
+   "why": "tests a part we did not take"
+  },
+  "tests/claude-code/test-worktree-native-preference.sh": {
+   "status": "snapshot-only",
+   "ours": [],
+   "why": "tests a part we did not take"
+  },
+  "tests/claude-code/test-worktree-path-policy.sh": {
+   "status": "snapshot-only",
+   "ours": [],
+   "why": "tests a part we did not take"
+  },
+  "tests/codex-plugin-sync/test-sync-to-codex-plugin.sh": {
+   "status": "snapshot-only",
+   "ours": [],
+   "why": "tests a part we did not take"
+  },
+  "tests/codex/test-marketplace-manifest.sh": {
+   "status": "snapshot-only",
+   "ours": [],
+   "why": "tests a part we did not take"
+  },
+  "tests/codex/test-package-codex-plugin.sh": {
+   "status": "snapshot-only",
+   "ours": [],
+   "why": "tests a part we did not take"
+  },
+  "tests/devin/test-devin-plugin.sh": {
+   "status": "snapshot-only",
+   "ours": [],
+   "why": "tests a part we did not take"
+  },
+  "tests/diagnosing-superpowers/test-skill-structure.sh": {
+   "status": "snapshot-only",
+   "ours": [],
+   "why": "tests a part we did not take"
+  },
+  "tests/explicit-skill-requests/prompts/action-oriented.txt": {
+   "status": "snapshot-only",
+   "ours": [],
+   "why": "tests a part we did not take"
+  },
+  "tests/explicit-skill-requests/prompts/after-planning-flow.txt": {
+   "status": "snapshot-only",
+   "ours": [],
+   "why": "tests a part we did not take"
+  },
+  "tests/explicit-skill-requests/prompts/claude-suggested-it.txt": {
+   "status": "snapshot-only",
+   "ours": [],
+   "why": "tests a part we did not take"
+  },
+  "tests/explicit-skill-requests/prompts/i-know-what-sdd-means.txt": {
+   "status": "snapshot-only",
+   "ours": [],
+   "why": "tests a part we did not take"
+  },
+  "tests/explicit-skill-requests/prompts/mid-conversation-execute-plan.txt": {
+   "status": "snapshot-only",
+   "ours": [],
+   "why": "tests a part we did not take"
+  },
+  "tests/explicit-skill-requests/prompts/please-use-brainstorming.txt": {
+   "status": "snapshot-only",
+   "ours": [],
+   "why": "tests a part we did not take"
+  },
+  "tests/explicit-skill-requests/prompts/skip-formalities.txt": {
+   "status": "snapshot-only",
+   "ours": [],
+   "why": "tests a part we did not take"
+  },
+  "tests/explicit-skill-requests/prompts/subagent-driven-development-please.txt": {
+   "status": "snapshot-only",
+   "ours": [],
+   "why": "tests a part we did not take"
+  },
+  "tests/explicit-skill-requests/prompts/use-systematic-debugging.txt": {
+   "status": "snapshot-only",
+   "ours": [],
+   "why": "tests a part we did not take"
+  },
+  "tests/explicit-skill-requests/run-all.sh": {
+   "status": "snapshot-only",
+   "ours": [],
+   "why": "tests a part we did not take"
+  },
+  "tests/explicit-skill-requests/run-extended-multiturn-test.sh": {
+   "status": "snapshot-only",
+   "ours": [],
+   "why": "tests a part we did not take"
+  },
+  "tests/explicit-skill-requests/run-haiku-test.sh": {
+   "status": "snapshot-only",
+   "ours": [],
+   "why": "tests a part we did not take"
+  },
+  "tests/explicit-skill-requests/run-multiturn-test.sh": {
+   "status": "snapshot-only",
+   "ours": [],
+   "why": "tests a part we did not take"
+  },
+  "tests/explicit-skill-requests/run-test.sh": {
+   "status": "snapshot-only",
+   "ours": [],
+   "why": "tests a part we did not take"
+  },
+  "tests/hermes/__init__.py": {
+   "status": "snapshot-only",
+   "ours": [],
+   "why": "tests a part we did not take"
+  },
+  "tests/hermes/conftest.py": {
+   "status": "snapshot-only",
+   "ours": [],
+   "why": "tests a part we did not take"
+  },
+  "tests/hermes/test_bootstrap.py": {
+   "status": "snapshot-only",
+   "ours": [],
+   "why": "tests a part we did not take"
+  },
+  "tests/hermes/test_plugin.py": {
+   "status": "snapshot-only",
+   "ours": [],
+   "why": "tests a part we did not take"
+  },
+  "tests/hooks/test-run-hook-cmd-windows.sh": {
+   "status": "snapshot-only",
+   "ours": [],
+   "why": "tests a part we did not take"
+  },
+  "tests/hooks/test-session-start.sh": {
+   "status": "snapshot-only",
+   "ours": [],
+   "why": "tests a part we did not take"
+  },
+  "tests/kimi/run-tests.sh": {
+   "status": "snapshot-only",
+   "ours": [],
+   "why": "tests a part we did not take"
+  },
+  "tests/kimi/test-plugin-manifest.sh": {
+   "status": "snapshot-only",
+   "ours": [],
+   "why": "tests a part we did not take"
+  },
+  "tests/opencode/run-tests.sh": {
+   "status": "snapshot-only",
+   "ours": [],
+   "why": "tests a part we did not take"
+  },
+  "tests/opencode/setup.sh": {
+   "status": "snapshot-only",
+   "ours": [],
+   "why": "tests a part we did not take"
+  },
+  "tests/opencode/test-bootstrap-caching.mjs": {
+   "status": "snapshot-only",
+   "ours": [],
+   "why": "tests a part we did not take"
+  },
+  "tests/opencode/test-bootstrap-caching.sh": {
+   "status": "snapshot-only",
+   "ours": [],
+   "why": "tests a part we did not take"
+  },
+  "tests/opencode/test-hook-registration.mjs": {
+   "status": "snapshot-only",
+   "ours": [],
+   "why": "tests a part we did not take"
+  },
+  "tests/opencode/test-hook-registration.sh": {
+   "status": "snapshot-only",
+   "ours": [],
+   "why": "tests a part we did not take"
+  },
+  "tests/opencode/test-plugin-loading.sh": {
+   "status": "snapshot-only",
+   "ours": [],
+   "why": "tests a part we did not take"
+  },
+  "tests/opencode/test-priority.sh": {
+   "status": "snapshot-only",
+   "ours": [],
+   "why": "tests a part we did not take"
+  },
+  "tests/opencode/test-session-bootstrap.mjs": {
+   "status": "snapshot-only",
+   "ours": [],
+   "why": "tests a part we did not take"
+  },
+  "tests/opencode/test-session-bootstrap.sh": {
+   "status": "snapshot-only",
+   "ours": [],
+   "why": "tests a part we did not take"
+  },
+  "tests/opencode/test-skill-registration.mjs": {
+   "status": "snapshot-only",
+   "ours": [],
+   "why": "tests a part we did not take"
+  },
+  "tests/opencode/test-skill-registration.sh": {
+   "status": "snapshot-only",
+   "ours": [],
+   "why": "tests a part we did not take"
+  },
+  "tests/opencode/test-tools.sh": {
+   "status": "snapshot-only",
+   "ours": [],
+   "why": "tests a part we did not take"
+  },
+  "tests/pi/test-pi-extension.mjs": {
+   "status": "snapshot-only",
+   "ours": [],
+   "why": "tests a part we did not take"
+  },
+  "tests/sdd-helper-paths/test-sdd-helper-paths.sh": {
+   "status": "snapshot-only",
+   "ours": [],
+   "why": "tests a part we did not take"
+  },
+  "tests/shell-lint/test-lint-shell.sh": {
+   "status": "snapshot-only",
+   "ours": [],
+   "why": "tests a part we did not take"
+  },
+  "tests/skill-layout/test-no-dev-files-in-skills.sh": {
+   "status": "snapshot-only",
+   "ours": [],
+   "why": "tests a part we did not take"
+  },
+  "tests/skill-size/test-skill-size.sh": {
+   "status": "snapshot-only",
+   "ours": [],
+   "why": "tests a part we did not take"
+  },
+  "tests/systematic-debugging/pressure-scenarios/CREATION-LOG.md": {
+   "status": "snapshot-only",
+   "ours": [],
+   "why": "tests a part we did not take"
+  },
+  "tests/systematic-debugging/pressure-scenarios/test-academic.md": {
+   "status": "snapshot-only",
+   "ours": [],
+   "why": "tests a part we did not take"
+  },
+  "tests/systematic-debugging/pressure-scenarios/test-pressure-1.md": {
+   "status": "snapshot-only",
+   "ours": [],
+   "why": "tests a part we did not take"
+  },
+  "tests/systematic-debugging/pressure-scenarios/test-pressure-2.md": {
+   "status": "snapshot-only",
+   "ours": [],
+   "why": "tests a part we did not take"
+  },
+  "tests/systematic-debugging/pressure-scenarios/test-pressure-3.md": {
+   "status": "snapshot-only",
+   "ours": [],
+   "why": "tests a part we did not take"
+  },
+  "tests/systematic-debugging/test-find-polluter.sh": {
+   "status": "snapshot-only",
+   "ours": [],
+   "why": "tests a part we did not take"
+  },
+  "tests/version-bump/test-bump-version.sh": {
+   "status": "snapshot-only",
+   "ours": [],
+   "why": "tests a part we did not take"
+  },
+  "tests/writing-skills/test-render-graphs.sh": {
+   "status": "snapshot-only",
+   "ours": [],
+   "why": "tests a part we did not take"
+  }
+ }
+}
