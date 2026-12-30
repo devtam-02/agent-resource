@@ -3,15 +3,14 @@
 A plan of a dev-workflow task keeps its tasks inside one section ("## 4.") as
 "### Task T1: ..." blocks and goes on with other sections after the last one.
 """
-import shutil
 import subprocess
 import tempfile
 import unittest
 from pathlib import Path
 
+from coding_scripts import BASH, GIT
+
 SCRIPTS = Path(__file__).resolve().parents[1] / "skills" / "subagent-driven-development" / "scripts"
-BASH = shutil.which("bash")
-GIT = shutil.which("git")
 
 PLAN = """# Plan
 

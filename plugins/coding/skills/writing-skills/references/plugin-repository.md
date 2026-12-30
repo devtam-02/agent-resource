@@ -79,6 +79,9 @@ For the script tests:
 - A test that needs a tool the machine may lack (`bash`, `git`, `node`)
   skips with the reason; it does not fail and it does not pass silently.
 - A test stops every process it started.
+- A test that starts a server, even on localhost, runs only when asked for
+  (an environment switch) and skips with the reason otherwise: running the
+  suite must start nothing by itself.
 - Run them from the repository root:
   `python -m pytest plugins/<plugin>/tests -q`. No pytest on the machine:
   `python -m unittest discover -s plugins/<plugin>/tests` runs the same

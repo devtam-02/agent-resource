@@ -15,8 +15,8 @@
    "docs/coding/"
   ],
   [
-   ".superpowers/",
-   ".dev-cli/coding/"
+   ".superpowers",
+   ".dev-cli/coding"
   ],
   [
    "superpowers:",
@@ -554,64 +554,82 @@
    "why": "tests a part we did not take"
   },
   "tests/brainstorm-server/auth.test.js": {
-   "status": "snapshot-only",
-   "ours": [],
-   "why": "tests a part we did not take"
+   "status": "changed",
+   "ours": [
+    "plugins/coding/tests/brainstorm-server/auth.test.js"
+   ],
+   "why": "temp folder under the system temp folder (a bare /tmp is the drive root on Windows)"
   },
   "tests/brainstorm-server/branding.test.js": {
-   "status": "snapshot-only",
-   "ours": [],
-   "why": "tests a part we did not take"
+   "status": "changed",
+   "ours": [
+    "plugins/coding/tests/brainstorm-server/branding.test.js"
+   ],
+   "why": "rewritten for our page: plugin name and version from the plugin manifest, nothing loaded from another host, no telemetry switch"
   },
   "tests/brainstorm-server/browser-launcher.test.js": {
-   "status": "snapshot-only",
-   "ours": [],
-   "why": "tests a part we did not take"
+   "status": "kept",
+   "ours": [
+    "plugins/coding/tests/brainstorm-server/browser-launcher.test.js"
+   ]
   },
   "tests/brainstorm-server/helper.test.js": {
-   "status": "snapshot-only",
-   "ours": [],
-   "why": "tests a part we did not take"
+   "status": "kept",
+   "ours": [
+    "plugins/coding/tests/brainstorm-server/helper.test.js"
+   ]
   },
   "tests/brainstorm-server/lifecycle.test.js": {
-   "status": "snapshot-only",
-   "ours": [],
-   "why": "tests a part we did not take"
+   "status": "changed",
+   "ours": [
+    "plugins/coding/tests/brainstorm-server/lifecycle.test.js"
+   ],
+   "why": "temp folder under the system temp folder (a bare /tmp is the drive root on Windows)"
   },
   "tests/brainstorm-server/package-lock.json": {
-   "status": "snapshot-only",
-   "ours": [],
-   "why": "tests a part we did not take"
+   "status": "kept",
+   "ours": [
+    "plugins/coding/tests/brainstorm-server/package-lock.json"
+   ]
   },
   "tests/brainstorm-server/package.json": {
-   "status": "snapshot-only",
-   "ours": [],
-   "why": "tests a part we did not take"
+   "status": "kept",
+   "ours": [
+    "plugins/coding/tests/brainstorm-server/package.json"
+   ]
   },
   "tests/brainstorm-server/server.test.js": {
-   "status": "snapshot-only",
-   "ours": [],
-   "why": "tests a part we did not take"
+   "status": "changed",
+   "ours": [
+    "plugins/coding/tests/brainstorm-server/server.test.js"
+   ],
+   "why": "temp folder under the system temp folder (a bare /tmp is the drive root on Windows)"
   },
   "tests/brainstorm-server/start-server.test.sh": {
-   "status": "snapshot-only",
-   "ours": [],
-   "why": "tests a part we did not take"
+   "status": "changed",
+   "ours": [
+    "plugins/coding/tests/brainstorm-server/start-server.test.sh"
+   ],
+   "why": "adds two checks of the ignore file our start script writes in the project's brainstorm folder"
   },
   "tests/brainstorm-server/stop-server.test.sh": {
-   "status": "snapshot-only",
-   "ours": [],
-   "why": "tests a part we did not take"
+   "status": "kept",
+   "ours": [
+    "plugins/coding/tests/brainstorm-server/stop-server.test.sh"
+   ]
   },
   "tests/brainstorm-server/windows-lifecycle.test.sh": {
-   "status": "snapshot-only",
-   "ours": [],
-   "why": "tests a part we did not take"
+   "status": "changed",
+   "ours": [
+    "plugins/coding/tests/brainstorm-server/windows-lifecycle.test.sh"
+   ],
+   "why": "the variable that points at the plugin is PLUGIN_ROOT"
   },
   "tests/brainstorm-server/ws-protocol.test.js": {
-   "status": "snapshot-only",
-   "ours": [],
-   "why": "tests a part we did not take"
+   "status": "kept",
+   "ours": [
+    "plugins/coding/tests/brainstorm-server/ws-protocol.test.js"
+   ]
   },
   "tests/claude-code/README.md": {
    "status": "snapshot-only",
@@ -629,9 +647,10 @@
    "why": "tests a part we did not take"
   },
   "tests/claude-code/test-executing-plans-scripts.sh": {
-   "status": "snapshot-only",
-   "ours": [],
-   "why": "tests a part we did not take"
+   "status": "kept",
+   "ours": [
+    "plugins/coding/tests/claude-code/test-executing-plans-scripts.sh"
+   ]
   },
   "tests/claude-code/test-helpers.sh": {
    "status": "snapshot-only",
@@ -639,9 +658,11 @@
    "why": "tests a part we did not take"
   },
   "tests/claude-code/test-sdd-workspace.sh": {
-   "status": "snapshot-only",
-   "ours": [],
-   "why": "tests a part we did not take"
+   "status": "changed",
+   "ours": [
+    "plugins/coding/tests/claude-code/test-sdd-workspace.sh"
+   ],
+   "why": "the dubious-ownership check builds the expected message from the shell's own path form, so it holds in Git Bash on Windows"
   },
   "tests/claude-code/test-subagent-driven-development-integration.sh": {
    "status": "snapshot-only",
@@ -659,9 +680,11 @@
    "why": "tests a part we did not take"
   },
   "tests/claude-code/test-worktree-path-policy.sh": {
-   "status": "snapshot-only",
-   "ours": [],
-   "why": "tests a part we did not take"
+   "status": "changed",
+   "ours": [
+    "plugins/coding/tests/claude-code/test-worktree-path-policy.sh"
+   ],
+   "why": "two checks of design documents only the original project has are left out"
   },
   "tests/codex-plugin-sync/test-sync-to-codex-plugin.sh": {
    "status": "snapshot-only",
@@ -869,9 +892,10 @@
    "why": "tests a part we did not take"
   },
   "tests/sdd-helper-paths/test-sdd-helper-paths.sh": {
-   "status": "snapshot-only",
-   "ours": [],
-   "why": "tests a part we did not take"
+   "status": "kept",
+   "ours": [
+    "plugins/coding/tests/sdd-helper-paths/test-sdd-helper-paths.sh"
+   ]
   },
   "tests/shell-lint/test-lint-shell.sh": {
    "status": "snapshot-only",
@@ -879,44 +903,52 @@
    "why": "tests a part we did not take"
   },
   "tests/skill-layout/test-no-dev-files-in-skills.sh": {
-   "status": "snapshot-only",
-   "ours": [],
-   "why": "tests a part we did not take"
+   "status": "kept",
+   "ours": [
+    "plugins/coding/tests/skill-layout/test-no-dev-files-in-skills.sh"
+   ]
   },
   "tests/skill-size/test-skill-size.sh": {
-   "status": "snapshot-only",
-   "ours": [],
-   "why": "tests a part we did not take"
+   "status": "kept",
+   "ours": [
+    "plugins/coding/tests/skill-size/test-skill-size.sh"
+   ]
   },
   "tests/systematic-debugging/pressure-scenarios/CREATION-LOG.md": {
-   "status": "snapshot-only",
-   "ours": [],
-   "why": "tests a part we did not take"
+   "status": "kept",
+   "ours": [
+    "plugins/coding/tests/systematic-debugging/pressure-scenarios/CREATION-LOG.md"
+   ]
   },
   "tests/systematic-debugging/pressure-scenarios/test-academic.md": {
-   "status": "snapshot-only",
-   "ours": [],
-   "why": "tests a part we did not take"
+   "status": "kept",
+   "ours": [
+    "plugins/coding/tests/systematic-debugging/pressure-scenarios/test-academic.md"
+   ]
   },
   "tests/systematic-debugging/pressure-scenarios/test-pressure-1.md": {
-   "status": "snapshot-only",
-   "ours": [],
-   "why": "tests a part we did not take"
+   "status": "kept",
+   "ours": [
+    "plugins/coding/tests/systematic-debugging/pressure-scenarios/test-pressure-1.md"
+   ]
   },
   "tests/systematic-debugging/pressure-scenarios/test-pressure-2.md": {
-   "status": "snapshot-only",
-   "ours": [],
-   "why": "tests a part we did not take"
+   "status": "kept",
+   "ours": [
+    "plugins/coding/tests/systematic-debugging/pressure-scenarios/test-pressure-2.md"
+   ]
   },
   "tests/systematic-debugging/pressure-scenarios/test-pressure-3.md": {
-   "status": "snapshot-only",
-   "ours": [],
-   "why": "tests a part we did not take"
+   "status": "kept",
+   "ours": [
+    "plugins/coding/tests/systematic-debugging/pressure-scenarios/test-pressure-3.md"
+   ]
   },
   "tests/systematic-debugging/test-find-polluter.sh": {
-   "status": "snapshot-only",
-   "ours": [],
-   "why": "tests a part we did not take"
+   "status": "kept",
+   "ours": [
+    "plugins/coding/tests/systematic-debugging/test-find-polluter.sh"
+   ]
   },
   "tests/version-bump/test-bump-version.sh": {
    "status": "snapshot-only",
@@ -924,9 +956,10 @@
    "why": "tests a part we did not take"
   },
   "tests/writing-skills/test-render-graphs.sh": {
-   "status": "snapshot-only",
-   "ours": [],
-   "why": "tests a part we did not take"
+   "status": "kept",
+   "ours": [
+    "plugins/coding/tests/writing-skills/test-render-graphs.sh"
+   ]
   }
  }
 }

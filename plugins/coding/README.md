@@ -43,3 +43,18 @@ The unmodified original is in [`upstream/superpowers`](../../upstream/superpower
 editing a skill, update `upstream/superpowers/map.json` when a file goes from `kept` to `changed`.
 
 Requirements: `git` and `bash` (Git Bash on Windows) for the plan scripts; `node` only for the mockup page.
+
+## Tests
+
+```bash
+pytest plugins/coding/tests                                # or: python -m unittest discover -s plugins/coding/tests
+CODING_SERVER_TESTS=1 pytest plugins/coding/tests          # also the tests that start the mockup page on localhost
+```
+
+- `test_plugin_text.py`: names, skills named in the text, links, the size of each `SKILL.md`, the upstream map.
+- `test_task_brief.py`: the script that cuts one task out of a plan.
+- `test_upstream_scripts.py` runs the shell and node tests kept from upstream (the folders beside it), one
+  unittest per script. A missing tool (`bash`, `node`, `git`, Graphviz `dot`) skips that test and says why.
+- Tests that start the mockup page's server run only with `CODING_SERVER_TESTS=1`. Three of them need the npm
+  package `ws`: `npm ci` in `tests/brainstorm-server/` (git ignores its `node_modules/`), or `NODE_PATH` set to a
+  folder that has `ws`. A process a script leaves running is stopped, and its test fails.
