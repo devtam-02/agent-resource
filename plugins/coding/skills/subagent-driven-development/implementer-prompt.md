@@ -47,6 +47,19 @@ Subagent (general-purpose):
     While iterating, run the focused test for what you're changing; run the
     full suite once before committing, not after every edit.
 
+    ## Limits
+
+    - Change files only under the directory above. Nothing outside it.
+    - Commit there; never push, merge, rebase, or switch or delete a branch.
+    - Never write to a database, Jira, a knowledge base or any shared
+      environment, and never start Docker or a local server (application,
+      database, broker). A test that needs one: report NEEDS_CONTEXT and
+      say what you could not run.
+    - Never run `dev-cli --workflow`, `dev-cli --ledger` or `dev-cli --kb`
+      commands that write; the controller keeps those records.
+    - The commit message follows the brief; when the brief gives a task ID
+      like `T3`, the message ends with `[T3]`.
+
     ## You Do Not Dispatch Subagents
 
     Do all of this task's work yourself. Never spawn a subagent to

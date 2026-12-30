@@ -70,10 +70,11 @@
    "why": "release tooling of the original project"
   },
   "skills/brainstorming/SKILL.md": {
-   "status": "kept",
+   "status": "changed",
    "ours": [
     "plugins/coding/skills/brainstorming/SKILL.md"
-   ]
+   ],
+   "why": "with a dev-workflow task the design is the task's report; stops after the design is approved instead of calling the plan skill"
   },
   "skills/brainstorming/builder-check-prompt.md": {
    "status": "kept",
@@ -233,7 +234,7 @@
    "ours": [
     "plugins/coding/skills/executing-plans/SKILL.md"
    ],
-   "why": "no reference to the per-platform files, which we did not take"
+   "why": "the default executor; more stops (scope, public API, stored data, writes outside the tree, containers); commits are asked once; dev-workflow log lines; no push or merge; no per-platform files"
   },
   "skills/executing-plans/scripts/task-done": {
    "status": "kept",
@@ -252,7 +253,7 @@
    "ours": [
     "plugins/coding/skills/finishing-a-development-branch/SKILL.md"
    ],
-   "why": "names our worktree skill"
+   "why": "reports and suggests instead of a merge / push menu; names our worktree skill"
   },
   "skills/receiving-code-review/SKILL.md": {
    "status": "kept",
@@ -261,10 +262,11 @@
    ]
   },
   "skills/requesting-code-review/SKILL.md": {
-   "status": "kept",
+   "status": "changed",
    "ours": [
     "plugins/coding/skills/requesting-code-review/SKILL.md"
-   ]
+   ],
+   "why": "reviewer is the code-review plugin's agent when installed; the result is one line in the dev-workflow log; no push, merge or PR comment"
   },
   "skills/requesting-code-review/code-reviewer.md": {
    "status": "kept",
@@ -273,16 +275,18 @@
    ]
   },
   "skills/subagent-driven-development/SKILL.md": {
-   "status": "kept",
+   "status": "changed",
    "ours": [
     "plugins/coding/skills/subagent-driven-development/SKILL.md"
-   ]
+   ],
+   "why": "only when chosen by the human partner; same stops as the inline executor; dev-workflow log lines written by the main conversation"
   },
   "skills/subagent-driven-development/implementer-prompt.md": {
-   "status": "kept",
+   "status": "changed",
    "ours": [
     "plugins/coding/skills/subagent-driven-development/implementer-prompt.md"
-   ]
+   ],
+   "why": "limits of the implementer: no push, no database, Jira, vault, containers, no dev-cli write commands; task ID in the commit message"
   },
   "skills/subagent-driven-development/re-review-prompt.md": {
    "status": "kept",
@@ -303,10 +307,11 @@
    ]
   },
   "skills/subagent-driven-development/references/final-review.md": {
-   "status": "kept",
+   "status": "changed",
    "ours": [
     "plugins/coding/skills/subagent-driven-development/references/final-review.md"
-   ]
+   ],
+   "why": "reviewer chosen as requesting-code-review says; review logged; ends with a report, not a merge menu"
   },
   "skills/subagent-driven-development/references/fix-loop.md": {
    "status": "kept",
@@ -351,10 +356,11 @@
    ]
   },
   "skills/subagent-driven-development/scripts/task-brief": {
-   "status": "kept",
+   "status": "changed",
    "ours": [
     "plugins/coding/skills/subagent-driven-development/scripts/task-brief"
-   ]
+   ],
+   "why": "a task ends at a heading shallower than its own, so a plan whose tasks sit inside one section (dev-workflow plan file) gives a clean brief for its last task"
   },
   "skills/subagent-driven-development/task-reviewer-prompt.md": {
    "status": "kept",
@@ -412,10 +418,11 @@
    ]
   },
   "skills/using-git-worktrees/SKILL.md": {
-   "status": "kept",
+   "status": "changed",
    "ours": [
     "plugins/coding/skills/using-git-worktrees/SKILL.md"
-   ]
+   ],
+   "why": "a branch in the main checkout is the default, a worktree only when chosen; ignore through info/exclude; Java setup"
   },
   "skills/using-superpowers/SKILL.md": {
    "status": "snapshot-only",
@@ -465,10 +472,11 @@
    "why": "records each run in the dev-workflow log (log --kind test)"
   },
   "skills/writing-plans/SKILL.md": {
-   "status": "kept",
+   "status": "changed",
    "ours": [
     "plugins/coding/skills/writing-plans/SKILL.md"
-   ]
+   ],
+   "why": "with a dev-workflow task the plan is the task's plan file, tasks are 'Task T<n>'; stops after the plan instead of starting execution"
   },
   "skills/writing-skills/SKILL.md": {
    "status": "changed",

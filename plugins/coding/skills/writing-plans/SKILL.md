@@ -7,14 +7,22 @@ description: Use when you have a spec or requirements for a multi-step task, bef
 
 ## Overview
 
-Write implementation plans for an engineer who has not seen this codebase or this spec. Assume they write idiomatic code in the project's language once they know the exact interface and the exact test, and that they will make a reasonable choice wherever the plan leaves one open. What they cannot know is what you decided: which files, which names and signatures, which values from the spec, which tests prove each task. Document those. Give them the whole plan as bite-sized tasks. DRY. YAGNI. TDD. Frequent commits.
+Write implementation plans for an engineer who has not seen this codebase or this spec. Assume they write idiomatic code in the project's language once they know the exact interface and the exact test, and that they will make a reasonable choice wherever the plan leaves one open. What they cannot know is what you decided: which files, which names and signatures, which values from the spec, which tests prove each task. Document those. Give them the whole plan as bite-sized tasks. DRY. YAGNI. TDD. One commit per task.
 
 **Announce at start:** "I'm using the writing-plans skill to create the implementation plan."
 
-**Context:** If working in an isolated worktree, it should have been created via the `coding:using-git-worktrees` skill at execution time.
+**Context:** the plan is executed on a branch in the main checkout, or in a worktree when your human partner chose one (`coding:using-git-worktrees`).
 
-**Save plans to:** `docs/coding/plans/YYYY-MM-DD-<feature-name>.md`
-- (User preferences for plan location override this default)
+## Where the Plan Goes
+
+Run `dev-cli --workflow show --brief` in the repository.
+
+- **A dev-workflow task is active:** the plan is the task's `2-plan.md`,
+  in the sections its template already has (see With a dev-workflow Task,
+  below). The spec is the task's `1-report.md`. No separate plan file.
+- **No task:** ask once where to save it, suggesting
+  `docs/coding/plans/YYYY-MM-DD-<feature-name>.md`. Their answer wins.
+  Commit it only when they ask.
 
 ## Scope Check
 
@@ -51,12 +59,13 @@ independently testable deliverable.
 
 ## Plan Document Header
 
-**Every plan MUST start with this header:**
+**A plan saved as its own file starts with this header** (in `2-plan.md` the
+same content goes into the template's sections):
 
 ```markdown
 # [Feature Name] Implementation Plan
 
-> **For agentic workers:** REQUIRED SUB-SKILL: Use coding:subagent-driven-development (recommended) or coding:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
+> **For agentic workers:** implement this plan task by task with coding:executing-plans (the default) or coding:subagent-driven-development (when your human partner chose it), and only once they ask for it. Steps use checkbox (`- [ ]`) syntax for tracking.
 
 **Goal:** [One sentence describing what this builds]
 
@@ -133,9 +142,23 @@ Expected: PASS
 
 ```bash
 git add tests/path/test.py src/path/file.py
-git commit -m "feat: add specific feature"
+git commit -m "feat(scope): add specific feature [TN]"
 ```
 ````
+
+**The heading is a contract.** The helper scripts of the executing skills
+find a task by its heading: `#`s, the English word `Task`, the ID, then a
+colon or a space. The ID is `N` (`### Task 3:`) or `T<n>` (`### Task T3:`,
+always with a dev-workflow task). Translate the name after the colon, never
+the word `Task`. A task block runs to the next task heading, or to the
+next heading above its own level (`## 5. ...` after `### Task T9`); inside
+a block use bold titles or `####`.
+
+**The commit step** names the files and the message, in the project's
+commit format; with a dev-workflow task the message ends with `[T<n>]`.
+Whether the executor commits after each task is asked once at execution
+time: the step says what the commit is, not that it must happen. A plan
+never contains a push, a merge, a pull request or a branch deletion.
 
 ## What a Step Contains
 
@@ -176,29 +199,58 @@ After writing the complete plan, look at the spec with fresh eyes and check the 
 
 If you find issues, fix them inline. No need to re-review — just fix and move on. If you find a spec requirement with no task, add the task.
 
+## With a dev-workflow Task
+
+`dev-cli --workflow standards dev-workflow plan` gives the writing rules
+(language, limits: 60 KB); the report (§3, §5, §6) is the spec. The plan
+template's sections take the content like this:
+
+| This skill | `2-plan.md` |
+|---|---|
+| Goal | §1, with the "done when" criteria |
+| Architecture, Tech Stack | §3, with a link to the report: do not copy it |
+| Global Constraints, Review Focus | §3, as two paragraphs titled in bold (`**Global Constraints**`, `**Review Focus**`) |
+| File Structure | §3 or §4, as a short list |
+| the tasks | §4: the two tables first (work items `V<n>`, tasks `T<n>` with estimates), then one `### Task T<n>: <name>` block per row of the task table |
+| branch, order | §5 |
+| configuration, database, Kafka, API changes | §6, one line each. They are listed, never executed by the plan |
+| test commands | §7 |
+| decisions already made | §9 |
+
+- Steps in a task block are numbered (`**Step 1: ...**`), without
+  checkboxes: the plan holds no progress. The `✅` in §4 is set by dev-cli
+  when a task is logged done.
+- Hotfix tasks have no plan: the short plan is the report's §6.1.
+- Open questions: `dev-cli --workflow log --kind ask`, not a "TBD" in the plan.
+
+More in [dev-workflow.md](../../references/dev-workflow.md).
+
 ## Execution Handoff
 
-After saving and self-reviewing the plan, link it for your human partner
-to read. If they have already explicitly supplied an execution method, ask
-them to review the plan and confirm it captures what they want; wait for that
-review before implementation, then use the preserved method. Otherwise, ask
-them to review the plan and choose an execution method before implementation.
+After saving and self-reviewing the plan:
 
-**When no execution method has already been supplied:**
+1. With a dev-workflow task: `dev-cli --workflow check --doc plan`, and fix
+   what it reports.
+2. Link the plan for your human partner to read, and say in a few lines
+   what it contains: the tasks, the order, what is not in it.
+3. Say how it can be executed, with your recommendation:
+   - **Inline (default)** - coding:executing-plans. I implement every task
+     myself in this session, then one fresh reviewer checks the whole
+     branch. Cheapest and fastest; no independent review until the end.
+   - **Subagent-driven** - coding:subagent-driven-development. A fresh
+     subagent implements each task and a fresh reviewer checks it before
+     the next one starts. Most thorough; costs a fresh context per task
+     and per review, and needs a commit per task.
 
-**"Plan complete and saved to `docs/coding/plans/<filename>.md`. Please review the plan. Which execution approach would you prefer?**
+   Recommend subagent-driven only with a reason from the plan: many tasks,
+   tasks that depend on each other's interfaces, a shipped mistake that
+   would be expensive.
+4. Stop. Do not load an executing skill, create a branch or touch code.
 
-- **Subagent-driven** - A fresh subagent implements each task and a fresh reviewer checks it before the next one starts, then a whole-branch review at the end. Most thorough; costs a fresh context per task and per review.
-- **Native** - I implement every task myself in this session, the way this harness runs work, then one fresh reviewer on the most capable model checks the whole branch. Cheapest and fastest; no independent review until the end. Runs well with a mid-tier session model, since the plan carries the design.
+**"Plan written to `<path>`. Please review it: does it capture what you
+want? When you want it implemented, tell me, and say if you prefer
+subagent-driven over inline."**
 
-**For this plan I recommend <one of the two>, because <one sentence from the plan: how much the tasks depend on each other's interfaces, how many there are, what a shipped mistake would cost>. Does the plan capture what you want, and which approach should we use?"**
-
-**When an execution method has already been supplied:**
-
-**"Plan complete and saved to `docs/coding/plans/<filename>.md`. Please review the plan. Does it capture what you want?"**
-
-**If Subagent-driven chosen:**
-- **REQUIRED SUB-SKILL:** Use coding:subagent-driven-development
-
-**If Native chosen:**
-- **REQUIRED SUB-SKILL:** Use coding:executing-plans
+Writing the plan is not a request to run it. Execution starts when your
+human partner asks for it; with a dev-workflow task that is also when they
+move the task to the code step, which you never do for them.

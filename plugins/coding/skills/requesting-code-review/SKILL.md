@@ -1,6 +1,6 @@
 ---
 name: requesting-code-review
-description: Use when completing tasks, implementing major features, or before merging to verify work meets requirements
+description: Use when completing tasks, implementing major features, or before handing work over for merge, to verify it meets requirements
 ---
 
 # Requesting Code Review
@@ -14,7 +14,7 @@ Dispatch a code reviewer subagent to catch issues before they cascade. The revie
 **Mandatory:**
 - After each task in subagent-driven development
 - After completing major feature
-- Before merge to main
+- Before the work is handed over for merge
 
 **Optional but valuable:**
 - When stuck (fresh perspective)
@@ -23,17 +23,40 @@ Dispatch a code reviewer subagent to catch issues before they cascade. The revie
 
 ## How to Request
 
-**1. Get git SHAs:**
+**1. Get the range:**
 ```bash
 BASE_SHA=$(git rev-parse HEAD~1)  # or: git merge-base origin/main HEAD
 HEAD_SHA=$(git rev-parse HEAD)
 ```
 
-**2. Dispatch code reviewer subagent:**
+Nothing committed (your human partner keeps the commits for themselves):
+there is no range. Write the change to a file outside the repository
+(`git diff -U10 HEAD > <temp>/review.diff`, plus the new files that
+`git status --short` lists) and use the general-purpose reviewer below
+with that file in place of the two SHAs.
 
-Dispatch a `general-purpose` subagent, filling the template at [code-reviewer.md](code-reviewer.md)
+**2. Pick the reviewer:**
 
-**Placeholders:**
+| Reviewer | When |
+|---|---|
+| `code-review:code-reviewer` (agent of the `code-review` plugin) | the agent is installed and there is a commit range. It reads each changed file with its callers, and writes its findings to a file |
+| a `general-purpose` subagent with [code-reviewer.md](code-reviewer.md) | the agent is not installed, there is no commit range, or the change is in a stack that agent does not cover |
+
+**`code-review:code-reviewer`** takes these lines as its prompt:
+
+```text
+REPO=<absolute path of the repository>
+BASE=<BASE_SHA>  HEAD=<HEAD_SHA>
+STACK=<spring | frontend | both>
+FILES=<changed source files, largest change first: git diff --numstat BASE...HEAD>
+INTENT=<what was built, and the plan task or requirement it must meet, in full>
+OUT=<absolute path of a Markdown file outside the repository>
+```
+
+Read `OUT` when it returns. Its levels map to this skill's: 🔴 Critical,
+🟡 Important, ⚪ Minor. Check each 🔴 against the code before acting on it.
+
+**`general-purpose` with the template** fills these placeholders:
 - `{DESCRIPTION}` - Brief summary of what you built
 - `{PLAN_OR_REQUIREMENTS}` - What it should do
 - `{BASE_SHA}` - Starting commit
@@ -45,31 +68,41 @@ Dispatch a `general-purpose` subagent, filling the template at [code-reviewer.md
 - Note Minor issues for later
 - Push back if reviewer is wrong (with reasoning)
 
+**4. Record it.** With a dev-workflow task (see
+[dev-workflow.md](../../references/dev-workflow.md)):
+
+```bash
+dev-cli --workflow log --kind review --repo <repo> --text "blocker: no · code-review:code-reviewer, <BASE 7>..<HEAD 7>"
+```
+
+`blocker: yes` while a Critical finding is open. Without a task, the
+result goes in your message. The reviewer never logs; you do.
+
 ## Example
 
 ```
-[Just completed Task 2: Add verification function]
+[Just completed Task T2: Add verification function]
 
 You: Let me request code review before proceeding.
 
-BASE_SHA=$(git log --oneline | grep "Task 1" | head -1 | cut -d' ' -f1)
+BASE_SHA=$(git log --oneline | grep "\[T1\]" | head -1 | cut -d' ' -f1)
 HEAD_SHA=$(git rev-parse HEAD)
 
-[Dispatch code reviewer subagent]
-  DESCRIPTION: Added verifyIndex() and repairIndex() with 4 issue types
-  PLAN_OR_REQUIREMENTS: Task 2 from docs/coding/plans/deployment-plan.md
-  BASE_SHA: a7981ec
-  HEAD_SHA: 3df7661
+[Dispatch code-review:code-reviewer]
+  REPO=/work/indexer
+  BASE=a7981ec  HEAD=3df7661
+  STACK=spring
+  FILES=src/main/java/.../IndexVerifier.java, src/test/java/.../IndexVerifierTest.java
+  INTENT=Task T2 of 2-plan.md: verifyIndex() and repairIndex() with 4 issue types
+  OUT=<temp>/review-T2.md
 
-[Subagent returns]:
-  Strengths: Clean architecture, real tests
-  Issues:
-    Important: Missing progress indicators
-    Minor: Magic number (100) for reporting interval
-  Assessment: Ready to proceed
+[Agent returns]:
+  OK indexer: a7981ec..3df7661 · 🔴 0 · 🟡 1 · ⚪ 1
+  - 🟡 repairIndex() reports no progress on a large index
+  - ⚪ magic number (100) for the reporting interval
 
-You: [Fix progress indicators]
-[Continue to Task 3]
+You: [Fix the 🟡 finding, log the review]
+[Continue to Task T3]
 ```
 
 ## Common Rationalizations
@@ -86,6 +119,9 @@ You: [Fix progress indicators]
 - Ignore Critical issues
 - Proceed with unfixed Important issues
 - Argue with valid technical feedback
+
+**Never, as part of a review:** push, merge, or comment on a pull
+request. Those are your human partner's to ask for.
 
 **If reviewer wrong:**
 - Push back with technical reasoning

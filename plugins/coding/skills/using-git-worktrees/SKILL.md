@@ -1,6 +1,6 @@
 ---
 name: using-git-worktrees
-description: Use when starting feature work that needs isolation from current workspace or before executing implementation plans - ensures an isolated workspace exists via native tools or git worktree fallback
+description: Use when your human partner asks for an isolated workspace (a worktree) for feature work, or when you are already inside one - sets it up via native tools or git worktree fallback. Not the default - a plan normally runs on a branch in the main checkout
 ---
 
 # Using Git Worktrees
@@ -8,6 +8,11 @@ description: Use when starting feature work that needs isolation from current wo
 ## Overview
 
 Ensure work happens in an isolated workspace. Prefer your platform's native worktree tools. Fall back to manual git worktrees only when no native tool is available.
+
+**Not the default.** A plan runs on a branch in the main checkout unless
+your human partner chose a worktree: one checkout is what their editor,
+their hooks and the dev-workflow commit hook look at. Use this skill when
+they ask for isolation, or to recognise a worktree you are already in.
 
 **Core principle:** Detect existing isolation first. Then use native tools. Then fall back to git. Never fight the harness.
 
@@ -38,11 +43,18 @@ Report with branch state:
 
 **If `GIT_DIR == GIT_COMMON` (or in a submodule):** You are in a normal repo checkout.
 
-Has the user already indicated their worktree preference in your instructions? If not, ask for consent before creating a worktree:
+Has your human partner asked for a worktree, in this conversation or in your instructions? If so, go to Step 1.
 
-> "Would you like me to set up an isolated worktree? It protects your current branch from changes."
+If not, do not create one and do not ask at every plan. Work in place, on a branch:
 
-Honor any existing declared preference without asking. If the user declines consent, work in place and skip to Step 2.
+```bash
+git status --short          # their uncommitted work stays theirs: say what is there
+git switch -c <branch>      # named as the project's rules say; never start on main/master without consent
+```
+
+Offer a worktree once, only when there is a reason for one: the checkout
+holds uncommitted work that the plan's files would touch, or another piece
+of work is running in it. Then skip to Step 2.
 
 ## Step 1: Create Isolated Workspace
 
@@ -83,7 +95,13 @@ Follow this priority order. Explicit user preference always beats observed files
 git check-ignore -q .worktrees 2>/dev/null || git check-ignore -q worktrees 2>/dev/null
 ```
 
-**If NOT ignored:** Add to .gitignore, commit the change, then proceed.
+**If NOT ignored:** ignore it locally, then proceed. Nothing tracked changes, so there is nothing to commit:
+
+```bash
+echo ".worktrees/" >> "$(git rev-parse --git-common-dir)/info/exclude"
+```
+
+Tell your human partner; adding the line to the shared `.gitignore` is their call, and their commit.
 
 **Why critical:** Prevents accidentally committing worktree contents to repository.
 
@@ -116,6 +134,10 @@ if [ -f pyproject.toml ]; then poetry install; fi
 
 # Go
 if [ -f go.mod ]; then go mod download; fi
+
+# Java
+if [ -f pom.xml ]; then mvn -q -DskipTests compile; fi
+if [ -f build.gradle ] || [ -f build.gradle.kts ]; then ./gradlew -q assemble -x test; fi
 ```
 
 ## Step 3: Verify Clean Baseline
@@ -124,7 +146,7 @@ Run tests to ensure workspace starts clean:
 
 ```bash
 # Use project-appropriate command
-npm test / cargo test / pytest / go test ./...
+npm test / cargo test / pytest / mvn test / go test ./...
 ```
 
 **If tests fail:** Report failures, ask whether to proceed or investigate.
@@ -139,10 +161,25 @@ Tests passing (<N> tests, 0 failures)
 Ready to implement <feature-name>
 ```
 
+## With a dev-workflow Task
+
+The hook that logs a commit to the task looks for the task at the root of
+the checkout it runs in, so a commit made in a worktree is not logged by
+itself. After committing in a worktree, run from the main checkout:
+
+```bash
+dev-cli --workflow log --sync     # reads the task's branches by name
+```
+
+Record the branch once, when you create it:
+`dev-cli --workflow log --kind branch --repo <repo> --text <branch> --base <base-branch>`.
+More in [dev-workflow.md](../../references/dev-workflow.md).
+
 ## Quick Reference
 
 | Situation | Action |
 |-----------|--------|
+| No worktree asked for | Branch in the main checkout (Step 0) |
 | Already in linked worktree | Skip creation (Step 0) |
 | In a submodule | Treat as normal repo (Step 0 guard) |
 | Native worktree tool available | Use it (Step 1a) |
@@ -151,7 +188,7 @@ Ready to implement <feature-name>
 | `worktrees/` exists | Use it (verify ignored) |
 | Both exist | Use `.worktrees/` |
 | Neither exists | Check instruction file, then default `.worktrees/` |
-| Directory not ignored | Add to .gitignore + commit |
+| Directory not ignored | Add it to `.git/info/exclude` (local, no commit) |
 | Permission error on create | Sandbox fallback, work in place |
 | Tests fail during baseline | Report failures + ask |
 | No package.json/Cargo.toml | Skip dependency install |
@@ -160,8 +197,10 @@ Ready to implement <feature-name>
 
 | Excuse | Reality |
 |--------|---------|
+| "The directory is not ignored, I'll commit a `.gitignore` line" | A commit nobody asked for, on their branch. `.git/info/exclude` ignores it without one. |
 | "I'm obviously not in a worktree — no need to check" | Run Step 0. Harness-created isolation and submodules both fool eyeballing; the detection commands settle it. |
 | "`git worktree add` is quicker than hunting for a native tool" | A native tool (e.g. `EnterWorktree`) owns placement, branching, and cleanup. Bypassing it is the #1 mistake — it creates phantom state your harness can't see or manage. |
+| "A worktree is safer, I'll set one up" | It is your human partner's choice. Without one, commits land where their hooks and their task log see them. |
 | "The worktree directory is surely ignored already" | Run `git check-ignore`. An unignored worktree directory commits the whole tree into the repo. |
 | "Any directory name works" | Explicit instructions beat an existing project-local directory, which beats the `.worktrees/` default. |
 | "The workspace is fresh — baseline tests can wait" | A dirty baseline makes every later failure ambiguous. Run the tests now; proceeding past failures is your human partner's call. |

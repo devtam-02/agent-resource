@@ -1,6 +1,6 @@
 ---
 name: executing-plans
-description: Use when executing an implementation plan in the current session as the implementer yourself — your human partner chose inline execution, or no subagent tool is available
+description: Use when executing an implementation plan in the current session as the implementer yourself — the default way to run a plan, and the only one when no subagent tool is available
 ---
 
 # Executing Plans
@@ -11,11 +11,11 @@ whole branch at the end.
 
 **Why inline:** Subagent-driven development pays for a fresh implementer
 and a fresh reviewer on every task, each re-reading the codebase from zero.
-Inline execution pays for one context (yours) plus one reviewer at the end.
-What it gives up is a fresh context per task and a second pair of eyes per
-task. This skill keeps what those two things bought, by other means: the
-brief is the spec, the ledger is your memory, TDD is the per-task gate, and
-the final reviewer is the second pair of eyes.
+Inline execution pays for one context (yours) plus one reviewer at the end,
+and gives up a fresh context and a second pair of eyes per task. This skill
+keeps what those bought, by other means: the brief is the spec, the ledger
+is your memory, TDD is the per-task gate, and the final reviewer is the
+second pair of eyes.
 
 **Core principle:** The plan already did the thinking. Execute it exactly,
 prove each step with a test you watched fail and then pass, and leave a
@@ -25,41 +25,44 @@ record that survives your own forgetting.
 ledger and the tool results carry the record.
 
 **Continuous execution:** Do not pause to check in with your human partner
-between tasks. They chose inline execution to spend less, not to answer
-"should I continue?" after every task. Execute all tasks from the plan
-without stopping.
+between tasks. They asked for the plan to be run, not to answer "should I
+continue?" after every task. Execute all tasks from the plan without
+stopping.
 
-**Rulings, not stalls.** Conflicts, ambiguities, plan defects — decide them.
-The spec is the binding authority, the plan is its argument, and your
-judgment settles what neither answers. Record every decision in the ledger
-as `Ruling: <what you decided> — <why> — <what it costs if wrong>`, and keep
-going. Deviating from the plan without a ledgered ruling is a decision made
-in secret.
+**Rulings, not stalls.** Conflicts, ambiguities, plan defects inside the
+plan's scope — decide them. The spec is the binding authority, the plan is
+its argument, and your judgment settles what neither answers. Record every
+decision in the ledger as `Ruling: <what you decided> — <why> — <what it
+costs if wrong>`, and keep going. Deviating from the plan without a
+ledgered ruling is a decision made in secret.
 
-Four things stop you, and only these: an irreversible or destructive
-operation; a security-sensitive action; a side effect outside this worktree
-that norms say you ask about first (a merge, a push to a shared branch, a
-publish); and a plan so broken that every path forward is a guess. For
-those, stop and ask.
+These stop you, and only these. For each, stop and ask:
+
+- an irreversible or destructive operation;
+- a security-sensitive action;
+- a change of scope, public API or stored data beyond the plan — a new
+  decision, not a ruling;
+- a write outside the working tree: a database, Jira, a knowledge base, a
+  shared environment, a publish;
+- Docker or a local server (application, database, broker) a test needs;
+- a plan so broken that every path forward is a guess.
+
+A push, a merge, a pull request, a branch or worktree deletion is never
+part of a run: your human partner asks for it afterwards.
 
 ## When to Use
 
-- You have a plan from coding:writing-plans and your human partner
-  chose inline execution at the handoff.
+- You have a plan from coding:writing-plans, your human partner asked
+  for it to be executed, and they did not choose subagent-driven: inline
+  is the default.
 - There is no subagent tool. Never fabricate a dispatch; run the plan here.
 - Tasks are mostly independent — the same precondition as
   coding:subagent-driven-development.
 
-A fully specified plan makes inline execution transcription plus testing:
-it runs well on a mid-tier session model, and the one place the most
-capable model earns its cost is the final review, which this skill
-dispatches separately. Tell your human partner so when they choose inline.
-
-Prefer coding:subagent-driven-development when your human partner
-wants a review gate on every task, or when the plan is long enough that
-its later tasks would run on a compacted context. Inline execution over a
-long plan still works — the ledger is what makes it recoverable — but the
-last tasks get the least of you.
+Suggest coding:subagent-driven-development (their choice, never yours)
+when your human partner wants a review gate on every task, or when the
+plan is long enough that its later tasks would run on a compacted context:
+the ledger makes that recoverable, but the last tasks get the least of you.
 
 ## The Process
 
@@ -73,25 +76,25 @@ digraph process {
         "Work the steps in order: TDD, run every verification, read every output" [shape=box];
         "Step output matches plan's Expected?" [shape=diamond];
         "Plan wrong? Rule and ledger. Code wrong? systematic-debugging" [shape=box];
-        "Commit as the plan's commit steps say" [shape=box];
+        "Commit the task (if commits were chosen)" [shape=box];
         "Completion contract met?" [shape=diamond];
         "task-done: run tests, ledger the result; mark todo complete" [shape=box];
     }
 
-    "Setup: worktree, workspace + ledger, read plan + spec, pre-flight scan" [shape=box];
+    "Setup: branch, workspace + ledger, read plan + spec, pre-flight scan" [shape=box];
     "More tasks remain?" [shape=diamond];
     "Final whole-branch review (fresh reviewer if you have one)" [shape=box];
     "Re-grade, then: Critical/Important → ONE fix pass, each fix RED→GREEN + green suite; Minor → ledger" [shape=box];
     "Final review clean: delete this plan's workspace" [shape=box];
-    "Use coding:finishing-a-development-branch" [shape=box style=filled fillcolor=lightgreen];
+    "coding:finishing-a-development-branch: report, stop" [shape=box style=filled fillcolor=lightgreen];
 
-    "Setup: worktree, workspace + ledger, read plan + spec, pre-flight scan" -> "task-start: brief + BASE; read the brief";
+    "Setup: branch, workspace + ledger, read plan + spec, pre-flight scan" -> "task-start: brief + BASE; read the brief";
     "task-start: brief + BASE; read the brief" -> "Work the steps in order: TDD, run every verification, read every output";
     "Work the steps in order: TDD, run every verification, read every output" -> "Step output matches plan's Expected?";
     "Step output matches plan's Expected?" -> "Plan wrong? Rule and ledger. Code wrong? systematic-debugging" [label="no"];
     "Plan wrong? Rule and ledger. Code wrong? systematic-debugging" -> "Work the steps in order: TDD, run every verification, read every output";
-    "Step output matches plan's Expected?" -> "Commit as the plan's commit steps say" [label="yes, last step"];
-    "Commit as the plan's commit steps say" -> "Completion contract met?";
+    "Step output matches plan's Expected?" -> "Commit the task (if commits were chosen)" [label="yes, last step"];
+    "Commit the task (if commits were chosen)" -> "Completion contract met?";
     "Completion contract met?" -> "Work the steps in order: TDD, run every verification, read every output" [label="no - finish the task"];
     "Completion contract met?" -> "task-done: run tests, ledger the result; mark todo complete" [label="yes"];
     "task-done: run tests, ledger the result; mark todo complete" -> "More tasks remain?";
@@ -99,16 +102,28 @@ digraph process {
     "More tasks remain?" -> "Final whole-branch review (fresh reviewer if you have one)" [label="no"];
     "Final whole-branch review (fresh reviewer if you have one)" -> "Re-grade, then: Critical/Important → ONE fix pass, each fix RED→GREEN + green suite; Minor → ledger";
     "Re-grade, then: Critical/Important → ONE fix pass, each fix RED→GREEN + green suite; Minor → ledger" -> "Final review clean: delete this plan's workspace";
-    "Final review clean: delete this plan's workspace" -> "Use coding:finishing-a-development-branch";
+    "Final review clean: delete this plan's workspace" -> "coding:finishing-a-development-branch: report, stop";
 }
 ```
 
 ## Setup
 
-Ensure the work happens in an isolated workspace: use
-coding:using-git-worktrees to create one or verify the existing one.
-Never start implementation on a main/master branch without your human
-partner's explicit consent.
+**Where:** a branch in the main checkout. On the base branch
+(`main`/`master`), create the plan's branch first (`git switch -c
+<branch>`); uncommitted changes that are not yours: stop and ask. A
+worktree only when your human partner chose one
+(coding:using-git-worktrees).
+
+**Ask once, before Task 1:** "Commit after each task, or leave everything
+uncommitted for you?" Commits make the run resumable and give each task
+a range; say so, then follow their answer all run.
+
+**With a dev-workflow task** (`dev-cli --workflow show --brief` names
+one): the plan is its `2-plan.md`, the spec its `1-report.md`, task IDs
+are `T<n>`. The ledger is scratch, the task log is the record: write the
+lines [dev-workflow.md](../../references/dev-workflow.md) lists (`start`,
+`test`, `done` per task; `decision` per ruling; `finding` when code and
+plan differ).
 
 Conversation memory does not survive compaction. An inline executor that
 loses its place re-implements tasks whose commits already exist — the same
@@ -174,7 +189,7 @@ in the workspace and read its tail; read a brief, not the whole plan.
   Read the brief for every task, including ones you remember from setup:
   what you remember is a summary, the brief has the exact values,
   signatures, and test cases.
-- Mark the task's todo in_progress.
+- Mark the task's todo in_progress (dev-workflow task: the `start` line).
 
 Every tool call is a turn that re-reads your whole context. Bookkeeping
 rides along with work — a ledger append in the same call as the commit,
@@ -201,8 +216,10 @@ read its output, and compare. Three outcomes:
   continue. The ruling is carried, not remembered: later tasks that touch
   the same interface read it from the ledger.
 
-Commit as the plan's commit steps say. A task that spans several commits
-is fine; BASE is what the review range is cut from, never `HEAD~1`.
+When per-task commits were chosen, commit as the plan's commit step says
+(with a dev-workflow task the message carries `[T<n>]`). Never push. A
+task that spans several commits is fine; BASE is what the review range is
+cut from, never `HEAD~1`. Without commits, the ledger's ranges are empty.
 
 ### 3. The completion contract
 
@@ -229,7 +246,8 @@ if they pass — appends the completion line to the ledger:
 `Task <N>: complete (commits <base7>..<head7>, tests: <command> → <result>)`
 
 A failing run records nothing; the task is not complete. When it records,
-mark the todo complete and take the next task.
+mark the todo complete (dev-workflow task: the `test` and `done` lines)
+and take the next task.
 
 ## Final Review
 
@@ -237,25 +255,30 @@ Run `../subagent-driven-development/scripts/review-package PLAN_FILE MERGE_BASE 
 by its absolute path, from the working tree you're executing in (MERGE_BASE = the commit the branch started from, e.g.
 `git merge-base main HEAD`) and review from the file it prints.
 
-**With a subagent tool:** dispatch the reviewer on the most capable
-available model — the whole-branch review is a judgment task — using
-coding:requesting-code-review's
-[code-reviewer.md](../requesting-code-review/code-reviewer.md), with the
-package path, the plan and spec paths, the plan's Review Focus section
-verbatim if it has one (the input classes and failure modes the plan's
-tests do not exercise — the reviewer checks each deliberately), and a
-pointer to the ledger's `Ruling:` lines so it can weigh the calls you
-made. Specify the model
-explicitly; an omitted model inherits the session's, which may not be the
-most capable. This is the one fresh context the whole run buys. Do not
-skip it, and do not replace it with your own read of the diff.
+**No commits:** `review-package` refuses an empty range; write
+`git diff -U10 HEAD` to a workspace file instead, and add the new files
+`git status --short` lists.
+
+**With a subagent tool:** dispatch one fresh reviewer on the most capable
+available model — the whole-branch review is a judgment task — chosen as
+coding:requesting-code-review says: the `code-review:code-reviewer` agent
+when it is installed and there is a commit range, otherwise a
+general-purpose subagent with
+[code-reviewer.md](../requesting-code-review/code-reviewer.md) and the
+package path. Either one gets the plan and spec paths, the plan's Review
+Focus verbatim if it has one (the input classes and failure modes the
+plan's tests do not exercise — the reviewer checks each deliberately), and
+the ledger's `Ruling:` lines so it can weigh the calls you made. Specify
+the model explicitly; an omitted model inherits the session's, which may
+not be the most capable. This is the one fresh context the whole run buys.
+Do not skip it, and do not replace it with your own read of the diff.
 
 **Without a subagent tool:** read code-reviewer.md and perform that review
 yourself against the package, as a separate pass after the last task's
 ledger line. Write `Final review: self-review (no subagent tool)` to the
 ledger, and say so in your final message: a self-review by the author is
 weaker than a fresh reviewer, and your human partner decides whether that
-is enough before merge.
+is enough.
 
 Sort the findings before you act on any of them. The reviewer's severity
 labels are advice; the gate is yours. Its "Declined to judge" list is
@@ -286,7 +309,8 @@ re-review: it would re-read a diff whose covering tests already answer
 
 A finding you decide not to fix is a ruling — `Final: Ruling: <finding> —
 <why the code stands> — <cost if wrong>` — and reaches your human partner
-in the rulings list. There is no second fix pass.
+in the rulings list. There is no second fix pass. With a dev-workflow
+task, log the review (coding:requesting-code-review, "Record it").
 
 ## Finish
 
@@ -297,11 +321,13 @@ line under "Deferred minors". Both lists are exhaustive. Your final
 message is the only place the decisions you took on your human partner's
 behalf — and the findings you chose not to act on — reach them.
 
-When the final review is clean and its fixes are committed, delete this
-plan's workspace directory — the git history is the record now. Sibling
+When the final review is clean and its fixes are in, delete this plan's
+workspace directory — the git history is the record now. Sibling
 directories belong to other plans; leave them alone.
 
-Use coding:finishing-a-development-branch.
+Then use coding:finishing-a-development-branch: it verifies, reports,
+suggests what to ask for next, and stops. This run pushes, merges and
+deletes nothing.
 
 ## Common Rationalizations
 
@@ -312,7 +338,9 @@ Use coding:finishing-a-development-branch.
 | "I'll run the full suite at the end instead of per step" | Per-step runs are how you learn which step broke it. The end-of-task run is the contract, not a substitute. |
 | "The plan is wrong here, I'll just do the right thing" | Do the right thing and ledger the ruling. Unledgered deviation is a decision made in secret. |
 | "I'll write the ledger lines after a few tasks" | Compaction does not wait for a convenient moment. One line per task, in the same message as the commit. |
-| "Let me check in before the next task" | They chose inline to spend less. Progress prompts spend their time instead. Only the four stops stop you. |
+| "Let me check in before the next task" | They asked for the plan to be run. Progress prompts spend their time instead. Only the listed stops stop you. |
+| "The plan's last step says push / open a PR" | Not part of a run. Report and stop; they ask for it. |
+| "One small insert and the test passes" | A write outside the working tree is a stop, however small. Ask. |
 | "I read my own diff carefully; the final reviewer is redundant" | Same author, same blind spots. The reviewer is the only fresh context this run buys. |
 | "Tests should pass, the change was trivial" | "Should" is not evidence. The contract requires the command and its output. |
 | "Subagents are slow and expensive, I'll skip the final review too" | Inline already removed the per-task reviewers. One review of the whole branch is the floor, not the ceiling. |

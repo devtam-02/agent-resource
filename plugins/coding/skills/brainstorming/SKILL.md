@@ -29,7 +29,8 @@ Before you start implementing, you must, in order:
    human partner pick one (see Lay out the approaches).
 2. Write the design doc, short or full (see Size the Work).
 3. Get their approval of that doc.
-4. Invoke the coding:writing-plans skill.
+4. Say that the plan comes next (coding:writing-plans), and stop: your
+   human partner decides when it starts.
 
 If nothing is open when you write your first message and there's one
 sensible way, steps 1 to 3 happen in that message (see Your First
@@ -73,7 +74,7 @@ Move the work forward, with one of these:
   sensible way: end with the short design itself (the approach, a line on
   why the others don't fit, and the design in a few lines) and ask them
   to approve it. Their approval covers the approach and the design: write
-  the short design doc as approved and go on to the plan.
+  the short design doc as approved, say the plan comes next, and stop.
   Specs are often incomplete, so confirm before you build on one.
 - **They haven't:** one open question, in their own terms, about the
   biggest thing their request leaves unsettled. Say why you're asking:
@@ -101,8 +102,9 @@ That's the whole message.
 Ask a question only when the answer would change what gets built and
 neither the request nor the project answers it. Otherwise, state your
 call and your reason as a proposal they can correct, and move the work
-forward. Process steps are always your calls: writing things up, where
-files go, looking further, how to show something. Do them and say so.
+forward. Process steps are always your calls: writing things up, looking
+further, how to show something. Do them and say so. Where the design is
+written has its own rule (see The Written Design).
 Ask one at a time. Use plain language, pitched just a little above where
 your human partner is. Match their vocabulary; never use process jargon.
 You never need to quote this skill to your human partner.
@@ -242,10 +244,16 @@ For a small change, the short design covers the same points in a line
 or two each and goes straight to your human partner, without the
 builder check.
 
-**Where it goes:** in a software repo,
-`docs/coding/specs/YYYY-MM-DD-<topic>-design.md`, committed.
-Otherwise, pick a sensible place and say where. Your human partner's
-preferences override both.
+**Where it goes:** run `dev-cli --workflow show --brief` in the repository.
+
+- **A dev-workflow task is active:** the design is the task's
+  `1-report.md`, in the sections its template already has: what they want
+  and why in §3, how things work today in §4, the analysis in §5, the
+  approaches and the chosen one in §6, what is still open in §7. No
+  separate design file (see With a dev-workflow Task, below).
+- **No task:** ask once where to save it, suggesting
+  `docs/coding/specs/YYYY-MM-DD-<topic>-design.md` in a software repo. Their
+  answer wins. Commit it only when they ask.
 
 **Builder check** (for a project): dispatch a fresh subagent with
 `builder-check-prompt.md` in this directory. When you tell your human
@@ -278,9 +286,39 @@ and the gate goes with it. A spike they said yes to may be built; it
 stays labeled throwaway, and keeping what it produced is a new request
 that comes back through this gate.
 
-After the design doc is approved, the next step is the plan: invoke
-coding:writing-plans and no other skill.
+After the design doc is approved, the next step is the plan, written
+with coding:writing-plans and no other skill. Say so and stop there:
+approving the design is not asking for the plan, and your human partner
+may want to read or edit the document first. Start the plan when they
+ask for it.
 </HARD-GATE>
+
+## With a dev-workflow Task
+
+The report step of the task is where this skill runs. What changes:
+
+- **Read first.** `dev-cli --workflow standards dev-workflow report` gives
+  the writing rules (language, sections, limits); the report they already
+  edited is read before you add to it.
+- **Questions are logged.** Before asking something only your human partner
+  can answer: `dev-cli --workflow log --kind ask --text "<the whole question>"`.
+  It gets a number (A1, A2…) and shows under "to decide" in the task. Their
+  answer: `log --kind answer --ref A<n> --text "<answer>"`; a choice of
+  approach is also `log --kind decision`.
+- **How much of this skill, by kind of task:**
+
+  | Task | Use it |
+  |---|---|
+  | feature | yes |
+  | bug | only when there are several ways to fix it; finding the cause is coding:systematic-debugging |
+  | hotfix | no: the short plan in the report's §6.1 is enough |
+  | analysis | yes, to make the question precise; no design, no plan after |
+
+- **After writing:** `dev-cli --workflow check --doc report`, then tell them
+  what the report now says and stop. Moving the task to the plan step is
+  their decision; never run `step ... --yes` for them.
+
+More in [dev-workflow.md](../../references/dev-workflow.md).
 
 ## Red Flags
 
@@ -291,6 +329,7 @@ coding:writing-plans and no other skill.
 | "I've answered their questions, so I'll write the doc" | Lay out the approaches first, in a message of their own (or, when nothing was open from the start, in your first message's short design). |
 | "I should explain the process first" | Ask your question. The process shows itself. |
 | "They said 'sounds good' to the idea" | Approval covers what you showed them. A design doc you haven't written isn't approved. |
+| "The design is approved, so I'll write the plan now" | Approval of the design is not a request for the plan. Say the plan is next, and stop. |
 | "The spike works, I'll keep building on it" | Keeping it is a new request. Back through the gate. |
 
 ## Visual Companion
