@@ -1,7 +1,7 @@
 # coding
 
 Skills that guide an agent through writing code: find out what is wanted, plan, test first, find the root cause,
-prove that it works, get it reviewed. Adapted from [Superpowers](https://github.com/obra/superpowers) 7.0.2 by
+prove that it works, get it reviewed. Adapted from [Superpowers](https://github.com/obra/superpowers) 7.1.0 by
 Jesse Vincent (MIT, see [`LICENSE`](LICENSE)). There is no hook: Claude picks a skill from its description, you
 call one with `/coding:<skill>`, and the steps of the [`dev-workflow`](../../workflows/dev-workflow/) workflow name
 the ones they need.
@@ -39,7 +39,8 @@ vault, a database or Jira.
 ## Changing it, taking a new upstream version
 
 The unmodified original is in [`upstream/superpowers`](../../upstream/superpowers/UPSTREAM.md);
-`python upstream/compare.py <new version>` lists what changed there and which files here it concerns. After
+`python upstream/compare.py <new version>` lists what changed there and which files here it concerns, and
+`python upstream/merge.py <new version> --write` merges those changes into our files. After
 editing a skill, update `upstream/superpowers/map.json` when a file goes from `kept` to `changed`.
 
 Requirements: `git` and `bash` (Git Bash on Windows) for the plan scripts; `node` only for the mockup page.

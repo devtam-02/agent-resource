@@ -12,7 +12,6 @@ Dispatch a code reviewer subagent to catch issues before they cascade. The revie
 ## When to Request Review
 
 **Mandatory:**
-- After each task in subagent-driven development
 - After completing major feature
 - Before the work is handed over for merge
 
@@ -20,6 +19,8 @@ Dispatch a code reviewer subagent to catch issues before they cascade. The revie
 - When stuck (fresh perspective)
 - Before refactoring (baseline check)
 - After fixing complex bug
+
+**Executing a plan?** coding:subagent-driven-development reviews each task with its own task reviewer, and both it and coding:executing-plans end with one whole-branch review, by the reviewer picked as in step 2 below. Follow their review steps; don't add a review of your own after each task.
 
 ## How to Request
 
@@ -69,10 +70,10 @@ so `INTENT` still carries the requirement), `OUT` also has:
   dropped, and none counts as reviewed.
 
 **`general-purpose` with the template** fills these placeholders:
-- `{DESCRIPTION}` - Brief summary of what you built
-- `{PLAN_OR_REQUIREMENTS}` - What it should do
-- `{BASE_SHA}` - Starting commit
-- `{HEAD_SHA}` - Ending commit
+- `[DESCRIPTION]` - Brief summary of what you built
+- `[PLAN_OR_REQUIREMENTS]` - What it should do
+- `[BASE_SHA]` - Starting commit
+- `[HEAD_SHA]` - Ending commit
 
 **3. Act on feedback:**
 - Fix Critical issues immediately
@@ -93,11 +94,11 @@ result goes in your message. The reviewer never logs; you do.
 ## Example
 
 ```
-[Just completed Task T2: Add verification function]
+[Tasks T1-T3 of the plan are committed: index verification is complete]
 
-You: Let me request code review before proceeding.
+You: Let me request code review before I report the branch.
 
-BASE_SHA=$(git log --oneline | grep "\[T1\]" | head -1 | cut -d' ' -f1)
+BASE_SHA=$(git merge-base origin/main HEAD)
 HEAD_SHA=$(git rev-parse HEAD)
 
 [Dispatch code-review:code-reviewer]
@@ -105,9 +106,9 @@ HEAD_SHA=$(git rev-parse HEAD)
   BASE=a7981ec  HEAD=3df7661
   STACK=spring
   FILES=src/main/java/.../IndexVerifier.java, src/test/java/.../IndexVerifierTest.java
-  INTENT=Task T2 of 2-plan.md: verifyIndex() and repairIndex() with 4 issue types
+  INTENT=Tasks T1-T3 of 2-plan.md: verifyIndex() and repairIndex() with 4 issue types
   PLAN=<task folder>/2-plan.md
-  OUT=<temp>/review-T2.md
+  OUT=<temp>/review.md
 
 [Agent returns]:
   OK indexer: a7981ec..3df7661 · 🔴 0 · 🟡 1 · ⚪ 1
@@ -117,7 +118,6 @@ HEAD_SHA=$(git rev-parse HEAD)
   not assessed: repair time on a large index (needs a run)
 
 You: [Fix the 🟡 finding, time one repair on the test index, log the review]
-[Continue to Task T3]
 ```
 
 ## Common Rationalizations

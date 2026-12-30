@@ -85,9 +85,12 @@ class TaskBriefTest(unittest.TestCase):
     def test_task_with_a_t_id(self):
         code, text, err = self.brief(PLAN, "T1")
         self.assertEqual(code, 0, err)
-        self.assertTrue(text.startswith("### Task T1: Snapshot\n"))
-        self.assertIn("a deeper heading stays in the task", text)
-        self.assertNotIn("Task T2", text)
+        header, _, task = text.partition("\n---\n\n")
+        self.assertTrue(header.startswith("> **From the plan header.**"), header[:80])
+        self.assertIn("## 4. Việc", header)  # what stands before the first task binds every task
+        self.assertTrue(task.startswith("### Task T1: Snapshot\n"), task[:80])
+        self.assertIn("a deeper heading stays in the task", task)
+        self.assertNotIn("Task T2", task)
 
     def test_last_task_ends_at_the_next_section_of_the_plan(self):
         code, text, err = self.brief(PLAN, "T2")
@@ -96,6 +99,7 @@ class TaskBriefTest(unittest.TestCase):
         self.assertIn("## 9. not a heading", text)
         self.assertNotIn("Thứ tự và nhánh", text)
         self.assertNotIn("not part of any task", text)
+        self.assertIn("is in no brief", err)  # the executor is told the closing sections are its own to read
 
     def test_unknown_task(self):
         code, text, err = self.brief(PLAN, "T3")
@@ -105,7 +109,7 @@ class TaskBriefTest(unittest.TestCase):
     def test_tasks_whose_heading_level_drifts(self):
         code, text, err = self.brief(FLAT, "2")
         self.assertEqual(code, 0, err)
-        self.assertTrue(text.startswith("### Task 2: Second\n"))
+        self.assertIn("\n---\n\n### Task 2: Second\n", text)
         self.assertNotIn("after the tasks", text)
         code, text, err = self.brief(FLAT, "1")
         self.assertEqual(code, 0, err)

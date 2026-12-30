@@ -115,6 +115,9 @@ class OfflineScriptsTest(ScriptCase):
     def test_worktree_path_policy(self):
         self.run_script("claude-code/test-worktree-path-policy.sh")
 
+    def test_worktree_finishing_mechanics(self):
+        self.run_script("claude-code/test-worktree-finishing-mechanics.sh", needs=("git",))
+
     def test_sdd_helper_paths(self):
         self.run_script("sdd-helper-paths/test-sdd-helper-paths.sh")
 

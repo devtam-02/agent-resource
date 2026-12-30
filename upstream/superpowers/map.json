@@ -234,7 +234,7 @@
    "ours": [
     "plugins/coding/skills/executing-plans/SKILL.md"
    ],
-   "why": "the default executor; more stops (scope, public API, stored data, writes outside the tree, containers); commits are asked once; dev-workflow log lines; no push or merge; no per-platform files"
+   "why": "the default executor; more stops (scope, public API, stored data, writes outside the tree, containers); commits are asked once; dev-workflow log lines; no push or merge; no per-platform files; the branch rule is read from the subagent executor's branch-guard.md"
   },
   "skills/executing-plans/scripts/task-done": {
    "status": "kept",
@@ -253,7 +253,7 @@
    "ours": [
     "plugins/coding/skills/finishing-a-development-branch/SKILL.md"
    ],
-   "why": "reports and suggests instead of a merge / push menu; names our worktree skill"
+   "why": "reports and suggests instead of a merge / push menu; names our worktree skill; cleanup is Step 5"
   },
   "skills/receiving-code-review/SKILL.md": {
    "status": "kept",
@@ -299,6 +299,13 @@
    "ours": [
     "plugins/coding/skills/subagent-driven-development/references/batching.md"
    ]
+  },
+  "skills/subagent-driven-development/references/branch-guard.md": {
+   "status": "changed",
+   "ours": [
+    "plugins/coding/skills/subagent-driven-development/references/branch-guard.md"
+   ],
+   "why": "read by both executors; the new branch is made in the main checkout, a worktree only when chosen; the branch is logged in the dev-workflow task"
   },
   "skills/subagent-driven-development/references/cannot-verify.md": {
    "status": "kept",
@@ -356,11 +363,10 @@
    ]
   },
   "skills/subagent-driven-development/scripts/task-brief": {
-   "status": "changed",
+   "status": "kept",
    "ours": [
     "plugins/coding/skills/subagent-driven-development/scripts/task-brief"
-   ],
-   "why": "a task ends at a heading shallower than its own, so a plan whose tasks sit inside one section (dev-workflow plan file) gives a clean brief for its last task"
+   ]
   },
   "skills/subagent-driven-development/task-reviewer-prompt.md": {
    "status": "kept",
@@ -498,10 +504,11 @@
    ]
   },
   "skills/writing-skills/references/discovery.md": {
-   "status": "kept",
+   "status": "changed",
    "ours": [
     "plugins/coding/skills/writing-skills/references/discovery.md"
-   ]
+   ],
+   "why": "names the size test of this plugin, not of the original repository"
   },
   "skills/writing-skills/references/flowcharts.md": {
    "status": "kept",
@@ -662,7 +669,7 @@
    "ours": [
     "plugins/coding/tests/claude-code/test-sdd-workspace.sh"
    ],
-   "why": "the dubious-ownership check builds the expected message from the shell's own path form, so it holds in Git Bash on Windows"
+   "why": "the dubious-ownership check builds the expected message from the shell's own path form, so it holds in Git Bash on Windows; the blocked-folder check first makes the parent of our deeper workspace folder"
   },
   "tests/claude-code/test-subagent-driven-development-integration.sh": {
    "status": "snapshot-only",
@@ -673,6 +680,13 @@
    "status": "snapshot-only",
    "ours": [],
    "why": "tests a part we did not take"
+  },
+  "tests/claude-code/test-worktree-finishing-mechanics.sh": {
+   "status": "changed",
+   "ours": [
+    "plugins/coding/tests/claude-code/test-worktree-finishing-mechanics.sh"
+   ],
+   "why": "finds the snippets by our skill's wording (cleanup is Step 5); an empty exclude file instead of /dev/null, which Git for Windows refuses"
   },
   "tests/claude-code/test-worktree-native-preference.sh": {
    "status": "snapshot-only",
