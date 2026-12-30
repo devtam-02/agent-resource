@@ -70,44 +70,56 @@
    "why": "release tooling of the original project"
   },
   "skills/brainstorming/SKILL.md": {
-   "status": "snapshot-only",
-   "ours": [],
-   "why": "not taken yet"
+   "status": "kept",
+   "ours": [
+    "plugins/coding/skills/brainstorming/SKILL.md"
+   ]
   },
   "skills/brainstorming/builder-check-prompt.md": {
-   "status": "snapshot-only",
-   "ours": [],
-   "why": "not taken yet"
+   "status": "kept",
+   "ours": [
+    "plugins/coding/skills/brainstorming/builder-check-prompt.md"
+   ]
   },
   "skills/brainstorming/scripts/frame-template.html": {
-   "status": "snapshot-only",
-   "ours": [],
-   "why": "not taken yet"
+   "status": "changed",
+   "ours": [
+    "plugins/coding/skills/brainstorming/scripts/frame-template.html"
+   ],
+   "why": "own title; styles of the removed logo dropped"
   },
   "skills/brainstorming/scripts/helper.js": {
-   "status": "snapshot-only",
-   "ours": [],
-   "why": "not taken yet"
+   "status": "kept",
+   "ours": [
+    "plugins/coding/skills/brainstorming/scripts/helper.js"
+   ]
   },
   "skills/brainstorming/scripts/server.cjs": {
-   "status": "snapshot-only",
-   "ours": [],
-   "why": "not taken yet"
+   "status": "changed",
+   "ours": [
+    "plugins/coding/skills/brainstorming/scripts/server.cjs"
+   ],
+   "why": "no logo loaded from another host, version read from our plugin.json"
   },
   "skills/brainstorming/scripts/start-server.sh": {
-   "status": "snapshot-only",
-   "ours": [],
-   "why": "not taken yet"
+   "status": "changed",
+   "ours": [
+    "plugins/coding/skills/brainstorming/scripts/start-server.sh"
+   ],
+   "why": "the session folder ignores itself in git"
   },
   "skills/brainstorming/scripts/stop-server.sh": {
-   "status": "snapshot-only",
-   "ours": [],
-   "why": "not taken yet"
+   "status": "kept",
+   "ours": [
+    "plugins/coding/skills/brainstorming/scripts/stop-server.sh"
+   ]
   },
   "skills/brainstorming/visual-companion.md": {
-   "status": "snapshot-only",
-   "ours": [],
-   "why": "not taken yet"
+   "status": "changed",
+   "ours": [
+    "plugins/coding/skills/brainstorming/visual-companion.md"
+   ],
+   "why": "the session folder ignores itself in git"
   },
   "skills/diagnosing-superpowers/SKILL.md": {
    "status": "snapshot-only",
@@ -210,164 +222,198 @@
    "why": "diagnoses the original plugin only"
   },
   "skills/dispatching-parallel-agents/SKILL.md": {
-   "status": "snapshot-only",
-   "ours": [],
-   "why": "not taken yet"
+   "status": "kept",
+   "ours": [
+    "plugins/coding/skills/dispatching-parallel-agents/SKILL.md"
+   ]
   },
   "skills/executing-plans/SKILL.md": {
-   "status": "snapshot-only",
-   "ours": [],
-   "why": "not taken yet"
+   "status": "changed",
+   "ours": [
+    "plugins/coding/skills/executing-plans/SKILL.md"
+   ],
+   "why": "no reference to the per-platform files, which we did not take"
   },
   "skills/executing-plans/scripts/task-done": {
-   "status": "snapshot-only",
-   "ours": [],
-   "why": "not taken yet"
+   "status": "kept",
+   "ours": [
+    "plugins/coding/skills/executing-plans/scripts/task-done"
+   ]
   },
   "skills/executing-plans/scripts/task-start": {
-   "status": "snapshot-only",
-   "ours": [],
-   "why": "not taken yet"
+   "status": "kept",
+   "ours": [
+    "plugins/coding/skills/executing-plans/scripts/task-start"
+   ]
   },
   "skills/finishing-a-development-branch/SKILL.md": {
-   "status": "snapshot-only",
-   "ours": [],
-   "why": "not taken yet"
+   "status": "changed",
+   "ours": [
+    "plugins/coding/skills/finishing-a-development-branch/SKILL.md"
+   ],
+   "why": "names our worktree skill"
   },
   "skills/receiving-code-review/SKILL.md": {
-   "status": "snapshot-only",
-   "ours": [],
-   "why": "not taken yet"
+   "status": "kept",
+   "ours": [
+    "plugins/coding/skills/receiving-code-review/SKILL.md"
+   ]
   },
   "skills/requesting-code-review/SKILL.md": {
-   "status": "snapshot-only",
-   "ours": [],
-   "why": "not taken yet"
+   "status": "kept",
+   "ours": [
+    "plugins/coding/skills/requesting-code-review/SKILL.md"
+   ]
   },
   "skills/requesting-code-review/code-reviewer.md": {
-   "status": "snapshot-only",
-   "ours": [],
-   "why": "not taken yet"
+   "status": "kept",
+   "ours": [
+    "plugins/coding/skills/requesting-code-review/code-reviewer.md"
+   ]
   },
   "skills/subagent-driven-development/SKILL.md": {
-   "status": "snapshot-only",
-   "ours": [],
-   "why": "not taken yet"
+   "status": "kept",
+   "ours": [
+    "plugins/coding/skills/subagent-driven-development/SKILL.md"
+   ]
   },
   "skills/subagent-driven-development/implementer-prompt.md": {
-   "status": "snapshot-only",
-   "ours": [],
-   "why": "not taken yet"
+   "status": "kept",
+   "ours": [
+    "plugins/coding/skills/subagent-driven-development/implementer-prompt.md"
+   ]
   },
   "skills/subagent-driven-development/re-review-prompt.md": {
-   "status": "snapshot-only",
-   "ours": [],
-   "why": "not taken yet"
+   "status": "kept",
+   "ours": [
+    "plugins/coding/skills/subagent-driven-development/re-review-prompt.md"
+   ]
   },
   "skills/subagent-driven-development/references/batching.md": {
-   "status": "snapshot-only",
-   "ours": [],
-   "why": "not taken yet"
+   "status": "kept",
+   "ours": [
+    "plugins/coding/skills/subagent-driven-development/references/batching.md"
+   ]
   },
   "skills/subagent-driven-development/references/cannot-verify.md": {
-   "status": "snapshot-only",
-   "ours": [],
-   "why": "not taken yet"
+   "status": "kept",
+   "ours": [
+    "plugins/coding/skills/subagent-driven-development/references/cannot-verify.md"
+   ]
   },
   "skills/subagent-driven-development/references/final-review.md": {
-   "status": "snapshot-only",
-   "ours": [],
-   "why": "not taken yet"
+   "status": "kept",
+   "ours": [
+    "plugins/coding/skills/subagent-driven-development/references/final-review.md"
+   ]
   },
   "skills/subagent-driven-development/references/fix-loop.md": {
-   "status": "snapshot-only",
-   "ours": [],
-   "why": "not taken yet"
+   "status": "kept",
+   "ours": [
+    "plugins/coding/skills/subagent-driven-development/references/fix-loop.md"
+   ]
   },
   "skills/subagent-driven-development/references/handling-reports.md": {
-   "status": "snapshot-only",
-   "ours": [],
-   "why": "not taken yet"
+   "status": "kept",
+   "ours": [
+    "plugins/coding/skills/subagent-driven-development/references/handling-reports.md"
+   ]
   },
   "skills/subagent-driven-development/references/preflight.md": {
-   "status": "snapshot-only",
-   "ours": [],
-   "why": "not taken yet"
+   "status": "kept",
+   "ours": [
+    "plugins/coding/skills/subagent-driven-development/references/preflight.md"
+   ]
   },
   "skills/subagent-driven-development/references/resuming.md": {
-   "status": "snapshot-only",
-   "ours": [],
-   "why": "not taken yet"
+   "status": "kept",
+   "ours": [
+    "plugins/coding/skills/subagent-driven-development/references/resuming.md"
+   ]
   },
   "skills/subagent-driven-development/scripts/review-package": {
-   "status": "snapshot-only",
-   "ours": [],
-   "why": "not taken yet"
+   "status": "kept",
+   "ours": [
+    "plugins/coding/skills/subagent-driven-development/scripts/review-package"
+   ]
   },
   "skills/subagent-driven-development/scripts/sdd-repo": {
-   "status": "snapshot-only",
-   "ours": [],
-   "why": "not taken yet"
+   "status": "kept",
+   "ours": [
+    "plugins/coding/skills/subagent-driven-development/scripts/sdd-repo"
+   ]
   },
   "skills/subagent-driven-development/scripts/sdd-workspace": {
-   "status": "snapshot-only",
-   "ours": [],
-   "why": "not taken yet"
+   "status": "kept",
+   "ours": [
+    "plugins/coding/skills/subagent-driven-development/scripts/sdd-workspace"
+   ]
   },
   "skills/subagent-driven-development/scripts/task-brief": {
-   "status": "snapshot-only",
-   "ours": [],
-   "why": "not taken yet"
+   "status": "kept",
+   "ours": [
+    "plugins/coding/skills/subagent-driven-development/scripts/task-brief"
+   ]
   },
   "skills/subagent-driven-development/task-reviewer-prompt.md": {
-   "status": "snapshot-only",
-   "ours": [],
-   "why": "not taken yet"
+   "status": "kept",
+   "ours": [
+    "plugins/coding/skills/subagent-driven-development/task-reviewer-prompt.md"
+   ]
   },
   "skills/systematic-debugging/SKILL.md": {
-   "status": "snapshot-only",
-   "ours": [],
-   "why": "not taken yet"
+   "status": "kept",
+   "ours": [
+    "plugins/coding/skills/systematic-debugging/SKILL.md"
+   ]
   },
   "skills/systematic-debugging/condition-based-waiting-example.ts": {
-   "status": "snapshot-only",
-   "ours": [],
-   "why": "not taken yet"
+   "status": "kept",
+   "ours": [
+    "plugins/coding/skills/systematic-debugging/condition-based-waiting-example.ts"
+   ]
   },
   "skills/systematic-debugging/condition-based-waiting.md": {
-   "status": "snapshot-only",
-   "ours": [],
-   "why": "not taken yet"
+   "status": "kept",
+   "ours": [
+    "plugins/coding/skills/systematic-debugging/condition-based-waiting.md"
+   ]
   },
   "skills/systematic-debugging/defense-in-depth.md": {
-   "status": "snapshot-only",
-   "ours": [],
-   "why": "not taken yet"
+   "status": "kept",
+   "ours": [
+    "plugins/coding/skills/systematic-debugging/defense-in-depth.md"
+   ]
   },
   "skills/systematic-debugging/find-polluter.sh": {
-   "status": "snapshot-only",
-   "ours": [],
-   "why": "not taken yet"
+   "status": "kept",
+   "ours": [
+    "plugins/coding/skills/systematic-debugging/find-polluter.sh"
+   ]
   },
   "skills/systematic-debugging/root-cause-tracing.md": {
-   "status": "snapshot-only",
-   "ours": [],
-   "why": "not taken yet"
+   "status": "kept",
+   "ours": [
+    "plugins/coding/skills/systematic-debugging/root-cause-tracing.md"
+   ]
   },
   "skills/test-driven-development/SKILL.md": {
-   "status": "snapshot-only",
-   "ours": [],
-   "why": "not taken yet"
+   "status": "kept",
+   "ours": [
+    "plugins/coding/skills/test-driven-development/SKILL.md"
+   ]
   },
   "skills/test-driven-development/writing-good-tests.md": {
-   "status": "snapshot-only",
-   "ours": [],
-   "why": "not taken yet"
+   "status": "kept",
+   "ours": [
+    "plugins/coding/skills/test-driven-development/writing-good-tests.md"
+   ]
   },
   "skills/using-git-worktrees/SKILL.md": {
-   "status": "snapshot-only",
-   "ours": [],
-   "why": "not taken yet"
+   "status": "kept",
+   "ours": [
+    "plugins/coding/skills/using-git-worktrees/SKILL.md"
+   ]
   },
   "skills/using-superpowers/SKILL.md": {
    "status": "snapshot-only",
@@ -410,59 +456,71 @@
    "why": "its start hook puts text in every session; the workflow steps name the skills instead"
   },
   "skills/verification-before-completion/SKILL.md": {
-   "status": "snapshot-only",
-   "ours": [],
-   "why": "not taken yet"
+   "status": "kept",
+   "ours": [
+    "plugins/coding/skills/verification-before-completion/SKILL.md"
+   ]
   },
   "skills/writing-plans/SKILL.md": {
-   "status": "snapshot-only",
-   "ours": [],
-   "why": "not taken yet"
+   "status": "kept",
+   "ours": [
+    "plugins/coding/skills/writing-plans/SKILL.md"
+   ]
   },
   "skills/writing-skills/SKILL.md": {
-   "status": "snapshot-only",
-   "ours": [],
-   "why": "not taken yet"
+   "status": "changed",
+   "ours": [
+    "plugins/coding/skills/writing-skills/SKILL.md"
+   ],
+   "why": "Claude Code only; the official guide is a link, not a copy"
   },
   "skills/writing-skills/references/CLAUDE_MD_TESTING.md": {
-   "status": "snapshot-only",
-   "ours": [],
-   "why": "not taken yet"
+   "status": "kept",
+   "ours": [
+    "plugins/coding/skills/writing-skills/references/CLAUDE_MD_TESTING.md"
+   ]
   },
   "skills/writing-skills/references/bulletproofing.md": {
-   "status": "snapshot-only",
-   "ours": [],
-   "why": "not taken yet"
+   "status": "kept",
+   "ours": [
+    "plugins/coding/skills/writing-skills/references/bulletproofing.md"
+   ]
   },
   "skills/writing-skills/references/discovery.md": {
-   "status": "snapshot-only",
-   "ours": [],
-   "why": "not taken yet"
+   "status": "kept",
+   "ours": [
+    "plugins/coding/skills/writing-skills/references/discovery.md"
+   ]
   },
   "skills/writing-skills/references/flowcharts.md": {
-   "status": "snapshot-only",
-   "ours": [],
-   "why": "not taken yet"
+   "status": "kept",
+   "ours": [
+    "plugins/coding/skills/writing-skills/references/flowcharts.md"
+   ]
   },
   "skills/writing-skills/references/graphviz-conventions.dot": {
-   "status": "snapshot-only",
-   "ours": [],
-   "why": "not taken yet"
+   "status": "kept",
+   "ours": [
+    "plugins/coding/skills/writing-skills/references/graphviz-conventions.dot"
+   ]
   },
   "skills/writing-skills/references/persuasion-principles.md": {
-   "status": "snapshot-only",
-   "ours": [],
-   "why": "not taken yet"
+   "status": "kept",
+   "ours": [
+    "plugins/coding/skills/writing-skills/references/persuasion-principles.md"
+   ]
   },
   "skills/writing-skills/references/testing-skills-with-subagents.md": {
-   "status": "snapshot-only",
-   "ours": [],
-   "why": "not taken yet"
+   "status": "kept",
+   "ours": [
+    "plugins/coding/skills/writing-skills/references/testing-skills-with-subagents.md"
+   ]
   },
   "skills/writing-skills/render-graphs.js": {
-   "status": "snapshot-only",
-   "ours": [],
-   "why": "not taken yet"
+   "status": "kept",
+   "ours": [
+    "plugins/coding/skills/writing-skills/render-graphs.js"
+   ]
   },
   "tests/antigravity/run-tests.sh": {
    "status": "snapshot-only",

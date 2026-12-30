@@ -1,0 +1,21 @@
+{
+  "name": "coding",
+  "description": "How an agent designs, plans, writes, debugs and checks code, adapted from Superpowers (MIT). Skills: brainstorming (find out what is wanted, compare approaches), writing-plans (tasks another engineer could follow), executing-plans and subagent-driven-development (run a plan in this session, or one fresh agent per task), test-driven-development, systematic-debugging (root cause before a fix), verification-before-completion (evidence before \"done\"), requesting-code-review, receiving-code-review, finishing-a-development-branch, using-git-worktrees, dispatching-parallel-agents, writing-skills (create and test a skill). Works with the dev-workflow workflow (report, plan, log) and without it. No hook.",
+  "version": "0.1.0",
+  "author": {
+    "name": "devtam-02"
+  },
+  "license": "MIT",
+  "keywords": [
+    "brainstorming",
+    "planning",
+    "tdd",
+    "debugging",
+    "verification",
+    "code-review",
+    "subagents",
+    "worktree",
+    "skills",
+    "dev-workflow"
+  ]
+}
