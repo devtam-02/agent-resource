@@ -2,6 +2,27 @@
 
 Trước khi viết: `dev-cli --workflow standards dev-workflow report`.
 
+## Làm rõ trước khi viết (plugin `coding`, khi đã cài)
+
+Danh sách skill của phiên có `coding:brainstorming` thì dùng theo loại task. Không có thì bỏ qua mục này và làm
+theo các mục dưới như trước (không báo lỗi, không cài hộ).
+
+| Loại task | Skill | Khi nào |
+|---|---|---|
+| feature | `coding:brainstorming` | yêu cầu còn chỗ làm đổi kết quả: chưa rõ mục đích, phạm vi, hoặc có vài cách làm khác hẳn nhau. Yêu cầu đã rõ thì viết report luôn |
+| bug | `coding:systematic-debugging` | luôn, trước khi viết §5. Thêm `coding:brainstorming` chỉ khi có nhiều cách sửa |
+| hotfix | `coding:systematic-debugging` | luôn. Không brainstorming |
+| analysis | `coding:brainstorming` | để rõ các câu hỏi cần trả lời (bảng C) |
+
+- Kết quả nằm trong report, không có file thiết kế riêng: điều người dùng muốn và vì sao vào §3, phân tích và
+  nguyên nhân gốc vào §5, các phương án và phương án được chọn vào §6, câu còn mở vào §7.
+- Mỗi câu hỏi cho người dùng vẫn theo SKILL.md mục 3c: `log --kind ask` trước khi hỏi, `answer` khi có trả lời.
+- Ở bước report, `coding:systematic-debugging` dừng ở nguyên nhân gốc kèm bằng chứng (đọc code, log, tái hiện).
+  Sửa code là việc của bước code.
+- Skill dừng ở ranh giới bước: report viết xong thì gợi ý việc tiếp theo và dừng, không tự gọi skill của bước sau.
+- Chỉ dùng skill có tiền tố `coding:`. Skill cùng tên của plugin khác ghi tài liệu vào `docs/` của repo và tự
+  gọi bước sau, trái với workflow này.
+
 ## Thu thập (giao subagent, chỉ đọc)
 
 Giao song song khi cần, mỗi agent một câu hỏi rõ, nói rõ phải trả theo khung `STATUS / FILES / HUMAN`:

@@ -218,6 +218,10 @@ trả lời (phân tích). Plan dựa trên report; reviewer đọc report để
   "vì sao không bị bắt sớm hơn" (test, review, giám sát).
 - §6: 1–3 phương án, mỗi phương án: làm gì, ưu, nhược, rủi ro, cỡ (S / M / L). Nêu phương án khuyến nghị. Hotfix:
   bảng 6.1 là plan (ID T, repo, việc, estimate, kiểm, hoàn tác).
+- Report là bản thiết kế của task. Điều làm rõ được với người dùng trước khi viết (kể cả bằng skill
+  `coding:brainstorming`, `coding:systematic-debugging` khi plugin `coding` đã cài) nằm ở đây: điều họ muốn và vì
+  sao ở §3, nguyên nhân gốc ở §5, các phương án đã cân nhắc và phương án họ chọn ở §6. Không có file thiết kế
+  riêng trong repo.
 - §6 phân tích: trả lời ngắn từng C kèm độ chắc (cao / vừa / thấp); việc tiếp theo ghi loại để mở task mới bằng
   `new --from`.
 - §7: mỗi câu hỏi cũng ghi bằng `log --kind ask` (để hiện ở 00-task); trả lời rồi thì `log --kind answer`.
@@ -281,6 +285,12 @@ ngoài code · 7 Kiểm thử · 8 Rủi ro và hoàn tác · 9 Quyết định 
   - Estimate `2h`, `1d` (8 giờ một ngày, cùng cách hiểu với jira-work). ID không đổi, không dùng lại; bỏ thì
     `~~T3~~` và ghi lý do ở §10. Cột Jira điền khi đã tạo task (jira-work:create-task), thường chỉ ở dòng `V`;
     dev-cli đọc bảng này để dựng Tiến độ. Plan cũ chỉ có một bảng `T` vẫn hợp lệ.
+  - **Khối việc** (tuỳ chọn), sau hai bảng: `### Task T<n>: <tên>`, một khối cho mỗi việc mà một dòng trong bảng
+    chưa đủ để người khác làm được. Khối ghi file sẽ tạo hoặc sửa, các bước đánh số, lệnh kiểm và kết quả mong
+    đợi. Chữ `Task` và ID viết đúng như vậy (skill `coding:executing-plans`,
+    `coding:subagent-driven-development` tìm việc theo tiêu đề này), ID trùng với bảng `T`. Trong khối dùng chữ
+    đậm hoặc `####`, không dùng ô đánh dấu (`- [ ]`): tiến độ không nằm trong plan. Việc bỏ (`~~T3~~`): xoá
+    khối của nó. `check` không kiểm các khối này.
 - §5 nhánh theo quy ước trong `_project.md`; nêu nhánh gốc của từng repo.
 - §6: mỗi thay đổi cấu hình, database, Kafka, API một dòng, có cột tương thích ngược. Không có thì ghi "Không" ở
   từng loại. Ticket dựa vào mục này để không quên bước upcode.
