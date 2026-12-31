@@ -35,8 +35,8 @@ plugins/dev-tools/tests/test_ledger_session.py :: "Bài học: dùng UTC" :: tes
 plugins/jira-work/tests/test_jira_guard.py :: --comment "Sửa lỗi ví" --confirm :: test input: a log-work command with a Vietnamese comment
 
 # Workflow dev-workflow: old Vietnamese names that documents already written still carry, and output still read.
-workflows/dev-workflow/workflow.json :: ^\s*"[A-Za-z0-9 _]+": \["[^"]+"(, "[^"]+")?\],?$ :: aliases: old headings and log labels of documents already written
-workflows/dev-workflow/tests/test_workflow_names.py :: ^\s*\("[^"]+", "[A-Za-z0-9 ]+"\),$ :: test data: each old heading and the name that replaces it
+workflows/dev-workflow/workflow.json :: ^\s*"[A-Za-z0-9 _→]+": \["[^"]*[À-ỹ][^"]*"(, "[^"]*[À-ỹ][^"]*")?\],?$ :: aliases: old headings and log labels of documents already written
+workflows/dev-workflow/tests/test_workflow_names.py :: ^\s*\("[^"]+", "[A-Za-z0-9 →]+"\),$ :: test data: each old heading and the name that replaces it
 workflows/dev-workflow/tests/test_workflow_names.py :: ^\s*\("(due|from|edit_user|edit_sync)", "[^"]+", "[a-z ]+"\),$ :: test data: each old log label and its key
 workflows/dev-workflow/scripts/vault_sync.py :: ^PULLED = \("pull: pulled", "pull: đã kéo"\)$ :: the pull line of an older obsidian-vault is still recognised
 workflows/dev-workflow/tests/test_vault_sync.py :: \("pull: đã kéo 2 commit\(s\)", "; đã kéo 2 commit\(s\)"\) :: test input: the pull line of an older obsidian-vault

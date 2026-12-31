@@ -91,7 +91,9 @@
       "Git conventions": ["Quy ước git"],
       "Configuration and deployment": ["Cấu hình và upcode"],
       "Never": ["Không làm"],
-      "Notes": ["Ghi chú"]
+      "Notes": ["Ghi chú"],
+      "Stage staging → uat": ["Chặng staging → uat"],
+      "Stage uat → production": ["Chặng uat → production"]
     },
     "log_labels": {
       "due": ["hạn"],
