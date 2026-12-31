@@ -74,7 +74,7 @@
 
 | Change | Service · method · path | Detail | Note |
 |---|---|---|---|
-| changed | `pp-x` · `POST /v1/y` | <new header…> | <does the target service support it yet: not checked / checked> |
+| changed | `svc-x` · `POST /v1/y` | <new header…> | <does the target service support it yet: not checked / checked> |
 
 ### 4.3 Request / response / message
 
