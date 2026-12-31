@@ -181,7 +181,7 @@ class TwoVaultsOneRepositoryTest(unittest.TestCase):
                 mock.patch.object(vault_sync, "load_vault_module", return_value=v), contextlib.redirect_stdout(out):
             self.assertEqual(vault_sync.main([]), 0)
         plugin_sync.assert_not_called()
-        self.assertIn("không phải gốc repo", out.getvalue())
+        self.assertIn("not the root of its git repository", out.getvalue())
         self.assertEqual(sorted(self.remote_files()), ["personal/a.md", "work/a.md"])
         self.assertEqual(git(self.repo, "status", "--porcelain"), "")
         with mock.patch.object(vault_sync, "load_vault_module", return_value=v), contextlib.redirect_stdout(out):
@@ -274,7 +274,7 @@ class OneRepositoryPerVaultTest(unittest.TestCase):
         (self.work / "w.md").write_text("w\n")
         code, lines = self.run_main("--only-default")
         self.assertEqual(code, 0, lines)
-        self.assertIn("đã đẩy lên origin/main", lines[0])
+        self.assertIn("pushed to origin/main", lines[0])
         subjects = self.subjects(self.work_remote)
         self.assertIn("dev-workflow fallback", subjects[0])
         self.assertEqual(subjects[1], "other machine")

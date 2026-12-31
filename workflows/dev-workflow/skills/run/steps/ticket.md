@@ -1,33 +1,37 @@
-# Bước ticket: `4-ticket.md` (hướng dẫn upcode)
+# Ticket step: `4-ticket.md` (deployment guide)
 
-Trước khi viết: `dev-cli --workflow standards dev-workflow ticket`. Ticket sinh từ facts, không gõ tay hash.
+Before writing: `dev-cli --workflow standards dev-workflow ticket`. The ticket is generated from facts, never type
+hashes by hand.
 
-## Sinh (hoặc sinh lại khi người dùng bảo)
+## Generate (or regenerate when the user says so)
 
-1. Facts (đồng bộ commit trước):
+1. Facts (sync the commits first):
    ```bash
-   dev-cli --workflow ticket --facts --out <thư mục tạm>/facts.json
+   dev-cli --workflow ticket --facts --out <temporary folder>/facts.json
    ```
-   Gồm repo, nhánh, nhánh gốc, commit, PR, deploy, file cấu hình / migration đổi, bảng việc, plan §6, các báo cáo
-   `code-changes/<repo>` mới nhất.
-2. Thiếu báo cáo thay đổi theo service: chạy skill `code-review:changes` (nhánh gốc → nhánh làm của từng repo).
-   Cấu hình môi trường đích: skill `app-config-review:app-config-review` khi người dùng muốn.
-3. Giao `dev-workflow:ticket-writer` (Sonnet): đường dẫn `facts.json`, đường dẫn task trong vault, các báo cáo
-   code-changes, kết quả app-config-review, đường dẫn file nháp cần ghi (thư mục tạm). Agent trả `STATUS / FILES /
-   HUMAN`; mỗi dòng `HUMAN` thành `log --kind ask`, hỏi theo SKILL.md mục 3c.
-4. Đọc bản nháp, sửa chỗ sai, rồi:
+   Holds the repositories, branches, base branches, commits, PRs, deploys, changed configuration / migration files, the
+   work item table, plan §6, the latest `code-changes/<repo>` reports.
+2. A change report per service is missing: run the skill `code-review:changes` (base branch → working branch of each
+   repository). Configuration of the target environment: the skill `app-config-review:app-config-review` when the user
+   wants it.
+3. Give it to `dev-workflow:ticket-writer` (Sonnet): the path of `facts.json`, the path of the task in the vault, the
+   code-changes reports, the app-config-review result, the path of the draft file to write (temporary folder). The
+   agent returns `STATUS / FILES / HUMAN`; every `HUMAN` line becomes a `log --kind ask`, asked following SKILL.md
+   section 3c.
+4. Read the draft, fix what is wrong, then:
    ```bash
-   dev-cli --workflow ticket --write <thư mục tạm>/ticket.md
+   dev-cli --workflow ticket --write <temporary folder>/ticket.md
    ```
-   dev-cli giữ mục "Ghi chú của người", bản cũ nằm trong lịch sử (`history --doc ticket`), báo mục còn thiếu.
-   Người dùng đã sửa ticket mà chưa đọc: chạy `diff --doc ticket --seen` trước (lệnh từ chối nếu chưa).
+   dev-cli keeps the section "Human notes", the old version stays in history (`history --doc ticket`), and it reports
+   missing sections. The user edited the ticket and it was not read yet: run `diff --doc ticket --seen` first (the
+   command refuses otherwise).
 
-## Đối chiếu (review-ticket)
+## Check (review-ticket)
 
-Sau commit mới hoặc trước một chặng upcode: `ticket --facts` lại, so với ticket hiện tại, sửa từng chỗ lệch bằng
-Edit (không sinh lại cả file), báo người dùng đã sửa gì.
+After a new commit or before a deployment stage: `ticket --facts` again, compare with the current ticket, fix each
+difference with Edit (do not regenerate the whole file), tell the user what was fixed.
 
-## Sau upcode
+## After the deployment
 
-`log --kind deploy --repo <repo> --env <môi trường> --text "<phiên bản>"` cho từng repo; nợ đã xong:
-`log --kind debt-done --ref N1`. Người dùng bảo xong: `step next --yes` (sang `done`).
+`log --kind deploy --repo <repo> --env <environment> --text "<version>"` for each repository; a debt that is done:
+`log --kind debt-done --ref N1`. The user says it is finished: `step next --yes` (to `done`).

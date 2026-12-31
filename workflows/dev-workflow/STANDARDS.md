@@ -1,463 +1,499 @@
-# Quy chuẩn tài liệu của dev-workflow
+# Document standards of dev-workflow
 
-> Áp dụng cho mọi file trong `<vault>/workflows/dev-workflow/`: `_project.md`, `00-task.md`, `1-report.md`,
-> `1-report_summary.md`, `2-plan.md`, `2-plan_summary.md`, `3-log.md`, `4-ticket.md`, `_index.md`. Agent đọc phần cần dùng bằng
-> `dev-cli --workflow standards dev-workflow <doc>`: lệnh in mục 1, mục 2 và mục của `<doc>`, không in cả file.
-> `dev-cli --workflow check` kiểm phần máy kiểm được; phần còn lại là trách nhiệm của người viết.
-> Spec: dev-cli `instructions/WORKFLOWS_INSTRUCTIONS.md`. File này thuộc workflow `dev-workflow` trong agent-resource
-> (`workflows/dev-workflow/`); dev-cli chỉ đọc nó.
+> Applies to every file in `<vault>/workflows/dev-workflow/`: `_project.md`, `00-task.md`, `1-report.md`,
+> `1-report_summary.md`, `2-plan.md`, `2-plan_summary.md`, `3-log.md`, `4-ticket.md`, `_index.md`. The agent reads
+> the part it needs with `dev-cli --workflow standards dev-workflow <doc>`: the command prints section 1, section 2
+> and the section of `<doc>`, not the whole file. `dev-cli --workflow check` checks what a machine can check; the
+> rest is the writer's responsibility.
+> Spec: dev-cli `instructions/WORKFLOWS_INSTRUCTIONS.md`. This file belongs to the workflow `dev-workflow` in
+> agent-resource (`workflows/dev-workflow/`); dev-cli only reads it.
 
 <!-- standards:common -->
-## 1. Ai ghi gì
+## 1. Who writes what
 
-**Người dùng sửa được mọi tài liệu chữ** (report, plan, ticket, project, mục "Tóm tắt" của task) trực tiếp trong
-Obsidian, lúc nào cũng được. Không có khóa: sau khi sửa, **người dùng quyết định việc tiếp theo** (ví dụ: sửa plan
-xong thì bảo agent đánh giá lại report). Agent không tự chuyển bước, không tự làm lại tài liệu người dùng vừa sửa.
+**The user can edit every text document** (report, plan, ticket, project, the "Summary" section of a task) directly
+in Obsidian, at any time. There is no lock: after editing, **the user decides what comes next** (for example: after
+editing the plan, they tell the agent to re-check the report). The agent does not move to another step on its own,
+and does not redo a document the user just edited.
 
-Mỗi project có một **kho git cục bộ** (ngoài vault, không remote): agent ghi xong thì dev-cli commit đứng tên agent
-(agent tự Write / Edit thì gọi `dev-cli --workflow seen --doc <doc>` ngay sau đó); file đổi ngoài dev-cli là người
-dùng sửa, dev-cli commit đứng tên người dùng, ghi một dòng `edit` nêu **mục nào** đổi và đánh dấu "chưa xem". Trước
-khi làm tiếp, agent chạy `dev-cli --workflow diff --doc <doc> --seen` cho tài liệu `show --brief` báo là đã đổi, đọc
-phần diff thay vì đọc lại cả file. Agent ghi vào tài liệu có thay đổi chưa xem thì hook chặn.
-Lịch sử từng tài liệu: `dev-cli --workflow history --doc <doc>`.
+Each project has a **local git repository** (outside the vault, no remote): after the agent writes, dev-cli commits
+under the agent's name (when the agent used Write / Edit itself, it calls `dev-cli --workflow seen --doc <doc>` right
+after); a file changed outside dev-cli is an edit by the user, dev-cli commits it under the user's name, writes an
+`edit` line naming **which sections** changed and marks it "not seen". Before continuing, the agent runs
+`dev-cli --workflow diff --doc <doc> --seen` for each document `show --brief` reports as changed, and reads the diff
+instead of reading the whole file again. A hook blocks the agent from writing into a document that has unseen
+changes.
+History of each document: `dev-cli --workflow history --doc <doc>`.
 
-Phía agent: subagent không ghi file nào trong vault, chúng đọc và trả nội dung (mục 9); cuộc trò chuyện chính
-hoặc dev-cli ghi.
+On the agent's side: subagents write no file in the vault, they read and return content (section 9); the main
+conversation or dev-cli writes.
 
-| Tài liệu | File | Ai ghi | Cách ghi | Giới hạn |
+| Document | File | Who writes | How | Limit |
 |---|---|---|---|---|
-| project | `_project.md` | dev-cli (frontmatter, khối sinh) + người dùng | `onboard`; người dùng sửa các mục chữ | 8 KB |
-| task | `00-task.md` | dev-cli; người dùng sửa "Tóm tắt" | agent dùng lệnh (`summary`, `step`, `log`); khối sinh bị dựng lại sau mỗi lệnh | 16 KB |
-| report | `1-report.md` | agent (cuộc trò chuyện chính) + người dùng | Write / Edit hoặc Obsidian, rồi `check` | 60 KB |
-| report_summary | `1-report_summary.md` | agent + người dùng | `summary-writer` soạn nháp, cuộc trò chuyện chính kiểm và ghi; làm lại mỗi khi report đổi | 5 KB |
-| plan | `2-plan.md` | agent + người dùng | Write / Edit hoặc Obsidian, rồi `check` | 60 KB |
-| plan_summary | `2-plan_summary.md` | agent + người dùng | như `report_summary`, làm lại mỗi khi plan đổi | 5 KB |
-| log | `3-log.md` | dev-cli (lệnh `log`, hook commit); người dùng thêm dòng tay được | **chỉ ghi nối**, không sửa dòng cũ | 300 ký tự / dòng |
-| ticket | `4-ticket.md` | dev-cli ghi bản đầu từ bản agent soạn; sau đó agent + người dùng | `ticket --write` lần đầu và khi người dùng bảo sinh lại (bản cũ được lưu); giữa hai lần thì sửa tự do | 50 KB |
-| index | `_index.md` | dev-cli | sinh lại sau mỗi lệnh đổi trạng thái | |
+| project | `_project.md` | dev-cli (frontmatter, generated blocks) + user | `onboard`; the user edits the text sections | 8 KB |
+| task | `00-task.md` | dev-cli; the user edits "Summary" | the agent uses commands (`summary`, `step`, `log`); generated blocks are rebuilt after every command | 16 KB |
+| report | `1-report.md` | agent (main conversation) + user | Write / Edit or Obsidian, then `check` | 60 KB |
+| report_summary | `1-report_summary.md` | agent + user | `summary-writer` drafts, the main conversation checks and writes; redone every time the report changes | 5 KB |
+| plan | `2-plan.md` | agent + user | Write / Edit or Obsidian, then `check` | 60 KB |
+| plan_summary | `2-plan_summary.md` | agent + user | like `report_summary`, redone every time the plan changes | 5 KB |
+| log | `3-log.md` | dev-cli (command `log`, commit hook); the user can add lines by hand | **append only**, old lines are not changed | 300 characters / line |
+| ticket | `4-ticket.md` | dev-cli writes the first version from the agent's draft; after that agent + user | `ticket --write` the first time and when the user asks to regenerate (the old version is kept); between the two it is edited freely | 50 KB |
+| index | `_index.md` | dev-cli | regenerated after every command that changes state | |
 
-Hook của plugin `dev-workflow` chỉ ràng buộc agent: chặn agent Write / Edit trực tiếp vào `00-task.md`, `3-log.md`,
-`_index.md` (để giữ dạng mà dev-cli đọc), và chặn mọi việc ghi vào thư mục workflow khi lệnh đến từ subagent.
-Người dùng sửa trong Obsidian không bị gì chặn.
+The hooks of the plugin `dev-workflow` bind only the agent: they block the agent from using Write / Edit directly on
+`00-task.md`, `3-log.md`, `_index.md` (to keep the form dev-cli reads), and block every write into the workflow folder
+when the command comes from a subagent. Nothing blocks the user editing in Obsidian.
 
-## 2. Quy chuẩn chung
+## 2. Common standards
 
-### 2.1. Ngôn ngữ và cách viết
+### 2.1. Language and style
 
-- Tiếng Việt có dấu. Thuật ngữ kỹ thuật giữ nguyên tiếng Anh khi đó là tên thật (`outbox`, `consumer`, tên class,
-  tên bảng, tên key cấu hình).
-- Câu ngắn, chủ ngữ rõ, thể chủ động. Một ý một dòng. Không mở bài, không kết bài, không nhắc lại đề bài.
-- Từ 3 mục trở lên có cùng thuộc tính: dùng bảng, không dùng gạch đầu dòng dài.
-- Không dùng emoji, trừ `⚠` trước một cảnh báo thật.
-- Viết cho người đọc sau 2 tuần, không có context: tên đủ (service, môi trường, nhánh), không viết "như trên",
-  "cái lỗi hôm qua".
+- English. Technical terms keep their original form when they are real names (`outbox`, `consumer`, class names,
+  table names, configuration keys).
+- Short sentences, a clear subject, active voice. One idea per line. No introduction, no conclusion, no restating of
+  the assignment.
+- From 3 items up with the same properties: use a table, not a long bullet list.
+- No emoji, except `⚠` before a real warning.
+- Write for a reader two weeks later, with no context: full names (service, environment, branch), do not write "as
+  above", "yesterday's bug".
 
-### 2.2. Ngày giờ
+### 2.2. Dates and times
 
-- Frontmatter và log: ISO, giờ máy, không giây: `2026-12-01`, `2026-12-01T10:30` (log dùng dấu cách:
+- Frontmatter and log: ISO, machine time, no seconds: `2026-12-01`, `2026-12-01T10:30` (the log uses a space:
   `2026-12-01 10:30`).
-- Văn xuôi được viết `01/12/2026`. Khoảng thời gian trong log, số liệu: luôn có ngày, không chỉ giờ.
+- Prose may write `01/12/2026`. A time range in logs or figures: always with the date, not only the time.
 
-### 2.3. Tên và mã
+### 2.3. Names and codes
 
-| Thứ | Dạng | Ví dụ |
+| Thing | Form | Example |
 |---|---|---|
-| Project | `[a-z0-9-]`, tối đa 24 ký tự | `shop` |
-| Task gốc | `YYYY-MM-DD-HHMM_0-<slug>` (ngày giờ tạo + `_0`), slug `[a-z0-9-]` không dấu, tối đa 48 ký tự | `2026-12-01-0930_0-sua-loi-gui-trung` |
-| Task phát sinh (`new --from`) | ngày giờ của task gốc + `_<n>` (số kế tiếp: `_1`, `_2`…) | `2026-12-01-0930_1-loi-phat-sinh` |
-| Yêu cầu (report, tính năng) | `R<n>` | `R2` |
-| Câu hỏi phân tích (report, phân tích) | `C<n>` | `C1` |
-| Đầu việc (plan §4): nhóm việc, một task Jira, log work trên đó | `V<n>`, không đổi, không dùng lại | `V1` |
-| Việc (plan §4, hotfix: report §6.1) | `T<n>`, không đổi, không dùng lại | `T3` |
-| Quyết định (plan §9) | `D<n>` | `D2` |
-| Câu hỏi chờ người quyết (log `ask`) | `A<n>`, do dev-cli cấp | `A1` |
-| Nợ (log `debt`) | `N<n>`, do dev-cli cấp | `N1` |
+| Project | `[a-z0-9-]`, at most 24 characters | `shop` |
+| Original task | `YYYY-MM-DD-HHMM_0-<slug>` (date and time of creation + `_0`), slug `[a-z0-9-]` without accents, at most 48 characters | `2026-12-01-0930_0-fix-duplicate-send` |
+| Follow-up task (`new --from`) | date and time of the original task + `_<n>` (next number: `_1`, `_2`…) | `2026-12-01-0930_1-follow-up-bug` |
+| Requirement (report, feature) | `R<n>` | `R2` |
+| Analysis question (report, analysis) | `C<n>` | `C1` |
+| Work group (plan §4): a group of work items, one Jira task, work logged on it | `V<n>`, never changed, never reused | `V1` |
+| Work item (plan §4, hotfix: report §6.1) | `T<n>`, never changed, never reused | `T3` |
+| Decision (plan §9) | `D<n>` | `D2` |
+| Question waiting for a person to decide (log `ask`) | `A<n>`, given by dev-cli | `A1` |
+| Debt (log `debt`) | `N<n>`, given by dev-cli | `N1` |
 
-Task được gọi bằng đúng tên đầy đủ (hoặc `<project>/<task>`), không bằng tiền tố: `2026-12-01-0930-sua` không khớp
-`2026-12-01-0930_0-sua-loi-gui-trung`. Task cũ dạng `YYYY-MM-DD-<slug>` (không giờ) hay `YYYY-MM-DD-HHMM-<slug>`
-(không `_0`) giữ nguyên tên.
+A task is called by its exact full name (or `<project>/<task>`), not by a prefix: `2026-12-01-0930-fix` does not match
+`2026-12-01-0930_0-fix-duplicate-send`. Old tasks in the form `YYYY-MM-DD-<slug>` (no time) or `YYYY-MM-DD-HHMM-<slug>`
+(no `_0`) keep their names.
 
-### 2.4. Bằng chứng và tham chiếu
+### 2.4. Evidence and references
 
-| Thứ | Cách viết | Ví dụ |
+| Thing | How to write it | Example |
 |---|---|---|
-| Code | `repo:đường/dẫn:dòng` | `shop-api:src/main/java/.../OrderService.java:142` |
+| Code | `repo:path/to/file:line` | `shop-api:src/main/java/.../OrderService.java:142` |
 | Commit | `repo@hash7` | `shop-api@a1b2c3d` |
-| PR | `repo#số` | `shop-api#64` |
+| PR | `repo#number` | `shop-api#64` |
 | Jira | key | `APP-123` |
-| Log ứng dụng | `log(service, môi trường, từ–đến, "mẫu")` | `log(shop-worker, uat, 2026-12-01 09:00–10:00, "duplicate key")` |
-| Số liệu | giá trị, thời điểm đo, nguồn | `412 bản ghi trùng (đếm 2026-12-01 10:05, câu đọc trong assets/dem-trung.sql)` |
-| Ghi chú vault | wikilink đường dẫn đầy đủ, kèm mục | `[[code-changes/shop-api/20261201-0930-release~staging#Database]]` |
-| File trong task | wikilink đường dẫn đầy đủ | `[[dev-workflow/shop/2026-12-01-sua-loi-gui-trung/2-plan#4. Việc]]` |
+| Application log | `log(service, environment, from–to, "pattern")` | `log(shop-worker, uat, 2026-12-01 09:00–10:00, "duplicate key")` |
+| Figure | value, time of measurement, source | `412 duplicate records (counted 2026-12-01 10:05, read query in assets/count-duplicates.sql)` |
+| Vault note | wikilink with the full path, plus the section | `[[code-changes/shop-api/20261201-0930-release~staging#Database]]` |
+| File in the task | wikilink with the full path | `[[dev-workflow/shop/2026-12-01-fix-duplicate-send/2-plan#4. Work items]]` |
 
-- Mỗi kết luận trong report gắn **(F)** (sự thật, có bằng chứng ngay sau) hoặc **(S)** (suy luận). Không có
-  bằng chứng thì là (S), kể cả khi chắc.
-- Không chép lại nội dung đã có ở chỗ khác (báo cáo code-changes, report, plan): link tới.
-- Hash, nhánh, PR lấy từ `dev-cli --workflow show` / `ticket --facts`, không gõ tay.
+- Every conclusion in a report carries **(F)** (fact, with evidence right after it) or **(S)** (inference). Without
+  evidence it is (S), even when you are sure.
+- Do not copy content that already exists elsewhere (code-changes report, report, plan): link to it.
+- Hashes, branches and PRs come from `dev-cli --workflow show` / `ticket --facts`, they are not typed by hand.
 
-### 2.5. Dữ liệu nhạy cảm
+### 2.5. Sensitive data
 
-Vault được sync lên git. **Không bao giờ ghi**:
-- token, mật khẩu, khóa riêng, cookie, chuỗi kết nối có mật khẩu, URL có `user:password`;
-- dữ liệu khách: số điện thoại, số giấy tờ, số tài khoản, mã voucher, tên khách. Dùng số đếm, hoặc che
-  (`09xx…123`), hoặc mã nội bộ không nhận diện được người;
-- nội dung file `.env`, giá trị secret trong cấu hình: thay bằng `<secret>`.
+The vault is synced to git. **Never write**:
+- tokens, passwords, private keys, cookies, connection strings with a password, URLs with `user:password`;
+- customer data: phone numbers, identity document numbers, account numbers, voucher codes, customer names. Use
+  counts, or mask (`09xx…123`), or an internal code that does not identify the person;
+- the content of `.env` files, secret values in configuration: replace with `<secret>`.
 
-Host nội bộ: chỉ ghi khi cần cho việc upcode và chỉ ở ticket; nêu tên service hoặc tên môi trường thay vì URL
-khi được. `check` chặn mẫu dạng bí mật (khối `no_secrets`, cùng bộ lọc với dev-cli telegram và ledger).
+Internal hosts: write them only when the upcode needs them and only in the ticket; name the service or the environment
+instead of the URL when possible. `check` blocks patterns that look like secrets (the `no_secrets` check, the same
+filter as dev-cli telegram and ledger).
 
-### 2.6. Độ dài và file đính kèm
+### 2.6. Length and attached files
 
-- Theo giới hạn ở mục 1. Vượt thì `check` cảnh báo; cách giảm: link thay vì chép, đưa phần dài vào `assets/`.
-- `assets/` trong thư mục task: `.sql` (câu lệnh cho DBA, câu đọc), `.json`, `.csv`, log dài đã che, ảnh. Tên file
-  `<chủ-đề>.<đuôi>`, không dấu. Văn bản chỉ link: `[[dev-workflow/shop/<task>/assets/dem-trung.sql]]`.
+- Follow the limits in section 1. Above them `check` warns; to reduce: link instead of copying, move long parts to
+  `assets/`.
+- `assets/` in the task folder: `.sql` (statements for the DBA, read queries), `.json`, `.csv`, long masked logs,
+  images. File name `<topic>.<extension>`, without accents. Text only links to them:
+  `[[dev-workflow/shop/<task>/assets/count-duplicates.sql]]`.
 
-### 2.7. Mục và khối
+### 2.7. Sections and blocks
 
-- **Không đổi tên, không đổi thứ tự, không xoá mục bắt buộc** (tiêu đề `##` của template): dev-cli đọc file theo
-  tiêu đề. Thêm mục con (`###`) thì được.
-- Mục không áp dụng: giữ tiêu đề, ghi `Không áp dụng: <lý do>`.
-- Gợi ý `<!-- hd: ... -->`: hướng dẫn của template. Viết xong mục nào thì **xoá gợi ý của mục đó**. Còn gợi ý thì
-  `check` coi mục là chưa viết.
-- Khối sinh `<!-- workflow:<tên> -->` … `<!-- /workflow:<tên> -->`: của dev-cli, sửa tay sẽ bị ghi đè.
-- Dòng bảng mẫu chỉ có mã (`| T1 | | | |`) mà các ô khác trống: `check` coi là chưa viết.
+- **Do not rename, reorder or delete a required section** (the `##` headings of the template): dev-cli reads the file
+  by heading. Adding subsections (`###`) is fine.
+- A section that does not apply: keep the heading, write `Not applicable: <reason>`.
+- Hints `<!-- hd: ... -->`: the template's guidance. When a section is written, **delete that section's hint**. While a
+  hint remains, `check` treats the section as not written.
+- Generated blocks `<!-- workflow:<name> -->` … `<!-- /workflow:<name> -->`: owned by dev-cli, hand edits are
+  overwritten.
+- A sample table row with only the code (`| T1 | | | |`) and the other cells empty: `check` treats it as not written.
 
 ### 2.8. Markdown
 
-- Bảng dạng pipe; wikilink có alias trong bảng phải viết `\|`.
-- Khối code luôn có ngôn ngữ (`bash`, `sql`, `yaml`, `json`, `mermaid`).
-- Checklist `- [ ]` / `- [x]` cho việc người phải làm (ticket, nợ).
-- Không HTML ngoài comment. Không frontmatter lồng nhau (Obsidian chỉ hiểu thuộc tính phẳng).
+- Pipe tables; a wikilink with an alias inside a table must be written with `\|`.
+- Code blocks always name a language (`bash`, `sql`, `yaml`, `json`, `mermaid`).
+- Checklist `- [ ]` / `- [x]` for work a person must do (ticket, debts).
+- No HTML outside comments. No nested frontmatter (Obsidian only understands flat properties).
 
 <!-- /standards:common -->
 
 <!-- standards:project -->
-## 3. `_project.md`: hồ sơ project
+## 3. `_project.md`: project profile
 
-**Mục đích:** những gì mọi task của project cần biết mà không suy ra được từ code: repo nào thuộc project, quy ước
-git, cách upcode, điều cấm riêng. Đây là chỗ thay cho mục "Quy ước khi làm tiếp" mà trước đây mỗi file context tự
-chép lại.
+**Purpose:** what every task of the project needs to know and cannot be derived from the code: which repositories
+belong to the project, git conventions, how to upcode, its own prohibitions. This replaces the "Conventions for
+continuing work" section that each context file used to copy.
 
-**Frontmatter** (dev-cli ghi lúc `onboard`, sửa bằng `onboard` lại):
+**Frontmatter** (written by dev-cli at `onboard`, changed by running `onboard` again):
 
-| Khóa | Kiểu | Ý nghĩa |
+| Key | Type | Meaning |
 |---|---|---|
-| `workflow`, `project`, `name` | chữ | |
-| `repos` | danh sách | tên repo (thư mục), đường dẫn máy nằm ở `~/.dev-cli/workflows/projects.json` |
-| `jira_site`, `jira_project` | chữ | trang và project Jira mặc định cho `create-task` |
-| `environments` | danh sách | thứ tự môi trường, mặc định `[staging, uat, production]` |
-| `ticket_stages` | danh sách | các chặng ticket phải có, mặc định `[uat, production]` |
-| `onboarded`, `updated` | ngày | |
+| `workflow`, `project`, `name` | text | |
+| `repos` | list | repository (folder) names; the paths on the machine are in `~/.dev-cli/workflows/projects.json` |
+| `jira_site`, `jira_project` | text | default Jira site and project for `create-task` |
+| `environments` | list | order of the environments, default `[staging, uat, production]` |
+| `ticket_stages` | list | the stages the ticket must have, default `[uat, production]` |
+| `onboarded`, `updated` | date | |
 
-**Mục:** Repo (khối sinh: nhánh gốc, ngày knowledge của ledger) · Quy ước git · Cấu hình và upcode · Không làm ·
-Ghi chú.
+**Sections:** Repo (generated block: base branch, date of the ledger knowledge) · Git conventions · Configuration and
+deployment · Never · Notes.
 
-**Quy tắc:**
-- "Quy ước git" lấy từ ledger knowledge (mục Conventions) và `git log`, **người dùng xác nhận** trước khi ghi.
-- Không ghi đường dẫn máy, token, URL có mật khẩu. Đường dẫn repo trên máy nằm ở `projects.json`.
-- "Ghi chú" là của người dùng; agent chỉ thêm khi được bảo.
+**Rules:**
+- "Git conventions" comes from the ledger knowledge (section Conventions) and `git log`, **confirmed by the user**
+  before it is written.
+- Do not write machine paths, tokens, or URLs with a password. Repository paths on the machine are in `projects.json`.
+- "Notes" belongs to the user; the agent adds to it only when told to.
 
 <!-- /standards:project -->
 
 <!-- standards:task -->
-## 4. `00-task.md`: trạng thái
+## 4. `00-task.md`: state
 
-**Mục đích:** một màn hình cho biết task đang ở đâu, cần gì tiếp. Resume chỉ cần file này (qua
-`show --brief`), không cần đọc report hay plan.
+**Purpose:** one screen showing where the task is and what it needs next. Resuming only needs this file (through
+`show --brief`), not the report or the plan.
 
-**Frontmatter** (dev-cli ghi; người dùng sửa thì lần `refresh` sau đọc lại giá trị mới):
+**Frontmatter** (written by dev-cli; when the user edits it, the next `refresh` reads the new value):
 
-| Khóa | Giá trị |
+| Key | Value |
 |---|---|
-| `workflow`, `project`, `task`, `type`, `title` | cố định từ lúc `new` |
-| `status` | bước hiện tại: `report` / `plan` / `code` / `ticket` / `done` / `dropped` |
-| `repos`, `jira` | danh sách, thêm bằng `--workflow repo add` / khi tạo task Jira |
-| `from` | task gốc (task tạo từ một bản phân tích) |
-| `report_done`, `plan_done`, `code_done`, `ticket_done` | thời điểm chuyển khỏi bước đó (người dùng bảo chuyển) |
-| `env_staging`, `env_uat`, `env_production` | thời điểm deploy gần nhất lên môi trường, từ log `deploy` |
+| `workflow`, `project`, `task`, `type`, `title` | fixed at `new` |
+| `status` | current step: `report` / `plan` / `code` / `ticket` / `done` / `dropped` |
+| `repos`, `jira` | lists, added with `--workflow repo add` / when the Jira task is created |
+| `from` | original task (a task created from an analysis) |
+| `report_done`, `plan_done`, `code_done`, `ticket_done` | when the task left that step (the user said to move) |
+| `env_staging`, `env_uat`, `env_production` | time of the latest deploy to the environment, from the log `deploy` |
 | `created`, `updated` | |
 
-**Mục:** liên kết (khối sinh) · Tóm tắt · Trạng thái · Repo và nhánh · Tiến độ · Cần quyết · Nợ · Gần đây.
-Mọi mục trừ "Tóm tắt" là khối sinh, dựng lại từ frontmatter và `3-log.md` sau mỗi lệnh.
+**Sections:** links (generated block) · Summary · Status · Repositories and branches · Progress · To decide · Debts ·
+Recent.
+Every section except "Summary" is a generated block, rebuilt from the frontmatter and `3-log.md` after every command.
 
-**Quy tắc:**
-- "Tóm tắt" 2–4 dòng: việc gì, vì sao, kết quả mong muốn. Không chép report. Agent đặt bằng
-  `dev-cli --workflow summary --text -` (stdin); người dùng sửa thẳng trong Obsidian.
-- Agent đổi bước, thêm câu hỏi, thêm nợ bằng lệnh (`step`, `log --kind ask`, `log --kind debt`), không sửa file.
-- Mục Trạng thái có cột "Tài liệu sửa gần nhất": file và mục người dùng sửa so với commit cuối trong kho git của
-  project, chưa được agent xem. dev-cli ghi một dòng `edit` vào log khi phát hiện; agent xem bằng `diff`, rồi
-  `--seen` xoá dấu "chưa xem".
+**Rules:**
+- "Summary" is 2–4 lines: what the work is, why, the wanted result. Do not copy the report. The agent sets it with
+  `dev-cli --workflow summary --text -` (stdin); the user edits it directly in Obsidian.
+- The agent changes the step, adds a question, adds a debt with commands (`step`, `log --kind ask`,
+  `log --kind debt`), not by editing the file.
+- The Status section has a column "Recently edited documents": the files and sections the user changed compared with
+  the last commit in the project's git repository, not yet seen by the agent. dev-cli writes an `edit` line into the
+  log when it finds one; the agent looks with `diff`, then `--seen` removes the "not seen" mark.
 
 <!-- /standards:task -->
 
 <!-- standards:report -->
-## 5. `1-report.md`: báo cáo
+## 5. `1-report.md`: report
 
-**Mục đích:** hiểu đúng vấn đề trước khi làm: yêu cầu (tính năng), hiện tượng và nguyên nhân (lỗi, hotfix), câu
-trả lời (phân tích). Plan dựa trên report; reviewer đọc report để hiểu vì sao code đổi.
+**Purpose:** understand the problem correctly before doing it: requirements (feature), symptoms and cause (bug,
+hotfix), answers (analysis). The plan is based on the report; a reviewer reads the report to understand why the code
+changed.
 
-**Mục bắt buộc theo loại:**
+**Required sections by type:**
 
-| § | Tính năng | Lỗi | Hotfix | Phân tích |
+| § | Feature | Bug | Hotfix | Analysis |
 |---|---|---|---|---|
-| 1 | Tóm tắt | Tóm tắt | Tóm tắt | Tóm tắt |
-| 2 | Bối cảnh và phạm vi | như trái | như trái | như trái |
-| 3 | Yêu cầu (bảng R) | Hiện tượng | Hiện tượng | Câu hỏi cần trả lời (bảng C) |
-| 4 | Luồng hiện tại | Luồng hiện tại | Luồng hiện tại | Luồng hiện tại |
-| 5 | Phân tích | Nguyên nhân | Nguyên nhân | Phát hiện |
-| 6 | Hướng xử lý đề xuất | Hướng xử lý đề xuất | Hướng xử lý + **6.1 Kế hoạch ngắn** (bảng T) | Kết luận và việc tiếp theo |
-| 7 | Câu hỏi mở | như trái | như trái | như trái |
-| 8 | Nguồn | như trái | như trái | như trái |
+| 1 | Summary | Summary | Summary | Summary |
+| 2 | Context and scope | same as left | same as left | same as left |
+| 3 | Requirements (table R) | Symptoms | Symptoms | Questions to answer (table C) |
+| 4 | Current flow | Current flow | Current flow | Current flow |
+| 5 | Analysis | Cause | Cause | Findings |
+| 6 | Proposed approach | Proposed approach | Proposed approach + **6.1 Short plan** (table T) | Conclusion and next steps |
+| 7 | Open questions | same as left | same as left | same as left |
+| 8 | Sources | same as left | same as left | same as left |
 
-**Quy tắc:**
-- Viết "Tóm tắt" sau cùng.
-- §3 lỗi / hotfix: tái hiện được thì ghi các bước; không tái hiện được thì nói rõ và đưa bằng chứng từ log, số
-  liệu. Ghi ảnh hưởng bằng số (bao nhiêu khách, giao dịch, bản ghi), không bằng tính từ.
-- §4: chỉ phần luồng liên quan; mỗi bước có tham chiếu code. Từ 4 bên trở lên thì vẽ `mermaid` sequence.
-- §5: mỗi kết luận một dòng, gắn (F) / (S). Lỗi: nguyên nhân gốc, không dừng ở triệu chứng; thêm một dòng
-  "vì sao không bị bắt sớm hơn" (test, review, giám sát).
-- §6: 1–3 phương án, mỗi phương án: làm gì, ưu, nhược, rủi ro, cỡ (S / M / L). Nêu phương án khuyến nghị. Hotfix:
-  bảng 6.1 là plan (ID T, repo, việc, estimate, kiểm, hoàn tác).
-- Report là bản thiết kế của task. Điều làm rõ được với người dùng trước khi viết (kể cả bằng skill
-  `coding:brainstorming`, `coding:systematic-debugging` khi plugin `coding` đã cài) nằm ở đây: điều họ muốn và vì
-  sao ở §3, nguyên nhân gốc ở §5, các phương án đã cân nhắc và phương án họ chọn ở §6. Không có file thiết kế
-  riêng trong repo.
-- §6 phân tích: trả lời ngắn từng C kèm độ chắc (cao / vừa / thấp); việc tiếp theo ghi loại để mở task mới bằng
-  `new --from`.
-- §7: mỗi câu hỏi cũng ghi bằng `log --kind ask` (để hiện ở 00-task); trả lời rồi thì `log --kind answer`.
-- §8: liệt kê cả nguồn **không** đọc được và lý do.
-- Phát hiện mới khi đã sang bước sau: thêm vào §5 với ngày (`(thêm 03/12)`), ghi `log --kind finding`.
-- Người dùng yêu cầu "đánh giá lại report" (thường sau khi sửa plan): đọc `diff` của plan (phần người dùng vừa sửa)
-  và log, sửa những chỗ report không còn đúng, ghi ngày ở chỗ sửa, báo lại người dùng đã đổi gì; không tự sửa plan
-  theo.
+**Rules:**
+- Write "Summary" last.
+- §3 bug / hotfix: when it can be reproduced, write the steps; when it cannot, say so and give evidence from logs and
+  figures. State the impact in numbers (how many customers, transactions, records), not in adjectives.
+- §4: only the relevant part of the flow; each step has a code reference. From 4 parties up, draw a `mermaid`
+  sequence.
+- §5: one line per conclusion, marked (F) / (S). Bug: the root cause, do not stop at the symptom; add a line "why it
+  was not caught earlier" (test, review, monitoring).
+- §6: 1–3 options, each option: what to do, pros, cons, risk, size (S / M / L). Name the recommended option. Hotfix:
+  table 6.1 is the plan (ID T, repository, work item, estimate, check, rollback).
+- The report is the design of the task. What was clarified with the user before writing (including with the skills
+  `coding:brainstorming`, `coding:systematic-debugging` when the plugin `coding` is installed) lives here: what they
+  want and why in §3, the root cause in §5, the options considered and the one they chose in §6. There is no separate
+  design file in the repository.
+- §6 analysis: a short answer to each C with a confidence (high / medium / low); next steps name the type so a new
+  task can be opened with `new --from`.
+- §7: each question is also recorded with `log --kind ask` (so it shows in 00-task); once answered,
+  `log --kind answer`.
+- §8: also list the sources that could **not** be read, and why.
+- A new finding after moving to a later step: add it to §5 with the date (`(added 03/12)`), write
+  `log --kind finding`.
+- The user asks to "re-check the report" (usually after editing the plan): read the plan's `diff` (the part the user
+  just edited) and the log, fix the places where the report is no longer true, date each fix, tell the user what
+  changed; do not edit the plan to follow on your own.
 
-**`check` kiểm:** đủ mục theo loại, không còn gợi ý `hd:`, bảng R / C / T có ít nhất một dòng đã điền, §5 có ít
-nhất một (F), không có mẫu bí mật, cỡ file.
+**`check` checks:** the sections for the type are all there, no `hd:` hint left, tables R / C / T have at least one
+filled row, §5 has at least one (F), no secret patterns, file size.
 
 <!-- /standards:report -->
 
 <!-- standards:report_summary -->
-## 5a. `1-report_summary.md`: tóm tắt report
+## 5a. `1-report_summary.md`: report summary
 
-**Mục đích:** người dùng kiểm nhanh report có đúng ý không mà chưa cần mở bản đầy đủ. Mọi loại task đều có.
+**Purpose:** the user quickly checks that the report is what they meant without opening the full version. Every task
+type has one.
 
-**Mục bắt buộc:** Kết luận · mục thứ hai theo loại (tính năng: Cần làm gì; lỗi, hotfix: Lỗi gì, vì sao; phân tích: Đã
-tìm ra gì) · Hướng đề xuất · Cần bạn kiểm.
+**Required sections:** Conclusion · a second section by type (feature: What is needed; bug, hotfix: What is wrong and
+why; analysis: What was found) · Proposed approach · For you to check.
 
-**Quy tắc:**
-- Tối đa khoảng 20 dòng nội dung, đọc xong trong một phút. **Mỗi dòng một ý, tối đa khoảng 25 từ**; không nối nhiều
-  ý bằng `;`, không liệt kê dài trong ngoặc. Viết như kể cho người chưa đọc bản đầy đủ: nói việc và kết quả bằng từ
-  thường dùng; tên class, bảng, key cấu hình, mã lỗi chỉ nêu khi người dùng phải nhận ra nó để kiểm. Không bảng,
-  không khối code, không sơ đồ. Chi tiết bị bỏ đã có ở bản đầy đủ.
-- Chỉ nói điều report có; số liệu và mã khớp với report. Điều report ghi (S) thì ghi "(chưa chắc)".
-- "Cần bạn kiểm": câu hỏi đang chờ (`A<n>`), chỗ dễ sai nhất, chỗ chỉ suy luận; mỗi dòng một điều, ghi mục của
-  report để mở ra xem. Nhiều hơn 5 thì chọn những điều chặn việc hay tốn kém nhất nếu sai, dòng cuối ghi "Còn <n>
-  câu hỏi khác: mục Cần quyết của 00-task". Không có thì ghi "Không có".
-- Hotfix: "Hướng đề xuất" nêu luôn các việc của kế hoạch ngắn (§6.1) và tổng estimate.
-- Report đổi nội dung thì làm lại bản này trong cùng lượt. Người dùng sửa report trong Obsidian: bản này cũ cho tới
-  lượt làm việc kế tiếp của agent. Khi hai bản khác nhau, **report đúng**.
-- Là bản để người đọc: agent không dùng nó thay report khi viết plan, code hay ticket.
+**Rules:**
+- At most about 20 lines of content, readable in one minute. **One idea per line, at most about 25 words**; do not join
+  several ideas with `;`, no long lists in brackets. Write as if telling someone who has not read the full version: say
+  the work and the result in everyday words; name a class, table, configuration key or error code only when the user
+  must recognize it to check. No tables, no code blocks, no diagrams. The details left out are in the full version.
+- Say only what the report has; figures and codes match the report. Where the report says (S), write "(not sure)".
+- "For you to check": pending questions (`A<n>`), the place most likely to be wrong, places that are only inferred;
+  one point per line, naming the section of the report to open. With more than 5, pick those that block the work or
+  cost the most if wrong, the last line says "<n> more question(s): section To decide of 00-task". With none, write
+  "None".
+- Hotfix: "Proposed approach" also lists the work items of the short plan (§6.1) and the total estimate.
+- When the report's content changes, redo this document in the same turn. When the user edits the report in Obsidian:
+  this document is stale until the agent's next turn. When the two differ, **the report is right**.
+- It is for a person to read: the agent does not use it in place of the report when writing the plan, the code or the
+  ticket.
 
-**`check` kiểm:** đủ mục theo loại, không còn gợi ý, không có mẫu bí mật, cỡ file.
+**`check` checks:** the sections for the type are all there, no hint left, no secret patterns, file size.
 
 <!-- /standards:report_summary -->
 
 <!-- standards:plan -->
-## 6. `2-plan.md`: kế hoạch
+## 6. `2-plan.md`: plan
 
-**Mục đích:** cách làm người dùng đã đồng ý. Code làm theo plan; ticket và Jira lấy việc từ plan.
+**Purpose:** the way of doing it that the user agreed to. The code follows the plan; the ticket and Jira take their
+work items from the plan.
 
-**Mục bắt buộc:** 1 Mục tiêu và tiêu chí xong · 2 Phạm vi · 3 Giải pháp · 4 Việc · 5 Thứ tự và nhánh · 6 Thay đổi
-ngoài code · 7 Kiểm thử · 8 Rủi ro và hoàn tác · 9 Quyết định · 10 Thay đổi kế hoạch.
+**Required sections:** 1 Goal and done criteria · 2 Scope · 3 Solution · 4 Work items · 5 Order and branches ·
+6 Changes outside the code · 7 Testing · 8 Risks and rollback · 9 Decisions · 10 Plan changes.
 
-**Quy tắc:**
-- Plan **không chứa tiến độ hay nhật ký**: tiến độ nằm ở `00-task.md` (dựng từ log), nhật ký ở `3-log.md`. Nhờ
-  vậy plan không phình và chỉ đổi khi cách làm đổi. Ngoại lệ duy nhất: dấu `✅` ở cột ID của §4 (`✅ T3`, `✅ V1`)
-  do dev-cli tự đặt theo log mỗi khi `log --kind start|done|drop --item`, để người dùng mở plan là thấy việc nào
-  đã xong; không ghi tay dấu này.
-- §1 tiêu chí xong đo được (test nào, số liệu nào, môi trường nào).
-- §4 Việc: hai bảng.
-  - **Đầu việc** `V<n>`: gom các việc chung một mục đích (một tính năng, một màn hình, một luồng) thành một đầu
-    việc lớn. Mỗi đầu việc là một task Jira, người dùng log work trên đó cho gọn. Estimate = tổng các việc của nó;
-    cột "Gồm" liệt kê các `T`.
-  - **Việc** `T<n>`: mỗi dòng một việc làm được trong ≤ 2 ngày, cột "Đầu việc" ghi `V` chứa nó. Commit, log
-    `done` và Tiến độ đi theo `T`.
-  - Estimate `2h`, `1d` (8 giờ một ngày, cùng cách hiểu với jira-work). ID không đổi, không dùng lại; bỏ thì
-    `~~T3~~` và ghi lý do ở §10. Cột Jira điền khi đã tạo task (jira-work:create-task), thường chỉ ở dòng `V`;
-    dev-cli đọc bảng này để dựng Tiến độ. Plan cũ chỉ có một bảng `T` vẫn hợp lệ.
-  - **Khối việc** (tuỳ chọn), sau hai bảng: `### Task T<n>: <tên>`, một khối cho mỗi việc mà một dòng trong bảng
-    chưa đủ để người khác làm được. Khối ghi file sẽ tạo hoặc sửa, các bước đánh số, lệnh kiểm và kết quả mong
-    đợi. Chữ `Task` và ID viết đúng như vậy (skill `coding:executing-plans`,
-    `coding:subagent-driven-development` tìm việc theo tiêu đề này), ID trùng với bảng `T`. Trong khối dùng chữ
-    đậm hoặc `####`, không dùng ô đánh dấu (`- [ ]`): tiến độ không nằm trong plan. Việc bỏ (`~~T3~~`): xoá
-    khối của nó. `check` không kiểm các khối này.
-- §5 nhánh theo quy ước trong `_project.md`; nêu nhánh gốc của từng repo.
-- §6: mỗi thay đổi cấu hình, database, Kafka, API một dòng, có cột tương thích ngược. Không có thì ghi "Không" ở
-  từng loại. Ticket dựa vào mục này để không quên bước upcode.
-- §7: lệnh chạy test của từng repo; kịch bản kiểm trên staging kèm kết quả mong đợi.
-- §8: mỗi rủi ro có cách hoàn tác cụ thể.
-- §9: quyết định đã chốt (D, ai chốt, ngày). Câu hỏi chưa chốt để ở log (`ask`).
-- §10: chỉ thêm. Agent đổi hướng plan thì thêm một dòng `- vN · ngày · đổi gì · vì sao`. Người dùng sửa trong
-  Obsidian thì ghi nếu muốn; dev-cli vẫn ghi dòng `edit` vào log.
-- Người dùng yêu cầu "đánh giá lại plan" (thường sau khi sửa report, hoặc khi code thực tế khác plan): đọc `diff`
-  của report và log, đề xuất chỗ sửa, sửa khi người dùng đồng ý.
-- Người dùng sửa bảng §4: `diff` in thay đổi theo ID (`T3 estimate 1d → 2d`, `thêm T5`, `bỏ T2`); việc đã tạo Jira
-  mà đổi estimate hay bị bỏ thì nhắc người dùng (Jira không tự đổi theo).
+**Rules:**
+- The plan **contains no progress and no diary**: progress is in `00-task.md` (built from the log), the diary is in
+  `3-log.md`. This way the plan does not grow and only changes when the way of doing changes. The only exception: the
+  `✅` mark in the ID column of §4 (`✅ T3`, `✅ V1`) that dev-cli sets from the log at every
+  `log --kind start|done|drop --item`, so that the user opens the plan and sees which items are done; do not write
+  this mark by hand.
+- §1 done criteria are measurable (which test, which figure, which environment).
+- §4 Work items: two tables.
+  - **Work groups** `V<n>`: gather the work items with one common purpose (one feature, one screen, one flow) into one
+    large work group. Each work group is one Jira task, the user logs work on it to keep it short. Estimate = the sum of
+    its work items; the column "Includes" lists the `T`.
+  - **Work items** `T<n>`: each row is one piece of work doable in ≤ 2 days, the column "Work group" names the `V`
+    that holds it. Commits, the log `done` and Progress follow `T`.
+  - Estimate `2h`, `1d` (8 hours a day, the same meaning as jira-work). IDs are never changed or reused; to drop one,
+    write `~~T3~~` and give the reason in §10. The Jira column is filled once the task is created
+    (jira-work:create-task), usually only on `V` rows; dev-cli reads this table to build Progress. An old plan with
+    only one `T` table is still valid.
+  - **Work item blocks** (optional), after the two tables: `### Task T<n>: <name>`, one block for each work item that
+    one table row is not enough for another person to do. The block names the files to create or change, numbered
+    steps, the check command and the expected result. The word `Task` and the ID are written exactly so (the skills
+    `coding:executing-plans`, `coding:subagent-driven-development` find work by this heading), the ID matches the `T`
+    table. Inside the block use bold or `####`, no checkboxes (`- [ ]`): progress does not live in the plan. A dropped
+    item (`~~T3~~`): delete its block. `check` does not check these blocks.
+- §5 branches follow the convention in `_project.md`; state the base branch of each repository.
+- §6: one row for each configuration, database, Kafka or API change, with a backward compatibility column. When there
+  is none, write "None" for each kind. The ticket relies on this section so that no upcode step is forgotten.
+- §7: the test command of each repository; the check scenario on staging with the expected result.
+- §8: each risk has a concrete rollback.
+- §9: decisions taken (D, who decided, date). Questions not yet decided stay in the log (`ask`).
+- §10: append only. When the agent changes the direction of the plan, it adds a line `- vN · date · what changed ·
+  why`. When the user edits in Obsidian, they record it if they want; dev-cli still writes an `edit` line into the log.
+- The user asks to "re-check the plan" (usually after editing the report, or when the real code differs from the
+  plan): read the `diff` of the report and the log, propose the fixes, make them when the user agrees.
+- The user edits the §4 tables: `diff` prints the changes by ID (`T3 estimate 1d → 2d`, `added T5`, `removed T2`);
+  when an item already created in Jira has its estimate changed or is dropped, remind the user (Jira does not change
+  by itself).
 
-**`check` kiểm:** đủ 10 mục, không còn gợi ý, bảng §4 có ít nhất một dòng đủ ID / repo / việc / estimate, ID
-không trùng, estimate đúng dạng, có đầu việc `V` thì mỗi `T` còn sống thuộc một `V` có thật và mỗi `V` có ít
-nhất một `T`, repo trong §4 có trong `repos` của task, §10 có dòng của phiên bản hiện tại,
-không có mẫu bí mật, cỡ file.
+**`check` checks:** all 10 sections, no hint left, the §4 tables have at least one row with ID / repository / work item
+/ estimate, IDs are not duplicated, estimates have the right form, with work groups `V` every live `T` belongs to an
+existing `V` and every `V` has at least one `T`, the repositories in §4 are in the task's `repos`, §10 has a line for
+the current version, no secret patterns, file size.
 
 <!-- /standards:plan -->
 
 <!-- standards:plan_summary -->
-## 6a. `2-plan_summary.md`: tóm tắt plan
+## 6a. `2-plan_summary.md`: plan summary
 
-**Mục đích:** người dùng kiểm nhanh sẽ làm gì, mất bao lâu, cần chú ý gì, trước khi bảo sang code. Chỉ có ở loại có
-plan (tính năng, lỗi).
+**Purpose:** before saying to move to code, the user quickly checks what will be done, how long it takes and what to
+watch out for. Only for the types that have a plan (feature, bug).
 
-**Mục bắt buộc:** Mục tiêu · Sẽ làm gì · Cần chú ý · Cần bạn kiểm.
+**Required sections:** Goal · What will be done · Watch out for · For you to check.
 
-**Quy tắc:**
-- Tối đa khoảng 20 dòng nội dung, đọc xong trong một phút. **Mỗi dòng một ý, tối đa khoảng 25 từ**; không nối nhiều
-  ý bằng `;`, không liệt kê dài trong ngoặc. Viết như kể cho người chưa đọc bản đầy đủ: nói việc và kết quả bằng từ
-  thường dùng; tên class, bảng, key cấu hình, mã lỗi chỉ nêu khi người dùng phải nhận ra nó để kiểm. Không bảng,
-  không khối code, không sơ đồ. Chi tiết bị bỏ đã có ở bản đầy đủ.
-- Chỉ nói điều plan có; mã, repo, estimate khớp với plan §4.
-- "Sẽ làm gì": mỗi đầu việc `V` một dòng kèm repo và estimate, dòng cuối là tổng; không liệt kê từng `T`. Plan cũ
-  không có `V` thì gom các `T` thành 2–5 dòng theo mục đích, mở đầu bằng dải mã (`T1–T6`).
-- Tổng estimate: cộng mọi việc còn trong plan, kể cả việc đã xong, trừ việc đã gạch (`~~T3~~`); 8 giờ là một ngày.
-- "Cần chú ý": thay đổi ngoài code (§6; không có thì nói rõ là không có), một hoặc hai rủi ro
-  lớn nhất kèm cách hoàn tác (§8): ưu tiên điều không hoàn tác được, rồi tới điều làm mất dữ liệu hay dừng dịch vụ.
-- "Cần bạn kiểm": câu hỏi đang chờ (`A<n>`), quyết định nên xem lại, giả định chưa chắc; mỗi dòng một điều, ghi mục
-  của plan. Nhiều hơn 5 thì chọn những điều chặn việc hay tốn kém nhất nếu sai, dòng cuối ghi "Còn <n> câu hỏi
-  khác: mục Cần quyết của 00-task". Không có thì ghi "Không có".
-- Không ghi tiến độ. Plan đổi nội dung thì làm lại bản này trong cùng lượt (dấu `✅` do dev-cli đặt thì không cần).
-  Khi hai bản khác nhau, **plan đúng**; agent không dùng bản này thay plan khi code hay làm ticket.
+**Rules:**
+- At most about 20 lines of content, readable in one minute. **One idea per line, at most about 25 words**; do not join
+  several ideas with `;`, no long lists in brackets. Write as if telling someone who has not read the full version: say
+  the work and the result in everyday words; name a class, table, configuration key or error code only when the user
+  must recognize it to check. No tables, no code blocks, no diagrams. The details left out are in the full version.
+- Say only what the plan has; codes, repositories and estimates match plan §4.
+- "What will be done": one line for each work group `V` with its repository and estimate, the last line is the total;
+  do not list each `T`. An old plan without `V`: gather the `T` into 2–5 lines by purpose, each starting with its code
+  range (`T1–T6`).
+- Total estimate: add every work item still in the plan, including finished ones, except struck-through ones
+  (`~~T3~~`); 8 hours is one day.
+- "Watch out for": changes outside the code (§6; when there are none, say clearly that there are none), one or two of
+  the largest risks with their rollback (§8): first what cannot be rolled back, then what loses data or stops a
+  service.
+- "For you to check": pending questions (`A<n>`), decisions worth another look, unsure assumptions; one point per
+  line, naming the section of the plan. With more than 5, pick those that block the work or cost the most if wrong, the
+  last line says "<n> more question(s): section To decide of 00-task". With none, write "None".
+- Do not write progress. When the plan's content changes, redo this document in the same turn (the `✅` mark set by
+  dev-cli does not require it). When the two differ, **the plan is right**; the agent does not use this document in
+  place of the plan when writing code or the ticket.
 
-**`check` kiểm:** đủ mục, không còn gợi ý, không có mẫu bí mật, cỡ file.
+**`check` checks:** all sections, no hint left, no secret patterns, file size.
 
 <!-- /standards:plan_summary -->
 
 <!-- standards:log -->
-## 7. `3-log.md`: nhật ký
+## 7. `3-log.md`: log
 
-**Mục đích:** mọi sự kiện của task theo thời gian, một nguồn sự thật để dựng `00-task.md`, ticket và log work.
-Resume đọc 20 dòng cuối.
+**Purpose:** every event of the task in time order, one source of truth from which `00-task.md`, the ticket and log
+work are built. Resuming reads the last 20 lines.
 
-**Dạng dòng** (dev-cli ghi, không ai viết tay):
+**Line form** (written by dev-cli, nobody writes it by hand):
 
 ```text
-- YYYY-MM-DD HH:MM · <loại> · <trường 1> · <trường 2> … [#tag …]
+- YYYY-MM-DD HH:MM · <kind> · <field 1> · <field 2> … [#tag …]
 ```
 
-| Loại | Trường | Ai ghi | Ví dụ |
+| Kind | Fields | Who writes | Example |
 |---|---|---|---|
-| `step` | bước cũ → bước mới · ghi chú | dev-cli (`step`) | `step · plan → code · người dùng bảo làm code` |
-| `edit` | tài liệu · các mục đổi (+/− dòng) · người dùng sửa / từ máy khác | dev-cli (`refresh`), một dòng mỗi lần đổi | `edit · plan · §4 Việc (+2 −1), §8 Rủi ro và hoàn tác (+1) · người dùng sửa` |
-| `branch` | repo · nhánh · từ nhánh gốc | `log --kind branch` | `branch · shop-api · feat/gui-trung · từ origin/staging` |
-| `commit` | repo@hash · nhánh · [T] · tiêu đề | hook / `log --sync` | `commit · shop-api@a1b2c3d · feat/gui-trung · [T2] · chặn gửi trùng` |
-| `test` | repo · pass/fail · lệnh hoặc tóm tắt | chính | `test · shop-api · pass · ./mvnw test (212 test)` |
-| `review` | repo · blocker: yes/no · nguồn | chính | `review · shop-api · blocker: no · code-review:review-pr` |
-| `pr` | repo#số · nhánh → đích · trạng thái | chính | `pr · shop-api#64 · feat/gui-trung → staging · mở` |
-| `deploy` | repo · môi trường · phiên bản/commit | chính | `deploy · shop-api · staging · a1b2c3d` |
-| `start` / `done` / `drop` | [T] · ghi chú | chính | `done · [T2] · đã test staging` |
-| `note` | nội dung | chính | `note · DBA hẹn chạy index sáng 03/12` |
-| `finding` | nội dung · bằng chứng | chính | `finding · consumer ack trước khi ghi · shop-worker:…/Listener.java:88 #ack-before-write` |
-| `decision` | D · nội dung · ai chốt | chính | `decision · D3 · dùng khóa Redis thay ShedLock · người dùng` |
-| `ask` / `answer` | A · nội dung | dev-cli cấp A / chính | `ask · A1 · tạo index trước hay sau deploy?` |
-| `debt` / `debt-done` | N · nội dung · hạn | dev-cli cấp N / chính | `debt · N1 · bổ sung test · hạn 2026-12-03 10:30` |
-| `cmd` | môi trường · lệnh đã chạy trên môi trường dùng chung (đã che) | chính | `cmd · uat · restart shop-worker` |
-| `jira` | key · hành động | chính | `jira · APP-130 · tạo từ T2` |
-| `sync` | nguồn · số dòng thêm | dev-cli | `sync · git · thêm 2 commit` |
+| `step` | old step → new step · note | dev-cli (`step`) | `step · plan → code · the user said to code` |
+| `edit` | document · changed sections (+/− lines) · edited by the user / from another machine | dev-cli (`refresh`), one line per change | `edit · plan · §4 Work items (+2 −1), §8 Risks and rollback (+1) · edited by the user` |
+| `branch` | repository · branch · from the base branch | `log --kind branch` | `branch · shop-api · feat/duplicate-send · from origin/staging` |
+| `commit` | repo@hash · branch · [T] · subject | hook / `log --sync` | `commit · shop-api@a1b2c3d · feat/duplicate-send · [T2] · block duplicate send` |
+| `test` | repository · pass/fail · command or summary | main | `test · shop-api · pass · ./mvnw test (212 test)` |
+| `review` | repository · blocker: yes/no · source | main | `review · shop-api · blocker: no · code-review:review-pr` |
+| `pr` | repo#number · branch → target · state | main | `pr · shop-api#64 · feat/duplicate-send → staging · open` |
+| `deploy` | repository · environment · version/commit | main | `deploy · shop-api · staging · a1b2c3d` |
+| `start` / `done` / `drop` | [T] · note | main | `done · [T2] · tested on staging` |
+| `note` | content | main | `note · the DBA agreed to run the index on the morning of 03/12` |
+| `finding` | content · evidence | main | `finding · consumer acks before writing · shop-worker:…/Listener.java:88 #ack-before-write` |
+| `decision` | D · content · who decided | main | `decision · D3 · use a Redis lock instead of ShedLock · the user` |
+| `ask` / `answer` | A · content | dev-cli gives A / main | `ask · A1 · create the index before or after the deploy?` |
+| `debt` / `debt-done` | N · content · due time | dev-cli gives N / main | `debt · N1 · add a test · due 2026-12-03 10:30` |
+| `cmd` | environment · command run on a shared environment (masked) | main | `cmd · uat · restart shop-worker` |
+| `jira` | key · action | main | `jira · APP-130 · created from T2` |
+| `sync` | source · number of lines added | dev-cli | `sync · git · +2 commit(s)` |
 
-**Quy tắc:**
-- Một sự kiện một dòng, tối đa 300 ký tự; dài hơn thì đưa vào `assets/` và link.
-- **Không sửa, không xoá dòng cũ** (cả agent lẫn người dùng). Ghi sai thì thêm dòng `note · sửa dòng 2026-12-01 10:30: …`.
-- Commit nhắc việc nào thì để `[T<n>]` trong commit message hoặc trong `log --item`; dev-cli dùng nó để dựng Tiến
-  độ.
-- `#tag` dùng lại tag của ledger khi cùng loại bài học (dev-cli gợi ý `ledger add` khi gặp `finding` có tag).
-- Không ghi bí mật hay dữ liệu khách (mục 2.5), kể cả trong `cmd`.
+**Rules:**
+- One event per line, at most 300 characters; longer content goes to `assets/` and is linked.
+- **Do not change or delete old lines** (neither the agent nor the user). For a wrong entry, add a line
+  `note · correction of line 2026-12-01 10:30: …`.
+- A commit that refers to a work item carries `[T<n>]` in the commit message or in `log --item`; dev-cli uses it to
+  build Progress.
+- `#tag` reuses the ledger's tag when it is the same kind of lesson (dev-cli suggests `ledger add` when it meets a
+  tagged `finding`).
+- Do not write secrets or customer data (section 2.5), including in `cmd`.
 
-**`check` kiểm:** mọi dòng đúng dạng, loại có trong danh sách, thời gian không lùi, không trùng hash commit, không
-có mẫu bí mật. Dòng người dùng thêm tay cũng phải đúng dạng; dòng sai dạng được báo, không bị xoá.
+**`check` checks:** every line has the right form, the kind is in the list, time does not go backwards, no duplicated
+commit hash, no secret patterns. Lines the user adds by hand must also have the right form; a badly formed line is
+reported, not deleted.
 
 <!-- /standards:log -->
 
 <!-- standards:ticket -->
-## 8. `4-ticket.md`: hướng dẫn upcode
+## 8. `4-ticket.md`: upcode guide
 
-**Mục đích:** người upcode (có thể không phải mình) làm theo từng bước mà không cần hỏi lại: nhánh / PR, cấu hình,
-database, thứ tự deploy, kiểm sau deploy, hoàn tác, cho từng chặng.
+**Purpose:** the person doing the upcode (maybe not yourself) follows it step by step without having to ask again:
+branch / PR, configuration, database, deploy order, check after deploy, rollback, for each stage.
 
-**Mục bắt buộc:** 1 Tóm tắt thay đổi · 2 Phạm vi · một mục **Chặng `<nguồn>` → `<đích>`** cho mỗi chặng trong
-`ticket_stages` của project (mỗi chặng có 7 mục con: Điều kiện trước · Nhánh và PR · Cấu hình · Database · Thứ tự
-deploy · Kiểm sau deploy · Hoàn tác) · Ghi chú của người · Nguồn.
+**Required sections:** 1 Summary of changes · 2 Scope · one section **Stage `<source>` → `<target>`** for each stage
+in the project's `ticket_stages` (each stage has 7 subsections: Preconditions · Branch and PR · Configuration ·
+Database · Deploy order · Check after deploy · Rollback) · Human notes · Sources.
 
-**Cách sinh:**
-1. `dev-cli --workflow ticket --facts --out <tmp>`: repo, nhánh, commit (từ git), PR, deploy, việc của plan, file
-   cấu hình / migration đổi, báo cáo code-changes mới nhất của từng repo trong vault.
-2. Agent `ticket-writer` đọc facts, plan §6, báo cáo code-changes, kết quả app-config-review; trả bản ticket.
-3. Cuộc trò chuyện chính xem lại, rồi `dev-cli --workflow ticket --write <file>`: kiểm, giữ "Ghi chú của người"
-   của bản cũ, ghi nguyên tử, commit vào kho git của project (bản cũ nằm trong lịch sử), thêm dòng log.
-4. Sau đó người dùng (và agent) sửa thẳng file. Chỉ sinh lại (bước 1–3) khi người dùng yêu cầu, ví dụ sau khi có
-   commit mới; yêu cầu "đối chiếu ticket" thì agent sửa từng chỗ lệch, không sinh lại cả file.
+**How it is generated:**
+1. `dev-cli --workflow ticket --facts --out <tmp>`: repositories, branches, commits (from git), PRs, deploys, the
+   plan's work items, changed configuration / migration files, the latest code-changes report of each repository in
+   the vault.
+2. The agent `ticket-writer` reads the facts, plan §6, the code-changes reports and the app-config-review results; it
+   returns the ticket draft.
+3. The main conversation reviews it, then `dev-cli --workflow ticket --write <file>`: checks it, keeps "Human notes"
+   of the old version, writes atomically, commits into the project's git repository (the old version is in history),
+   adds a log line.
+4. After that the user (and the agent) edit the file directly. Regenerate (steps 1–3) only when the user asks, for
+   example after new commits; a request to "check the ticket" means the agent fixes each mismatch and does not
+   regenerate the whole file.
 
-**Quy tắc:**
-- §1 bằng lời nghiệp vụ, không tên class: BA và Test đọc được.
-- §2 lấy từ facts, không gõ tay hash.
-- Cấu hình: khối copy được theo service, secret là `<secret>`; uat và production **chỉ đề xuất** (người có quyền
-  commit), trừ khi `_project.md` nói khác.
-- Database: nội dung câu lệnh nằm trong `assets/*.sql`; ticket ghi thứ tự, người chạy (DBA), thời gian, câu đọc
-  để kiểm trước và sau. Không có câu ghi nào được agent chạy (rule db-write-safety).
-- Thứ tự deploy: cấu hình và database trước code; bên nhận (consumer) trước bên gửi khi đổi message; migration
-  tương thích ngược trước code; nêu điểm dừng nếu một bước lỗi.
-- Kiểm sau deploy: cụ thể, làm ngay được (mẫu log cần thấy và không được thấy, số liệu, câu đọc, thao tác thử),
-  có người kiểm.
-- Hoàn tác: cho từng bước, kèm cái mất khi hoàn tác (dữ liệu đã ghi, message đã gửi).
-- Mọi thay đổi ở plan §6 phải xuất hiện trong ít nhất một chặng; thiếu thì `check` chặn.
-- Không viết điều không có trong facts, plan hay báo cáo: chưa rõ thì ghi `⚠ cần xác nhận: …` và `log --kind ask`.
+**Rules:**
+- §1 in business words, no class names: a business analyst and a tester can read it.
+- §2 comes from the facts, do not type hashes by hand.
+- Configuration: copy-ready blocks by service, secrets are `<secret>`; uat and production are **proposals only**
+  (someone with the right commits them), unless `_project.md` says otherwise.
+- Database: the statements are in `assets/*.sql`; the ticket records the order, who runs them (DBA), the time, the
+  read queries to check before and after. No write statement is run by the agent (rule db-write-safety).
+- Deploy order: configuration and database before code; the receiver (consumer) before the sender when a message
+  changes; a backward-compatible migration before the code; name the stop point if a step fails.
+- Check after deploy: concrete, doable right away (log patterns that must and must not appear, figures, read queries,
+  actions to try), with a person who checks.
+- Rollback: for each step, with what is lost by rolling back (data already written, messages already sent).
+- Every change in plan §6 must appear in at least one stage; when missing, `check` blocks.
+- Do not write anything that is not in the facts, the plan or a report: when unclear, write
+  `⚠ needs confirmation: …` and `log --kind ask`.
 
-**`check` kiểm:** đủ mục và đủ chặng, không còn gợi ý, mỗi repo trong facts có dòng ở §2, mỗi dòng plan §6 được
-nhắc, không có mẫu bí mật, ticket mới hơn commit cuối.
+**`check` checks:** all sections and all stages, no hint left, every repository in the facts has a row in §2, every row
+of plan §6 is mentioned, no secret patterns, the ticket is newer than the last commit.
 
 <!-- /standards:ticket -->
 
 <!-- standards:handback -->
-## 9. Subagent trả kết quả
+## 9. What a subagent returns
 
-Mọi subagent dùng trong dev-workflow (của plugin hay mượn từ plugin khác qua prompt) trả về đúng khung sau, để cuộc
-trò chuyện chính ghi log giống nhau và biết ngay việc nào cần người:
+Every subagent used in dev-workflow (from this plugin or borrowed from another plugin through the prompt) returns
+exactly the following frame, so that the main conversation logs the same way and knows at once what needs a person:
 
 ```text
 STATUS: done | partial | blocked
-FILES: <file đã đọc chính, file nháp đã ghi trong thư mục tạm, hoặc "none">
-HUMAN: <câu hỏi cần người dùng quyết, mỗi câu một dòng, hoặc "none">
+FILES: <main files read, draft files written in the temporary folder, or "none">
+HUMAN: <questions the user must decide, one per line, or "none">
 ---
-<nội dung theo đúng mục được yêu cầu, theo quy chuẩn của tài liệu đó>
+<content in exactly the sections requested, following the standard of that document>
 ```
 
-- `partial` / `blocked`: nói thiếu gì, vì sao.
-- Mỗi dòng `HUMAN` thành một `log --kind ask`.
-- Nội dung không có lời dẫn ("Dưới đây là…"), không lặp lại đề bài.
+- `partial` / `blocked`: say what is missing, and why.
+- Each `HUMAN` line becomes a `log --kind ask`.
+- The content has no lead-in ("Below is…") and does not repeat the assignment.
 
 <!-- /standards:handback -->
 
 <!-- standards:gates -->
-## 10. Trước khi chuyển bước
+## 10. Before moving to the next step
 
-Chuyển bước là **quyết định của người dùng** ("xong report, làm plan đi", "chuyển sang code", bấm "Chuyển bước"
-trên trang Workflows). Agent chỉ đề xuất. Khi người dùng bảo chuyển, agent chạy `dev-cli --workflow step next`:
-dev-cli chạy các check của bước, in cảnh báo, rồi chuyển. Chỉ một điều chặn: **mẫu bí mật** trong tài liệu.
+Moving to the next step is **the user's decision** ("the report is done, make the plan", "move to code", clicking
+"Move to <step>" on the Workflows page). The agent only proposes. When the user says to move, the agent runs
+`dev-cli --workflow step next`: dev-cli runs the checks of the step, prints warnings, then moves. Only one thing
+blocks: **secret patterns** in a document.
 
-| Bước | Người viết tự kiểm trước | dev-cli cảnh báo |
+| Step | The writer checks first | dev-cli warns |
 |---|---|---|
-| report | §1 viết sau cùng; (F)/(S) đủ; câu hỏi mở đã ghi `ask`; `1-report_summary.md` khớp report | mục thiếu, còn gợi ý; hotfix: bảng T trống; còn `ask` chưa trả lời |
-| plan | §4 đủ estimate; §6 đủ 4 loại; §7 có lệnh test; `2-plan_summary.md` khớp plan | mục thiếu, bảng T lỗi, còn `ask` |
-| code | test pass sau commit cuối; review không blocker; PR đã mở | commit chưa sync vào log, review có blocker, thiếu nhánh / PR / test, việc chưa `done` |
-| ticket | đã lên production; kiểm sau deploy đã tích | ticket cũ hơn commit cuối, mục thiếu, chưa có `deploy · production`, nợ chưa xong |
+| report | §1 written last; (F)/(S) complete; open questions recorded with `ask`; `1-report_summary.md` matches the report | missing sections, hints left; hotfix: table T empty; `ask` still unanswered |
+| plan | §4 has every estimate; §6 has all 4 kinds; §7 has the test commands; `2-plan_summary.md` matches the plan | missing sections, errors in table T, `ask` left |
+| code | tests pass after the last commit; review has no blocker; the PR is open | commits not synced into the log, review has a blocker, branch / PR / test missing, work items not `done` |
+| ticket | already on production; the checks after deploy are ticked | ticket older than the last commit, missing sections, no `deploy · production` yet, debts not finished |
 
-Agent đọc cảnh báo cho người dùng trước khi chuyển; người dùng vẫn bảo chuyển thì chuyển.
+The agent reads the warnings to the user before moving; when the user still says to move, it moves.
 
 <!-- /standards:gates -->

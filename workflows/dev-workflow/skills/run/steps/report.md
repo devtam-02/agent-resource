@@ -1,58 +1,61 @@
-# Bước report: viết, bổ sung, đánh giá lại `1-report.md`
+# Report step: write, extend, re-check `1-report.md`
 
-Trước khi viết: `dev-cli --workflow standards dev-workflow report`.
+Before writing: `dev-cli --workflow standards dev-workflow report`.
 
-## Làm rõ trước khi viết (plugin `coding`, khi đã cài)
+## Clarify before writing (plugin `coding`, when installed)
 
-Danh sách skill của phiên có `coding:brainstorming` thì dùng theo loại task. Không có thì bỏ qua mục này và làm
-theo các mục dưới như trước (không báo lỗi, không cài hộ).
+The session's skill list has `coding:brainstorming`: use it according to the task type. Without it, skip this section
+and follow the sections below as before (report no error, install nothing for the user).
 
-| Loại task | Skill | Khi nào |
+| Task type | Skill | When |
 |---|---|---|
-| feature | `coding:brainstorming` | yêu cầu còn chỗ làm đổi kết quả: chưa rõ mục đích, phạm vi, hoặc có vài cách làm khác hẳn nhau. Yêu cầu đã rõ thì viết report luôn |
-| bug | `coding:systematic-debugging` | luôn, trước khi viết §5. Thêm `coding:brainstorming` chỉ khi có nhiều cách sửa |
-| hotfix | `coding:systematic-debugging` | luôn. Không brainstorming |
-| analysis | `coding:brainstorming` | để rõ các câu hỏi cần trả lời (bảng C) |
+| feature | `coding:brainstorming` | the requirement still has gaps that change the outcome: the purpose or scope is unclear, or there are several quite different ways to do it. The requirement is clear: write the report right away |
+| bug | `coding:systematic-debugging` | always, before writing §5. Add `coding:brainstorming` only when there are several ways to fix |
+| hotfix | `coding:systematic-debugging` | always. No brainstorming |
+| analysis | `coding:brainstorming` | to make clear the questions that need answers (table C) |
 
-- Kết quả nằm trong report, không có file thiết kế riêng: điều người dùng muốn và vì sao vào §3, phân tích và
-  nguyên nhân gốc vào §5, các phương án và phương án được chọn vào §6, câu còn mở vào §7.
-- Mỗi câu hỏi cho người dùng vẫn theo SKILL.md mục 3c: `log --kind ask` trước khi hỏi, `answer` khi có trả lời.
-- Ở bước report, `coding:systematic-debugging` dừng ở nguyên nhân gốc kèm bằng chứng (đọc code, log, tái hiện).
-  Sửa code là việc của bước code.
-- Skill dừng ở ranh giới bước: report viết xong thì gợi ý việc tiếp theo và dừng, không tự gọi skill của bước sau.
-- Chỉ dùng skill có tiền tố `coding:`. Skill cùng tên của plugin khác ghi tài liệu vào `docs/` của repo và tự
-  gọi bước sau, trái với workflow này.
+- The result lives in the report, there is no separate design file: what the user wants and why goes to §3, the
+  analysis and the root cause to §5, the options and the chosen option to §6, open questions to §7.
+- Every question to the user still follows SKILL.md section 3c: `log --kind ask` before asking, `answer` when answered.
+- In the report step, `coding:systematic-debugging` stops at the root cause with evidence (reading code, logs,
+  reproducing). Fixing the code is the work of the code step.
+- A skill stops at the step boundary: when the report is written, suggest the next thing and stop, do not call the
+  skill of the next step yourself.
+- Use only skills with the prefix `coding:`. A skill of the same name from another plugin writes documents into the
+  repository's `docs/` and calls the next step itself, contrary to this workflow.
 
-## Thu thập (giao subagent, chỉ đọc)
+## Gather (give to subagents, read-only)
 
-Giao song song khi cần, mỗi agent một câu hỏi rõ, nói rõ phải trả theo khung `STATUS / FILES / HUMAN`:
+Delegate in parallel when needed, one clear question per agent, saying clearly that it must answer in the
+`STATUS / FILES / HUMAN` frame:
 
-| Cần | Agent |
+| Need | Agent |
 |---|---|
-| Luồng hiện tại trong code, chỗ cần đổi, nguyên nhân có `repo:path:line` | `dev-workflow:workflow-scout` (một agent mỗi repo hoặc mỗi câu hỏi) |
-| Log ứng dụng của một service trên một môi trường | `dev-tools:log-analyst` (một agent mỗi service × môi trường) |
-| Dữ liệu DB (chỉ đọc) | `dev-tools:sql-explorer` |
-| Ghi chú cũ trong vault liên quan | `obsidian-vault:vault-reader` |
+| The current flow in the code, what needs changing, the cause with `repo:path:line` | `dev-workflow:workflow-scout` (one agent per repository or per question) |
+| Application logs of one service on one environment | `dev-tools:log-analyst` (one agent per service × environment) |
+| DB data (read-only) | `dev-tools:sql-explorer` |
+| Old notes in the vault that are related | `obsidian-vault:vault-reader` |
 
-Đưa cho agent: câu hỏi, repo (đường dẫn), môi trường, khoảng thời gian, đường dẫn task trong vault. Mỗi dòng
-`HUMAN` của kết quả thành một `log --kind ask` và được hỏi theo SKILL.md mục 3c.
+Give the agent: the question, the repository (path), the environment, the time range, the path of the task in the
+vault. Every `HUMAN` line of a result becomes a `log --kind ask` and is asked following SKILL.md section 3c.
 
-## Viết
+## Write
 
-- Theo đúng các mục của template (không đổi tên, không xoá mục; mục không áp dụng thì ghi lý do). Xoá gợi ý
-  `<!-- hd: … -->` của mục đã viết.
-- Mỗi kết luận §5 gắn (F) kèm bằng chứng hoặc (S). Bug: nguyên nhân gốc và vì sao không bị bắt sớm hơn.
-- Hotfix: §6.1 Kế hoạch ngắn là plan (bảng T: ID, Repo, Việc, Estimate, Kiểm, Hoàn tác).
-- Phân tích: §6 trả lời từng câu C; việc tiếp theo **đề xuất** thành task phát sinh (`new --from <task>`), chỉ tạo khi
-  người dùng chọn (SKILL.md mục 3b).
-- Viết §1 Tóm tắt sau cùng; cập nhật `summary` của task nếu cần.
-- Xong: `dev-cli --workflow check --doc report` và sửa các cảnh báo hợp lý.
-- Cuối cùng: làm `1-report_summary.md` theo `steps/summary.md` (agent `dev-workflow:summary-writer`).
+- Follow exactly the sections of the template (do not rename, do not delete a section; a section that does not apply
+  gets the reason). Remove the `<!-- hd: … -->` hint of each section written.
+- Every conclusion in §5 is tagged (F) with evidence, or (S). Bug: the root cause and why it was not caught earlier.
+- Hotfix: §6.1 Short plan is the plan (table T: ID, Repo, Work item, Estimate, Check, Rollback).
+- Analysis: §6 answers every question C; the next work is **proposed** as follow-up tasks (`new --from <task>`),
+  created only when the user chooses (SKILL.md section 3b).
+- Write §1 Summary last; update the task's `summary` when needed.
+- Done: `dev-cli --workflow check --doc report` and fix the reasonable warnings.
+- Last: make `1-report_summary.md` following `steps/summary.md` (agent `dev-workflow:summary-writer`).
 
-## Đánh giá lại (người dùng đã sửa plan, hoặc có phát hiện mới)
+## Re-check (the user edited the plan, or there are new findings)
 
-1. `dev-cli --workflow diff --doc plan --seen` (hoặc tài liệu người dùng vừa sửa): đọc đúng phần đổi.
-2. Tìm chỗ report không còn đúng với phần đổi đó (thường §3, §5, §6). Chỉ sửa những chỗ đó, ghi ngày ở chỗ sửa
-   (`(sửa 03/12)`), không viết lại cả report.
-3. Làm lại `1-report_summary.md` theo `steps/summary.md`.
-4. Báo người dùng: sửa mục nào, vì sao; tài liệu nào có thể cần xem lại. Không tự sửa plan.
+1. `dev-cli --workflow diff --doc plan --seen` (or the document the user just edited): read just the changed part.
+2. Find where the report no longer holds with that change (usually §3, §5, §6). Edit only those places, note the date
+   at the edit (`(edited 03/12)`), do not rewrite the whole report.
+3. Redo `1-report_summary.md` following `steps/summary.md`.
+4. Tell the user: which sections were edited, why; which documents may need another look. Do not edit the plan
+   yourself.

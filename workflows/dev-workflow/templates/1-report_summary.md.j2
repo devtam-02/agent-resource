@@ -4,22 +4,22 @@ task: {{ task }}
 doc: report_summary
 tags: [{{ workflow }}, {{ project }}, report_summary]
 ---
-# Tóm tắt report: {{ title }}
+# Report summary: {{ title }}
 
-> Bản đầy đủ: [[{{ path }}/1-report|1-report]] · Task: [[{{ path }}/00-task|{{ task }}]]
+> Full version: [[{{ path }}/1-report|1-report]] · Task: [[{{ path }}/00-task|{{ task }}]]
 
-## Kết luận
+## Conclusion
 
-<!-- hd: 1–2 câu: điều quan trọng nhất người dùng cần biết sau khi đọc report. -->
+<!-- hd: 1–2 sentences: the most important thing the user needs to know after reading the report. -->
 
-## {{ {'feature': 'Cần làm gì', 'bug': 'Lỗi gì, vì sao', 'hotfix': 'Lỗi gì, vì sao', 'analysis': 'Đã tìm ra gì'}[type] }}
+## {{ {'feature': 'What is needed', 'bug': 'What is wrong and why', 'hotfix': 'What is wrong and why', 'analysis': 'What was found'}[type] }}
 
-<!-- hd: 2–5 gạch đầu dòng, mỗi dòng một ý, lời dễ hiểu. {% if type == 'feature' %}Yêu cầu chính và phạm vi.{% elif type in ['bug', 'hotfix'] %}Hiện tượng, ảnh hưởng bằng số, nguyên nhân gốc.{% else %}Trả lời ngắn từng câu hỏi chính.{% endif %} Điều report chỉ suy luận thì ghi "(chưa chắc)". -->
+<!-- hd: 2–5 bullets, one idea per line, plain words. {% if type == 'feature' %}The main requirements and the scope.{% elif type in ['bug', 'hotfix'] %}The symptom, the impact in numbers, the root cause.{% else %}A short answer to each main question.{% endif %} Where the report only infers, write "(not sure)". -->
 
-## Hướng đề xuất
+## Proposed approach
 
-<!-- hd: 1–4 gạch đầu dòng: làm gì, vì sao chọn cách này, rủi ro chính{% if type == 'hotfix' %}; các việc của kế hoạch ngắn và tổng estimate{% endif %}. -->
+<!-- hd: 1–4 bullets: what to do, why this way, the main risk{% if type == 'hotfix' %}; the work items of the short plan and the total estimate{% endif %}. -->
 
-## Cần bạn kiểm
+## For you to check
 
-<!-- hd: tối đa 5 dòng: câu hỏi đang chờ (A1…), chỗ dễ sai nhất, chỗ report chỉ suy luận; mỗi dòng ghi mục của report để mở ra xem (§5). Không có thì ghi "Không có". -->
+<!-- hd: at most 5 lines: pending questions (A1…), the place most likely to be wrong, places where the report only infers; each line names the section of the report to open (§5). With none, write "None". -->

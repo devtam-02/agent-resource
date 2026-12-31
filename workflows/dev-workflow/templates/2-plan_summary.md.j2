@@ -4,22 +4,22 @@ task: {{ task }}
 doc: plan_summary
 tags: [{{ workflow }}, {{ project }}, plan_summary]
 ---
-# Tóm tắt plan: {{ title }}
+# Plan summary: {{ title }}
 
-> Bản đầy đủ: [[{{ path }}/2-plan|2-plan]] · Tóm tắt report: [[{{ path }}/1-report_summary|1-report_summary]] · Task: [[{{ path }}/00-task|{{ task }}]]
+> Full version: [[{{ path }}/2-plan|2-plan]] · Report summary: [[{{ path }}/1-report_summary|1-report_summary]] · Task: [[{{ path }}/00-task|{{ task }}]]
 
-## Mục tiêu
+## Goal
 
-<!-- hd: 1–2 câu: làm xong thì được gì, biết là xong bằng cách nào. -->
+<!-- hd: 1–2 sentences: what we get when it is done, how we know it is done. -->
 
-## Sẽ làm gì
+## What will be done
 
-<!-- hd: mỗi đầu việc V một gạch đầu dòng: "V1 · <việc bằng lời dễ hiểu> · <repo> · <estimate>"; dòng cuối là tổng estimate. Không liệt kê từng T. -->
+<!-- hd: one bullet for each work group V: "V1 · <the work in plain words> · <repo> · <estimate>"; the last line is the total estimate. Do not list each T. -->
 
-## Cần chú ý
+## Watch out for
 
-<!-- hd: 1–5 gạch đầu dòng, mỗi dòng một ý: thay đổi cấu hình / database / Kafka / API (không có thì nói rõ là không có), một hoặc hai rủi ro lớn nhất và cách hoàn tác, thứ tự deploy nếu quan trọng. -->
+<!-- hd: 1–5 bullets, one idea per line: configuration / database / Kafka / API changes (when there are none, say clearly that there are none), one or two of the largest risks and how to roll back, the deploy order if it matters. -->
 
-## Cần bạn kiểm
+## For you to check
 
-<!-- hd: tối đa 5 dòng: câu hỏi đang chờ (A1…), quyết định nên xem lại, giả định chưa chắc; mỗi dòng ghi mục của plan để mở ra xem (§4). Không có thì ghi "Không có". -->
+<!-- hd: at most 5 lines: pending questions (A1…), decisions worth another look, unsure assumptions; each line names the section of the plan to open (§4). With none, write "None". -->

@@ -12,7 +12,7 @@ HOOKS = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "hooks")
 sys.path.insert(0, HOOKS)
 import workflow_hook as hook  # noqa: E402
 
-TASK = "2026-12-01-sua-loi"
+TASK = "2026-12-01-fix-bug"
 
 
 def kind(result):
@@ -36,7 +36,7 @@ class Base(unittest.TestCase):
 
     def unseen(self, file_name):
         state = {"projects": {"dev-workflow/shop": {"unseen": {
-            f"{TASK}/report": {"file": file_name, "sections": ["3. Hiện tượng"], "by": "user"}}}}}
+            f"{TASK}/report": {"file": file_name, "sections": ["3. Symptoms"], "by": "user"}}}}}
         (self.home / "workflows").mkdir(parents=True, exist_ok=True)
         (self.home / "workflows" / "state.json").write_text(json.dumps(state))
 
@@ -82,21 +82,21 @@ class PreTest(Base):
         self.assertIsNone(hook.pre({"tool_name": "Bash", "tool_input": {"command": "dev-cli --workflow step next"}}))
 
     def test_a_new_task_always_asks_the_user(self):
-        command = ('dev-cli --workflow new dev-workflow --type bug --title "Lỗi gửi trùng" '
-                   '--from shop/2026-12-05-0930-sua-loi --use')
+        command = ('dev-cli --workflow new dev-workflow --type bug --title "Duplicate send bug" '
+                   '--from shop/2026-12-05-0930-fix-bug --use')
         result = hook.pre({"tool_name": "Bash", "tool_input": {"command": command}})
         self.assertEqual(kind(result), "ask")
         reason = result["hookSpecificOutput"]["permissionDecisionReason"]
-        for part in ("loại: bug", "tên: Lỗi gửi trùng", "phát sinh từ: shop/2026-12-05-0930-sua-loi", "_1, _2",
+        for part in ("type: bug", "name: Duplicate send bug", "follows from: shop/2026-12-05-0930-fix-bug", "_1, _2",
                      "(--use)"):
             self.assertIn(part, reason)
         plain = hook.pre({"tool_name": "Bash", "tool_input": {"command": "dev-cli --workflow new w --type=bug --title x"}})
-        self.assertIn("task đang làm giữ nguyên", plain["hookSpecificOutput"]["permissionDecisionReason"])
+        self.assertIn("the current task stays as it is", plain["hookSpecificOutput"]["permissionDecisionReason"])
         self.assertEqual(kind(hook.pre({"tool_name": "Bash", "tool_input": {"command": command},
                                         "agent_type": "Explore"})), "deny")
 
     def test_task_folders_with_a_time_and_a_counter_are_ours(self):
-        for name in ("2026-12-05-0930-sua-loi", "2026-12-05-0930_2-viec-phat-sinh"):
+        for name in ("2026-12-05-0930-fix-bug", "2026-12-05-0930_2-follow-up-work"):
             folder = self.tmp / "vault" / "dev-workflow" / "shop" / name
             folder.mkdir(parents=True)
             (folder / "00-task.md").write_text(f"---\nworkflow: dev-workflow\ntask: {name}\n---\n# x\n")

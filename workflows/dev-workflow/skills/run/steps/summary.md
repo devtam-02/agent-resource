@@ -1,32 +1,35 @@
-# Bản tóm tắt: `1-report_summary.md`, `2-plan_summary.md`
+# Summaries: `1-report_summary.md`, `2-plan_summary.md`
 
-Một màn hình để người dùng kiểm nhanh report hoặc plan. Là **phần cuối của việc viết report / plan**, không phải một
-việc riêng phải hỏi: làm mỗi khi nội dung report hoặc plan vừa đổi trong lượt này.
+One screen for the user to check a report or a plan quickly. It is the **last part of writing the report / plan**, not
+a separate piece of work to ask about: do it every time the content of the report or plan just changed in this turn.
 
-| Vừa xảy ra | Làm lại |
+| What just happened | Redo |
 |---|---|
-| viết, bổ sung, đánh giá lại report | `report_summary` |
-| sinh plan, sửa plan | `plan_summary` |
-| vừa đọc `diff` phần người dùng sửa trong report / plan | bản tóm tắt của tài liệu đó |
-| người dùng nói "tóm tắt lại report / plan" | bản được nói tới |
-| chỉ sửa chính tả, link, định dạng; dấu `✅` do dev-cli đặt | không cần |
+| report written, extended, re-checked | `report_summary` |
+| plan generated, plan edited | `plan_summary` |
+| just read a `diff` of what the user edited in the report / plan | the summary of that document |
+| the user says "summarize the report / plan again" | the one named |
+| only spelling, links, formatting fixed; `✅` marks set by dev-cli | not needed |
 
-Task cũ chưa có file tóm tắt: tạo mới ở lần này. Hotfix và analysis không có plan nên chỉ có `report_summary`.
+An old task without a summary file yet: create it this time. Hotfix and analysis have no plan, so only
+`report_summary`.
 
-## Cách làm
+## How
 
-1. Report / plan đã xong và đã `check`. Giao agent `dev-workflow:summary-writer` (mỗi tài liệu một agent), đưa đủ:
-   tài liệu cần soạn, loại task, đường dẫn bản đầy đủ, đường dẫn file tóm tắt, đường dẫn file nháp trong thư mục
-   tạm, các câu hỏi `A<n>` đang chờ.
-2. Đọc bản nháp và đối chiếu với bản đầy đủ: kết luận, số liệu, estimate, mã `V` / `A`. Sai thì sửa ngay.
-3. Ghi vào vault bằng Write / Edit (subagent không được ghi vault), rồi
-   `dev-cli --workflow check --doc report_summary` (hoặc `plan_summary`).
-4. Dòng `HUMAN` thành `log --kind ask`. Chỗ agent báo bản đầy đủ mâu thuẫn hoặc thiếu: xem lại; đúng là lỗi của tài
-   liệu vừa viết thì sửa tài liệu rồi sửa bản tóm tắt theo.
-5. Kết lượt: chỉ cho người dùng **bản tóm tắt trước**, bản đầy đủ sau.
+1. The report / plan is finished and `check`ed. Give it to the agent `dev-workflow:summary-writer` (one agent per
+   document), with everything: the document to prepare, the task type, the path of the full document, the path of the
+   summary file, the path of the draft file in the temporary folder, the pending questions `A<n>`.
+2. Read the draft and compare it with the full document: conclusion, figures, estimates, codes `V` / `A`. Fix at once
+   what is wrong.
+3. Write it into the vault with Write / Edit (a subagent may not write into the vault), then
+   `dev-cli --workflow check --doc report_summary` (or `plan_summary`).
+4. `HUMAN` lines become `log --kind ask`. Where the agent reports that the full document contradicts itself or lacks
+   something: look again; if it really is a mistake of the document just written, fix the document and then the summary
+   with it.
+5. End of turn: point the user to the **summary first**, the full document after.
 
-## Người dùng sửa thẳng bản tóm tắt
+## The user edits the summary directly
 
-Hook chặn ghi đè cho tới khi đọc `dev-cli --workflow diff --doc report_summary --seen` (hoặc `plan_summary`). Phần
-họ sửa là góp ý cho bản đầy đủ: nêu chỗ report / plan đang khác và hỏi có sửa theo không (SKILL.md mục 3c). Không
-lặng lẽ ghi đè góp ý đó.
+A hook blocks overwriting until `dev-cli --workflow diff --doc report_summary --seen` (or `plan_summary`) has been
+read. What they edited is feedback on the full document: say where the report / plan differs and ask whether to change
+it accordingly (SKILL.md section 3c). Do not silently overwrite that feedback.

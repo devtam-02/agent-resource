@@ -5,66 +5,73 @@ description: >
   make sure every repository of the project has its dev-cli ledger knowledge (run /dev-tools:project-onboard first
   where it is missing), onboard the project (`dev-cli --workflow onboard`), ask once whether workflows may prepare
   knowledge drafts for it when the vault has a knowledge base and nothing was chosen, then fill the project file
-  (`_project.md`: git conventions, configuration and upcode, what not to do) with the user. Use when the user says
-  "onboard project vào dev-workflow", "dùng workflow cho project X", "thêm repo vào project", or when
+  (`_project.md`: git conventions, configuration and deployment, what not to do) with the user. Use when the user says
+  "onboard the project into dev-workflow", "use the workflow for project X", "add a repository to the project", or when
   `dev-cli --workflow new` says the project is not onboarded.
-argument-hint: "<slug project> <đường dẫn repo ...>"
+argument-hint: "<project slug> <repository path ...>"
 ---
 
-# dev-workflow: onboard một project
+# dev-workflow: onboard one project
 
-1. **Máy có chạy được không**
+1. **Can the machine run it**
    ```bash
    dev-cli --workflow doctor dev-workflow
    ```
-   `FAIL` (vault chưa cấu hình, thiếu plugin bắt buộc): nói người dùng cách sửa (`OBSIDIAN_VAULT` trong cấu hình
-   dev-cli, `dev-cli --agent-resource init`), dừng.
+   `FAIL` (vault not configured, a required plugin missing): tell the user how to fix it (`OBSIDIAN_VAULT` in dev-cli's
+   configuration, `dev-cli --agent-resource init`), stop.
 
-2. **Project gồm những repo nào**: hỏi người dùng slug ngắn (`[a-z0-9-]`, ≤ 24 ký tự), tên hiển thị, các repo
-   (đường dẫn), Jira (site, project key) nếu có. Chạy thử, không ghi gì:
+2. **Which repositories make up the project**: ask the user for a short slug (`[a-z0-9-]`, ≤ 24 characters), a display
+   name, the repositories (paths), Jira (site, project key) if any. Dry run, writes nothing:
    ```bash
-   dev-cli --workflow onboard dev-workflow --project <slug> --repo <path> [--repo <path> ...] [--name "<tên>"] \
-     [--base <nhánh gốc>] [--jira-site <id> --jira-project <KEY>]
+   dev-cli --workflow onboard dev-workflow --project <slug> --repo <path> [--repo <path> ...] [--name "<name>"] \
+     [--base <base branch>] [--jira-site <id> --jira-project <KEY>]
    ```
 
-3. **Repo thiếu ledger knowledge** (dòng `!`, exit 3): onboard dev-cli cho repo đó trước bằng skill
-   `/dev-tools:project-onboard --project <slug>` (chạy trong repo đó), để knowledge vào thẳng
-   `dev-ledger/<slug>/<repo>/` trong vault. Xong thì quay lại bước 2. Knowledge cũ (`~`): nói với người dùng,
-   vẫn onboard được.
-   - Kế hoạch có dòng `ledger of <repo> joins the project`: với `--yes`, dev-cli chuyển ledger của repo từ
-     `dev-ledger/_repos/` vào `dev-ledger/<slug>/`. Nói với người dùng.
-   - Dòng `still in .dev-cli/ledger`: ledger cũ chưa vào vault. Gợi ý người dùng chạy `dev-cli --ledger migrate`
-     trong repo đó (kế hoạch, mã, `--confirm` chỉ khi người dùng gõ mã). Không bắt buộc để onboard.
+3. **A repository without ledger knowledge** (a `!` line, exit 3): onboard dev-cli for that repository first with the
+   skill `/dev-tools:project-onboard --project <slug>` (run inside that repository), so that the knowledge goes
+   straight into `dev-ledger/<slug>/<repo>/` in the vault. Then come back to step 2. Old knowledge (`~`): tell the
+   user, onboarding still works.
+   - The plan has a line `ledger of <repo> joins the project`: with `--yes`, dev-cli moves the repository's ledger from
+     `dev-ledger/_repos/` to `dev-ledger/<slug>/`. Tell the user.
+   - A line `still in .dev-cli/ledger`: the old ledger has not gone into the vault. Suggest the user run
+     `dev-cli --ledger migrate` in that repository (plan, code, `--confirm` only when the user types the code). Not
+     required in order to onboard.
 
-4. **Onboard**: người dùng đồng ý thì chạy lại lệnh ở bước 2 với `--yes`. dev-cli ghi `projects.json`, tạo
-   `_project.md` và kho git của project (ngoài vault, không push).
+4. **Onboard**: when the user agrees, run the command of step 2 again with `--yes`. dev-cli writes `projects.json`,
+   creates `_project.md` and the project's git store (outside the vault, not pushed).
 
-5. **Knowledge của project** (chỉ khi kế hoạch ở bước 2 có dòng `knowledge base (vault <vault>): …`; không có
-   dòng đó nghĩa là vault chưa có knowledge base, bỏ qua bước này):
-   - `not chosen yet` / `chưa chọn`: hỏi người dùng **một lần** bằng AskUserQuestion: "Có cho các workflow chuẩn
-     bị nháp tri thức cho project `<slug>` không?" (bật / tắt / để sau). Bật hoặc tắt thì ghi câu trả lời:
+5. **Knowledge of the project** (only when the plan of step 2 has a line `knowledge base (vault <vault>): …`; without
+   that line the vault has no knowledge base yet, skip this step):
+   - `not chosen yet` / `chưa chọn`: ask the user **once** with AskUserQuestion: "May the workflows prepare knowledge
+     drafts for project `<slug>`?" (on / off / later). On or off: record the answer:
      ```bash
      dev-cli --kb project <slug> --vault <vault> --capture on|off
      ```
-     Claude Code hỏi lại một lần nữa (hook của plugin knowledge). "Để sau": không ghi gì.
-   - Đã bật mà có dòng `no folder in the knowledge base yet`: gợi ý người dùng onboard knowledge cho project
-     (skill `/knowledge:onboard`, hoặc `dev-cli --workflow onboard knowledge --project <slug> --vault <vault>`).
-     Không tự chạy lệnh đó với `--yes`: tạo thư mục project trong knowledge base là quyết định của người dùng.
-     Onboard knowledge tự bật công tắc (trừ khi đã có lựa chọn "tắt"): không cần hỏi lại câu bật / tắt.
-   - Mọi nháp tri thức đều chờ người dùng duyệt (rule `knowledge-safety`); bật công tắc không xuất bản gì.
+     Claude Code asks once more (the hook of the knowledge plugin). "Later": record nothing.
+   - Already on and there is a line `no folder in the knowledge base yet`: suggest the user onboard knowledge for the
+     project (skill `/knowledge:onboard`, or
+     `dev-cli --workflow onboard knowledge --project <slug> --vault <vault>`).
+     Do not run that command with `--yes` yourself: creating the project's folder in the knowledge base is the user's
+     decision. Onboarding knowledge switches it on by itself (unless "off" was already chosen): no need to ask the
+     on / off question again.
+   - Every knowledge draft waits for the user's approval (rule `knowledge-safety`); switching it on publishes nothing.
 
-6. **Điền `_project.md`** cùng người dùng:
-   - "Quy ước git": đọc `dev-cli --ledger brief --skill code --sections conventions --project <repo>` của từng repo
-     và `git log --oneline -20` để thấy tiền tố nhánh, nhánh gốc, mẫu commit message; đề xuất, người dùng xác nhận.
-   - "Cấu hình và upcode", "Không làm": hỏi người dùng (repo cấu hình theo môi trường, ai commit / deploy, điều cấm).
-   - Luật chung cho mọi repo của project mà người dùng chốt (ví dụ mẫu commit): đề nghị thêm vào ledger chung
-     của project (`dev-cli --ledger promote --shared --in-project <slug> --skill code --text-only --text "..."`,
-     theo các bước có mã của rule `project-ledger`).
-   - Ghi bằng Edit các mục chữ, không đụng frontmatter và khối `<!-- workflow:repos -->`. Không ghi đường dẫn máy,
-     token, URL có mật khẩu.
+6. **Fill `_project.md`** together with the user:
+   - "Git conventions": read `dev-cli --ledger brief --skill code --sections conventions --project <repo>` of each
+     repository and `git log --oneline -20` to see the branch prefixes, the base branch, the commit message pattern;
+     propose, the user confirms.
+   - "Configuration and deployment", "Never": ask the user (configuration repository per environment, who commits /
+     deploys, what is forbidden).
+   - A rule for every repository of the project that the user settles (for example the commit pattern): offer to add it
+     to the project's shared ledger
+     (`dev-cli --ledger promote --shared --in-project <slug> --skill code --text-only --text "..."`, following the
+     steps with a code of the rule `project-ledger`).
+   - Write the text sections with Edit, leave the frontmatter and the block `<!-- workflow:repos -->` alone. Do not
+     write machine paths, tokens, or URLs with passwords.
 
-7. **Đồng bộ vault**: giao cho agent `dev-workflow:vault-sync` (Sonnet, chạy nền). Agent kéo remote về trước, rồi
-   chạy Git Vault Sync; không được thì tự commit + push vault. Báo kết quả và bước tiếp theo: tạo task bằng
-   `/dev-workflow:run`. Agent báo conflict (exit 7, chưa đổi gì): đưa người dùng các lựa chọn agent trả về bằng AskUserQuestion
-   (giữ cả hai / giữ bản trên máy / lấy bản remote / để sau), áp dụng đúng lựa chọn rồi đồng bộ lại, theo mục
-   "Conflict: người dùng quyết" của skill `obsidian-vault:sync`. Không tự chọn.
+7. **Sync the vault**: give it to the agent `dev-workflow:vault-sync` (Sonnet, in the background). The agent pulls the
+   remote first, then runs Git Vault Sync; when that does not work it commits + pushes the vault itself. Report the
+   result and the next step: create a task with `/dev-workflow:run`. The agent reports a conflict (exit 7, nothing
+   changed yet): put the options the agent returned to the user with AskUserQuestion (keep both / keep the local
+   version / take the remote version / later), apply exactly the choice, then sync again, following the section
+   "Conflict: the user decides" of the skill `obsidian-vault:sync`. Do not choose yourself.

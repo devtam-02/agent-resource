@@ -1,66 +1,70 @@
-# Bước code
+# Code step
 
-Làm theo bảng việc (plan §4, hoặc report §6.1 với hotfix). Rule `project-ledger` vẫn áp dụng:
+Work through the work item table (plan §4, or report §6.1 for a hotfix). The rule `project-ledger` still applies:
 
-- Luật của ledger đã được đưa vào đầu phiên (khối `Ledger lessons`): làm theo ngay từ đầu.
-- Trước khi sửa code: `dev-cli --ledger brief --skill code ...`. Ý của bản mô tả code có dấu `[recheck]` là ý
-  có file nguồn đã đổi: đọc lại code trước khi tin.
-- Xong một đầu việc mà học được điều không hiển nhiên: `dev-cli --ledger add --skill code --ref "<task> T<n>"`.
-- Cuối phiên, phiên có sửa repo mà chưa ghi gì sẽ bị hook hỏi **một lần**: ghi entry, hoặc
-  `dev-cli --ledger skip --skill code --reason "<vì sao không có gì>"`. Không ghi entry cho có.
+- The ledger's lessons were handed in at the start of the session (block `Ledger lessons`): follow them from the start.
+- Before changing code: `dev-cli --ledger brief --skill code ...`. A point of the code description marked `[recheck]`
+  is a point whose source file has changed: read the code again before trusting it.
+- When a work group is done and you learned something not obvious: `dev-cli --ledger add --skill code --ref
+  "<task> T<n>"`.
+- At the end of the session, a session that changed a repository and recorded nothing is asked **once** by a hook:
+  write an entry, or `dev-cli --ledger skip --skill code --reason "<why there is nothing>"`. Do not write a filler
+  entry.
 
-## Cách làm từng việc (plugin `coding`, khi đã cài)
+## How to do each work item (plugin `coding`, when installed)
 
-Danh sách skill của phiên có các skill `coding:` thì dùng như bảng dưới. Không có thì bỏ qua mục này và làm theo
-bảng việc như trước (không báo lỗi, không cài hộ).
+The session's skill list has the `coding:` skills: use them as in the table below. Without them, skip this section and
+work through the work item table as before (report no error, install nothing for the user).
 
-| Khi | Skill |
+| When | Skill |
 |---|---|
-| Bắt đầu làm theo plan | `coding:executing-plans` (mặc định: làm trong phiên này, một lần review ở cuối). `coding:subagent-driven-development` chỉ khi người dùng chọn: mỗi việc một agent viết và một agent review, tốn nhiều lượt agent |
-| Viết code của một việc | `coding:test-driven-development`: test hỏng trước, rồi code vừa đủ để test qua |
-| Test hỏng, lỗi chưa rõ nguyên nhân | `coding:systematic-debugging` trước khi sửa |
-| Trước khi nói "xong" và trước `log --kind done` | `coding:verification-before-completion`: chạy lệnh kiểm, đọc kết quả, rồi `log --kind test` |
-| Xong các việc của plan | `coding:requesting-code-review` (đối chiếu với plan), rồi `log --kind review`. Xử lý nhận xét: `coding:receiving-code-review` |
-| Người dùng chọn làm trên worktree | `coding:using-git-worktrees`. Mặc định là nhánh trong checkout chính: hook ghi commit tìm task ở đó |
-| Mọi việc đã xong và đã review | `coding:finishing-a-development-branch`: chỉ báo cáo và gợi ý. Push, PR, merge khi người dùng yêu cầu |
+| Starting work on the plan | `coding:executing-plans` (default: work in this session, one review at the end). `coding:subagent-driven-development` only when the user chooses it: for each work item one agent writes and one agent reviews, costing many agent turns |
+| Writing the code of a work item | `coding:test-driven-development`: a failing test first, then just enough code to make it pass |
+| A failing test, a bug of unclear cause | `coding:systematic-debugging` before fixing |
+| Before saying "done" and before `log --kind done` | `coding:verification-before-completion`: run the check command, read the result, then `log --kind test` |
+| The plan's work items are done | `coding:requesting-code-review` (against the plan), then `log --kind review`. Handling the comments: `coding:receiving-code-review` |
+| The user chooses to work in a worktree | `coding:using-git-worktrees`. The default is a branch in the main checkout: the commit hook finds the task there |
+| Everything done and reviewed | `coding:finishing-a-development-branch`: only report and suggest. Push, PR, merge when the user asks |
 
-Mức áp dụng theo loại task:
+How much applies per task type:
 
-| Loại task | Test trước (TDD) | Debug có phương pháp |
+| Task type | Test first (TDD) | Methodical debugging |
 |---|---|---|
-| feature | có | khi gặp lỗi |
-| bug | có: test tái hiện lỗi viết trước khi sửa | có |
-| hotfix | nên có. Không kịp thì nợ test 48 giờ của hotfix vẫn giữ nguyên, không tự đóng | có |
+| feature | yes | when a bug appears |
+| bug | yes: the test reproducing the bug is written before the fix | yes |
+| hotfix | preferred. No time: the hotfix's 48-hour test debt stays, it is not closed on your own | yes |
 
-- Hỏi **một lần** trước việc đầu tiên: commit sau mỗi việc, hay để thay đổi lại cho người dùng commit. Giữ đúng
-  câu trả lời cho cả lượt.
-- Các việc của plan đã duyệt chạy liền nhau, không hỏi lại giữa chừng. Dừng và hỏi khi phải đổi phạm vi, API
-  hoặc hợp đồng công khai, dữ liệu đã lưu, hoặc phải ghi ra ngoài repo. Mỗi phán quyết tự đưa ra: một dòng
-  `log --kind decision` (quyết gì, vì sao, sai thì mất gì).
-- Subagent của các skill này chỉ sửa code trong thư mục được giao, không chạy `dev-cli --workflow log`. Cuộc trò
-  chuyện chính ghi log.
-- Chỉ dùng skill có tiền tố `coding:`. Skill cùng tên của plugin khác tự commit, tự gọi bước sau và đưa ra menu
-  merge, push, trái với workflow này.
+- Ask **once** before the first work item: commit after each work item, or leave the changes for the user to commit.
+  Keep to that answer for the whole turn.
+- The work items of an approved plan run one after another, without asking again in between. Stop and ask when the
+  scope, an API or public contract, stored data has to change, or something has to be written outside the repository.
+  Every judgement you make yourself: one line `log --kind decision` (what was decided, why, what is lost if wrong).
+- The subagents of these skills only edit code in the folder they were given, they do not run
+  `dev-cli --workflow log`. The main conversation writes the log.
+- Use only skills with the prefix `coding:`. A skill of the same name from another plugin commits on its own, calls
+  the next step on its own and offers merge and push menus, contrary to this workflow.
 
-## Trong lúc code
+## While coding
 
-| Khi | Lệnh |
+| When | Command |
 |---|---|
-| Tạo nhánh (theo `_project.md`) | `dev-cli --workflow log --kind branch --repo <repo> --text <nhánh> --base <nhánh gốc>` |
-| Bắt đầu / xong / bỏ một việc | `log --kind start|done|drop --item T2 [--text "…"]`: xong một việc thì log `done` ngay; dev-cli tự đánh `✅ T2` trong plan §4, và `✅ V1` khi mọi việc của đầu việc đã xong |
-| Commit | ghi `[T2]` trong message; hook tự ghi dòng `commit` vào log (0 token). Commit làm ngoài Claude: `log --sync` |
-| Chạy test | `log --kind test --repo <repo> --text "pass · <lệnh> (<số test>)"` hoặc `fail · …` |
-| Review (code-review:review-pr / code-reviewer) | `log --kind review --repo <repo> --text "blocker: no · <nguồn>"` |
-| Mở PR (chỉ khi người dùng bảo) | `log --kind pr --repo <repo> --text "#64 <nhánh> → <đích> · mở"` |
-| Deploy lên môi trường | `log --kind deploy --repo <repo> --env staging --text "<phiên bản / commit>"` |
-| Lệnh chạy trên môi trường dùng chung | `log --kind cmd --text "<môi trường> · <lệnh, đã che>"` |
-| Phát hiện, quyết định, câu hỏi | `log --kind finding | decision | ask` |
+| Creating a branch (following `_project.md`) | `dev-cli --workflow log --kind branch --repo <repo> --text <branch> --base <base branch>` |
+| Starting / finishing / dropping a work item | `log --kind start|done|drop --item T2 [--text "…"]`: log `done` as soon as a work item is finished; dev-cli marks `✅ T2` in plan §4 itself, and `✅ V1` when every work item of the work group is done |
+| Commit | put `[T2]` in the message; a hook writes the `commit` line into the log itself (0 tokens). Commits made outside Claude: `log --sync` |
+| Running tests | `log --kind test --repo <repo> --text "pass · <command> (<number of tests>)"` or `fail · …` |
+| Review (code-review:review-pr / code-reviewer) | `log --kind review --repo <repo> --text "blocker: no · <source>"` |
+| Opening a PR (only when the user says so) | `log --kind pr --repo <repo> --text "#64 <branch> → <target> · open"` |
+| Deploying to an environment | `log --kind deploy --repo <repo> --env staging --text "<version / commit>"` |
+| A command run on a shared environment | `log --kind cmd --text "<environment> · <command, masked>"` |
+| Finding, decision, question | `log --kind finding | decision | ask` |
 
-- Push, tạo PR, ghi DB, ghi Jira: chỉ khi người dùng yêu cầu, theo rule tương ứng.
-- Code thực tế khác plan: ghi `finding`, nói với người dùng; sửa plan khi họ đồng ý (`steps/plan.md`, "Đánh giá lại").
-- Hotfix: khi rời bước code, dev-cli tự thêm 2 nợ hạn 48 giờ; nhắc người dùng.
+- Push, creating a PR, writing to a DB, writing to Jira: only when the user asks, following the matching rule.
+- The actual code differs from the plan: record a `finding`, tell the user; edit the plan when they agree
+  (`steps/plan.md`, "Re-check").
+- Hotfix: when leaving the code step, dev-cli adds 2 debts due in 48 hours itself; remind the user.
 
-## Trước khi người dùng quyết sang ticket
+## Before the user decides to move to ticket
 
-`dev-cli --workflow step next` (không `--yes`) cho thấy: commit đã vào log chưa (tự `log --sync`), test sau commit
-cuối, review có blocker không, PR, việc chưa xong. Đọc cảnh báo cho người dùng; họ bảo chuyển thì `--yes`.
+`dev-cli --workflow step next` (without `--yes`) shows: whether commits are in the log (it runs `log --sync` itself),
+tests after the last commit, whether a review has a blocker, the PR, unfinished work items. Read the warnings to the
+user; when they say to move, `--yes`.

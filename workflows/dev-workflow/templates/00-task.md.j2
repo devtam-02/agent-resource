@@ -26,18 +26,18 @@ tags: [{{ workflow }}, {{ project }}, {{ type }}]
 {% include 'templates/blocks/links.md.j2' %}
 <!-- /workflow:links -->
 
-## Tóm tắt
+## Summary
 
-<!-- hd: 2–4 dòng: việc gì, vì sao, kết quả mong muốn. Cập nhật khi phạm vi đổi. Không chép report. Người dùng sửa tự do. -->
+<!-- hd: 2–4 lines: what the work is, why, the wanted result. Update when the scope changes. Do not copy the report. The user edits freely. -->
 
-## Trạng thái
+## Status
 
 <!-- workflow:state -->
 {% include 'templates/blocks/state.md.j2' %}
 <!-- /workflow:state -->
 {% if 'ticket' in docs %}
 
-## Repo và nhánh
+## Repositories and branches
 
 <!-- workflow:repos -->
 {% include 'templates/blocks/repos.md.j2' %}
@@ -45,26 +45,26 @@ tags: [{{ workflow }}, {{ project }}, {{ type }}]
 {% endif %}
 {% if type_spec.work_items %}
 
-## Tiến độ
+## Progress
 
 <!-- workflow:progress -->
 {% include 'templates/blocks/progress.md.j2' %}
 <!-- /workflow:progress -->
 {% endif %}
 
-## Cần quyết
+## To decide
 
 <!-- workflow:asks -->
 {% include 'templates/blocks/asks.md.j2' %}
 <!-- /workflow:asks -->
 
-## Nợ
+## Debts
 
 <!-- workflow:debts -->
 {% include 'templates/blocks/debts.md.j2' %}
 <!-- /workflow:debts -->
 
-## Gần đây
+## Recent
 
 <!-- workflow:recent -->
 {% include 'templates/blocks/recent.md.j2' %}

@@ -22,15 +22,15 @@ secret-looking file names), `git commit`, `git pull --rebase` when the remote mo
 Pass `--timeout N` or `--only-default` only if the delegation prompt gives them.
 
 With several repositories the script prints one line for each, starting with the vault's name (`work: …`,
-`personal: …`), and exits with the worst code. Report every line, in Vietnamese; a conflict in one repository
+`personal: …`), and exits with the worst code. Report every line, in English; a conflict in one repository
 does not hide the result of the others. By exit code:
 
-- exit 0: `đã đồng bộ vault: ` + the line the script printed (`synced: …` or `fallback: git commit + push …`);
-- exit 3: `chưa đồng bộ: chưa cấu hình vault / chưa cài obsidian-vault` + the script's line;
-- exit 6: `chưa đẩy được vault: ` + the script's line (committed locally or not);
-- exit 7: `vault có conflict, chưa đồng bộ, chưa đổi gì:` then the files and the `options` lines exactly as the
-  script printed them; the main conversation asks the user which option (never choose, never run `resolve`);
-- other: `lỗi <code>: ` + the script's line.
+- exit 0: `vault synced: ` + the line the script printed (`synced: …` or `fallback: git commit + push …`);
+- exit 3: `not synced: vault not configured / obsidian-vault not installed` + the script's line;
+- exit 6: `could not push the vault: ` + the script's line (committed locally or not);
+- exit 7: `the vault has a conflict, not synced, nothing changed:` then the files and the `options` lines exactly as
+  the script printed them; the main conversation asks the user which option (never choose, never run `resolve`);
+- other: `error <code>: ` + the script's line.
 
 Never run any other command: no `git` of your own (add, commit, push, pull, merge, reset, checkout, stash), no
 retry, no editing or reading notes, never read `.obsidian/plugins/*/data.json` or `~/.dev-cli/.env`.

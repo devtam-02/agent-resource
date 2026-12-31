@@ -6,7 +6,7 @@ tags: [{{ workflow }}, {{ project }}, log]
 ---
 # Log: {{ title }}
 
-> Task: [[{{ path }}/00-task|{{ task }}]] · Ghi nối bằng `dev-cli --workflow log` (và hook khi commit). Người dùng thêm dòng tay được, cùng dạng; không sửa dòng cũ.
-> Dòng: `- YYYY-MM-DD HH:MM · loại · nội dung`. Loại và trường: quy chuẩn mục 6.
+> Task: [[{{ path }}/00-task|{{ task }}]] · Appended with `dev-cli --workflow log` (and by the hook on commit). The user can add lines by hand, in the same form; old lines are not changed.
+> Line: `- YYYY-MM-DD HH:MM · kind · content`. Kinds and fields: section 6 of the standards.
 
-- {{ now | replace('T', ' ') }} · step · mở task {{ task }} ({{ type }}{% if from_task %}, từ {{ from_task }}{% endif %})
+- {{ now | replace('T', ' ') }} · step · opened task {{ task }} ({{ type }}{% if from_task %}, from {{ from_task }}{% endif %})

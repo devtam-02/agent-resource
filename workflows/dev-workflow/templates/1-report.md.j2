@@ -8,75 +8,75 @@ tags: [{{ workflow }}, {{ project }}, report]
 
 > Task: [[{{ path }}/00-task|{{ task }}]] · {{ type_label }} · {{ created }}
 
-## 1. Tóm tắt
+## 1. Summary
 
-<!-- hd: 3–5 dòng, viết sau cùng: kết luận chính, mức ảnh hưởng, hướng xử lý khuyến nghị. -->
+<!-- hd: 3–5 lines, written last: the main conclusion, the level of impact, the recommended approach. -->
 
-## 2. Bối cảnh và phạm vi
+## 2. Context and scope
 
-<!-- hd: nguồn yêu cầu (Jira, sự cố, người yêu cầu); repo và service liên quan; môi trường; trong phạm vi / ngoài phạm vi. -->
+<!-- hd: source of the request (Jira, incident, requester); related repositories and services; environment; in scope / out of scope. -->
 {% if type == 'feature' %}
 
-## 3. Yêu cầu
+## 3. Requirements
 
-<!-- hd: mỗi yêu cầu một dòng, đánh số R1, R2…; tiêu chí chấp nhận đo được cho từng R; ràng buộc (API, hiệu năng, tương thích ngược, dữ liệu cũ). -->
+<!-- hd: one requirement per line, numbered R1, R2…; measurable acceptance criteria for each R; constraints (API, performance, backward compatibility, old data). -->
 
-| ID | Yêu cầu | Tiêu chí chấp nhận |
+| ID | Requirement | Acceptance criteria |
 |---|---|---|
 | R1 | | |
 {% elif type in ['bug', 'hotfix'] %}
 
-## 3. Hiện tượng
+## 3. Symptoms
 
-<!-- hd: lỗi gì, từ khi nào, môi trường nào; cách tái hiện (các bước, dữ liệu mẫu đã che); bằng chứng: log, số liệu, ảnh trong assets/; ảnh hưởng: bao nhiêu khách / giao dịch / bản ghi, mức nghiêm trọng. -->
+<!-- hd: what bug, since when, which environment; how to reproduce (steps, masked sample data); evidence: logs, figures, images in assets/; impact: how many customers / transactions / records, severity. -->
 {% else %}
 
-## 3. Câu hỏi cần trả lời
+## 3. Questions to answer
 
-<!-- hd: các câu hỏi bản phân tích phải trả lời, đánh số C1, C2…, mỗi câu kèm lý do cần trả lời. -->
+<!-- hd: the questions the analysis must answer, numbered C1, C2…, each with why it needs an answer. -->
 
-| ID | Câu hỏi | Vì sao cần |
+| ID | Question | Why it is needed |
 |---|---|---|
 | C1 | | |
 {% endif %}
 
-## 4. Luồng hiện tại
+## 4. Current flow
 
-<!-- hd: các bước của luồng liên quan, mỗi bước có tham chiếu `repo:path:line`; sơ đồ mermaid khi có từ 4 bên trở lên. Chỉ phần liên quan, không mô tả cả hệ thống. -->
+<!-- hd: the steps of the related flow, each with a `repo:path:line` reference; a mermaid diagram when there are 4 parties or more. Only the related part, do not describe the whole system. -->
 
-## 5. {{ {'feature': 'Phân tích', 'bug': 'Nguyên nhân', 'hotfix': 'Nguyên nhân', 'analysis': 'Phát hiện'}[type] }}
+## 5. {{ {'feature': 'Analysis', 'bug': 'Cause', 'hotfix': 'Cause', 'analysis': 'Findings'}[type] }}
 
-<!-- hd: mỗi kết luận một dòng, gắn (F) kèm bằng chứng hoặc (S) nếu là suy luận. {% if type in ['bug', 'hotfix'] %}Tìm nguyên nhân gốc, không dừng ở triệu chứng; nêu vì sao lỗi không bị bắt sớm hơn (test, review, giám sát).{% elif type == 'feature' %}Chỗ cần đổi trong từng repo, dữ liệu và API bị ảnh hưởng.{% else %}Trả lời từng C bằng bằng chứng.{% endif %} -->
+<!-- hd: one conclusion per line, marked (F) with evidence or (S) if it is an inference. {% if type in ['bug', 'hotfix'] %}Find the root cause, do not stop at the symptom; say why the bug was not caught earlier (test, review, monitoring).{% elif type == 'feature' %}What has to change in each repository, the data and APIs affected.{% else %}Answer each C with evidence.{% endif %} -->
 {% if type == 'analysis' %}
 
-## 6. Kết luận và việc tiếp theo
+## 6. Conclusion and next steps
 
-<!-- hd: trả lời ngắn từng câu C1, C2…; khuyến nghị; việc tiếp theo đề xuất, mỗi việc ghi loại (feature / bug / hotfix) để mở task mới bằng `dev-cli --workflow new --from {{ task }}`. -->
+<!-- hd: a short answer to each question C1, C2…; recommendation; proposed next steps, each with its type (feature / bug / hotfix) so a new task can be opened with `dev-cli --workflow new --from {{ task }}`. -->
 
-| Câu hỏi | Trả lời ngắn | Độ chắc |
+| Question | Short answer | Confidence |
 |---|---|---|
 | C1 | | |
 {% else %}
 
-## 6. Hướng xử lý đề xuất
+## 6. Proposed approach
 
-<!-- hd: 1–3 phương án; mỗi phương án: làm gì, ưu và nhược, rủi ro, cỡ việc. Ghi rõ phương án khuyến nghị và lý do. -->
+<!-- hd: 1–3 options; each option: what to do, pros and cons, risk, size of the work. State the recommended option and why. -->
 {% if type == 'hotfix' %}
 
-### 6.1. Kế hoạch ngắn
+### 6.1. Short plan
 
-<!-- hd: hotfix không có 2-plan.md: bảng này là plan. ID T1, T2… không đổi về sau. Nhánh hotfix theo _project.md (thường tách từ nhánh release). -->
+<!-- hd: a hotfix has no 2-plan.md: this table is the plan. IDs T1, T2… do not change later. The hotfix branch follows _project.md (usually taken from the release branch). -->
 
-| ID | Repo | Việc | Estimate | Kiểm | Hoàn tác |
+| ID | Repo | Work item | Estimate | Check | Rollback |
 |---|---|---|---|---|---|
 | T1 | | | | | |
 {% endif %}
 {% endif %}
 
-## 7. Câu hỏi mở
+## 7. Open questions
 
-<!-- hd: điều chưa rõ cần người quyết. Mỗi câu cũng ghi bằng `dev-cli --workflow log --kind ask` để hiện ở 00-task. Không có thì ghi "Không có". -->
+<!-- hd: unclear points a person must decide. Each question is also recorded with `dev-cli --workflow log --kind ask` so it shows in 00-task. With none, write "None". -->
 
-## 8. Nguồn
+## 8. Sources
 
-<!-- hd: những gì đã đọc: ghi chú [[đường dẫn đầy đủ]], issue Jira, log (service, môi trường, khoảng thời gian), file code, báo cáo code-changes; nguồn không đọc được và lý do. -->
+<!-- hd: what was read: notes [[full path]], Jira issues, logs (service, environment, time range), code files, code-changes reports; sources that could not be read and why. -->
