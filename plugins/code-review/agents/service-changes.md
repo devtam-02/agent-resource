@@ -55,25 +55,25 @@ If one of `REPO`, `FROM`/`TO`, `SCRIPTS`, `TEMPLATE`, `OUT` is missing, stop and
      data changes and seeds - UPDATE, DELETE, INSERT, loadData, customChange - with a check query (6.3).
      MongoDB (`kind: mongock` rows, `@Document` classes): read it as collections, indexes (`@Indexed`,
      `createIndex`, unique ones may stop the start-up on duplicate data), field changes and data updates;
-     the same tables, "Collection" for "Bảng", the change unit id for "Context";
+     the same tables, "Collection" for "Table", the change unit id for "Context";
    - `findings` high and medium: confirm on the code before reporting; drop what the code does not support.
    - The report compares the two revisions, not the commits: a feature added and removed again inside the
-     range is no change. Before writing "bỏ"/"thêm" (section 1 above all), check that the thing exists at
+     range is no change. Before writing "removed"/"added" (section 1 above all), check that the thing exists at
      `from_sha` / is absent at `to_sha` (`git show <sha>:<file>`, `git grep <text> <sha>`).
    - Commits with `net_effect: false` and reverts the script did not pair (a revert re-applied in another
      form): list them in 3.2 with what happened, without re-checking each one unless it changes behaviour.
 
    Patch over about 3000 lines: cover API, config, database and the five largest logic files, and say so in
-   section 9 ("Chưa kiểm"). One huge commit (a sync or a squash of thousands of lines): read the class
+   section 9 ("Not checked"). One huge commit (a sync or a squash of thousands of lines): read the class
    headers, Javadoc and public signatures of the changed classes, then the diff of the flows section 1
    needs; say which parts were read that way.
 
 3. Write `$OUT/<repo>.md` from `TEMPLATE` (the file name is always `<repo>.md`; `range.report_name` is not
-   used here): every section in order, "Không có" for an empty one, Vietnamese.
+   used here): every section in order, "None" for an empty one, English.
    No front matter, no figures table and no summary paragraph at the top (the publisher adds properties).
    Short: tables and lists, one line per item; long lists grouped with their meaning, never cut silently.
    Section 1 in business words only; sections 2-9 with evidence (key, endpoint, topic, table, file, sha).
-   In section 1 the "Thay đổi" cell is `**Trước:** ...<br>**Sau:** ...` (or `**Mới:** ...` for a new flow):
+   In section 1 the "Change" cell is `**Before:** ...<br>**After:** ...` (or `**New:** ...` for a new flow):
    `<br>` is the line break a Markdown table cell allows.
    4.3 lists only exposed classes with a breaking change, grouped by the endpoint of 4.1/4.2 that uses them;
    the other flagged classes are one line with their number. The author column of 3.1 is the git author,

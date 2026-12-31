@@ -364,7 +364,7 @@ class ConfigTest(ScanCase):
         self.repo.commit("topic")
         report = self.scan()
         self.assertIn("kafka-topic-changed", self.kinds(report, "medium"))
-        removed = [c for c in report["config_changes"] if c["change"] == "bỏ"]
+        removed = [c for c in report["config_changes"] if c["change"] == "removed"]
         self.assertEqual([c["key"] for c in removed], ["old.key"])
         self.assertIn("config-key-removed", self.kinds(report))
 
@@ -449,7 +449,7 @@ class RangeTest(ScanCase):
         with contextlib.redirect_stderr(err):
             code = pr_scan.main(["--repo", self.repo.path, "--base", "nope", "--head", "main"])
         self.assertEqual(code, 2)
-        self.assertIn("không tìm thấy ref: nope", err.getvalue())
+        self.assertIn("ref not found: nope", err.getvalue())
 
     def test_patch_file_folder_is_created(self):
         self.repo.write("a.txt", "one\n")

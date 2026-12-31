@@ -13,3 +13,17 @@ plugins/language/hooks/translate.test.ts :: .* :: test data: Vietnamese prompts 
 plugins/language/tests/trial-prompts.md :: ^\| \d+( \([^|]*\))? \| :: rows of the trial table: the prompts to type are Vietnamese
 plugins/language/README.md :: mã là K7M2QP\. :: example of a typed prompt and of the original kept beside its translation
 plugins/language/README.md :: ^- (phiếu yêu cầu = change request|bàn giao = handover)$ :: the two example lines of a glossary file, whose terms are Vietnamese
+
+# Plugin code-review: reports written before the translation keep their Vietnamese names and are still read.
+plugins/code-review/scripts/obsidian_note.py :: \(\?:Nghiệp vụ\|Business\) :: the heading of section 1 in an older report
+plugins/code-review/scripts/obsidian_note.py :: ^FLOW_COLUMN = \("Nghiệp vụ", "luồng", "Business flow"\)$ :: the flow column names of an older report
+plugins/code-review/scripts/obsidian_note.py :: ^CHANGE_COLUMN = \("Thay đổi", "Change"\)$ :: the change column name of an older report
+plugins/code-review/scripts/obsidian_note.py :: ^LEVEL_COLUMN = \("Mức", "Level"\)$ :: the level column name of an older report
+plugins/code-review/scripts/obsidian_note.py :: \(\?:nay\|sau đó\|giờ\|now\) :: words that start the "after" half in the running text of a Vietnamese report
+plugins/code-review/scripts/obsidian_note.py :: ^NOT_PUSHED = \("chưa đẩy", "not pushed"\)$ :: the old ending of the push state, still recognised
+plugins/code-review/tests/test_obsidian_note.py :: ^\s*"(\*\*)?([Tt]rước|Mới|đổi|giá)[^"]*": "[^"]*",$ :: test data: Vietnamese before/after cells are the input of split_change
+plugins/code-review/tests/test_obsidian_note.py :: \| x \| Trước: a\. Nay: b \| :: test data: a Vietnamese cell in a table outside section 1 is left as it is
+plugins/code-review/tests/test_obsidian_note.py :: \("## 1\. Nghiệp vụ", "## 1\. Business"\) :: test input: the old heading of section 1 is still found
+plugins/code-review/tests/test_obsidian_note.py :: ^\s*for flow in \("Nghiệp vụ", "luồng"\):$ :: test input: the old flow column names are still read
+plugins/code-review/tests/test_obsidian_note.py :: ## 1\. Nghiệp vụ.*\| \{flow\} \| Thay đổi \| Mức \| :: test input: the header of an older report
+plugins/code-review/tests/test_obsidian_note.py :: ", còn 1 commit chưa đẩy" :: test input: the old ending of the push state

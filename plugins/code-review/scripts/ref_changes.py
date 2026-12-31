@@ -60,15 +60,15 @@ def resolve_ref(repo, name):
     """-> (ref, sha, kind) for a tag, a branch (origin/<name> first) or a commit."""
     name = (name or "").strip()
     if not name:
-        raise ps.ScanError("ref rỗng")
+        raise ps.ScanError("empty ref")
     tag = run(repo, ["rev-parse", "--verify", "--quiet", f"refs/tags/{name}^{{commit}}"], check=False).strip()
     if tag:
         return name, tag, "tag"
     try:
         ref, sha = bc.resolve_branch(repo, name)
     except ps.ScanError:
-        raise ps.ScanError(f"không tìm thấy tag/nhánh/commit {name} "
-                           f"(thử: git fetch origin --tags {name})") from None
+        raise ps.ScanError(f"tag/branch/commit not found: {name} "
+                           f"(try: git fetch origin --tags {name})") from None
     if re.fullmatch(r"[0-9a-f]{7,40}", name) and sha.startswith(name):
         return name, sha, "commit"
     return ref, sha, "branch" if ref != "HEAD" else "commit"
@@ -141,7 +141,7 @@ def commits_between(repo, a, b, ctx, target_envs, net_paths):
 def tickets(commits):
     groups = {}
     for d in commits:
-        for key in d["tickets"] or ["(không ticket)"]:
+        for key in d["tickets"] or ["(no ticket)"]:
             groups.setdefault(key, []).append(d["short"])
     return [{"ticket": k, "commits": v} for k, v in groups.items()]
 
@@ -298,7 +298,7 @@ def config_snippet(rows, required, kept=None):
                     removed.append(f"# {prefix}.*")
                 continue
             removed.append(f"# {r['key']}")
-        for title, change in (("thêm", "added"), ("đổi (giá trị cũ ở comment)", "changed")):
+        for title, change in (("added", "added"), ("changed (old value in the comment)", "changed")):
             lines = []
             for r in items:
                 if r["change"] != change:
@@ -307,19 +307,19 @@ def config_snippet(rows, required, kept=None):
                 line = f"{key}={r['new']}"
                 notes = [f"profile {profile}"] if profile else []
                 if change == "changed":
-                    notes.append(f"cũ: {r['old']}")
+                    notes.append(f"old: {r['old']}")
                 lines.append(line + (f"    # {'; '.join(notes)}" if notes else ""))
             if lines:
                 out += [f"# --- {title} ---"] + lines
         if removed:
-            out += ["# --- bỏ ---"] + removed
+            out += ["# --- removed ---"] + removed
         out.append("")
     needed = []
     for r in required:
         if not r.get("packaged_in") and r["key"] not in needed:
             needed.append(r["key"])
     if needed:
-        out += ["# ===== bắt buộc khai báo trên môi trường (code đọc, không có default) ====="]
+        out += ["# ===== must be defined on the environment (read by code, no default) ====="]
         out += [f"{k}=" for k in needed] + [""]
     return "\n".join(out).rstrip() + "\n" if out else ""
 
@@ -511,7 +511,7 @@ def sql_ops(text):
                 if op == "rename_table":
                     row["detail"] = f"→ {_name(m.group(2))}"
                 if op in ("update_data", "delete_data") and not re.search(r"\bwhere\b", low):
-                    row["detail"] = "không có WHERE"
+                    row["detail"] = "no WHERE"
                 ops.append(row)
                 break
         else:
@@ -619,7 +619,7 @@ def _lb_change(kind, a, inner, cid):
     elif kind == "sqlFile":
         row["detail"] = a.get("path")
     elif kind in ("update", "delete") and "<where" not in inner:
-        row["detail"] = "không có WHERE"
+        row["detail"] = "no WHERE"
     return [row]
 
 
@@ -752,7 +752,7 @@ def exposure(data_all, endpoint_list):
                 out.setdefault(name, set()).add(label)
     for name, d in data_all.items():
         if WIRE_PATH_RE.search(d["file"]) or bc.MESSAGE_PATH_RE.search(d["file"]):
-            out.setdefault(name, set()).add("gói " + os.path.dirname(d["file"]).rsplit("/", 1)[-1])
+            out.setdefault(name, set()).add("package " + os.path.dirname(d["file"]).rsplit("/", 1)[-1])
     queue = list(out)
     while queue:
         parent = queue.pop()
@@ -782,15 +782,15 @@ def diff_data(old, new, endpoint_list):
             row.update(change="added" if a is None else "removed", fields=sorted((b or a)["fields"]))
         else:
             added, removed, changed = ji.diff_fields(a["fields"], b["fields"])
-            breaking = [f"thêm field bắt buộc {f['field']}" for f in added if f["required"]]
-            breaking += [f"bỏ field {f['field']}" for f in removed]
+            breaking = [f"new required field {f['field']}" for f in added if f["required"]]
+            breaking += [f"removed field {f['field']}" for f in removed]
             for f in changed:
                 if "type" in f["what"]:
-                    breaking.append(f"đổi kiểu {f['field']}: {f['old']['type']} → {f['new']['type']}")
+                    breaking.append(f"type change {f['field']}: {f['old']['type']} → {f['new']['type']}")
                 if "json" in f["what"]:
-                    breaking.append(f"đổi tên JSON {f['field']}")
+                    breaking.append(f"JSON name change {f['field']}")
                 if "validation" in f["what"] and f["new"]["required"] and not f["old"]["required"]:
-                    breaking.append(f"{f['field']} thành bắt buộc")
+                    breaking.append(f"{f['field']} is now required")
             row.update(change="changed", added=added, removed=removed, changed=changed,
                        breaking=breaking if row["exposed"] else [],
                        internal_changes=[] if row["exposed"] else breaking)
@@ -817,14 +817,14 @@ def consistency(entities_now, entity_rows, enum_rows, ops, has_migrations, known
             if row["change"] == "added" and row["table"].lower() not in covered_tables \
                     and not known(row["table"]):
                 out.append(ps.finding("medium", "entity-table-without-migration", row["file"], None,
-                                      f"entity mới {row['entity']} (bảng `{row['table']}`) nhưng không thấy migration "
-                                      "tạo bảng trong dải này: kiểm tra ddl-auto hoặc migration ở nơi khác"))
+                                      f"new entity {row['entity']} (table `{row['table']}`) but no migration in this "
+                                      "range creates the table: check ddl-auto or a migration elsewhere"))
             for col in row.get("added", []):
                 if (row["table"].lower(), col["column"]) not in covered_cols \
                         and not col["column"].startswith("<embedded") and not known(col["column"]):
                     out.append(ps.finding("medium", "entity-column-without-migration", row["file"], None,
-                                          f"{row['entity']}.{col['field']} → `{row['table']}.{col['column']}` mới "
-                                          "nhưng không thấy migration thêm cột trong dải này"))
+                                          f"{row['entity']}.{col['field']} → `{row['table']}.{col['column']}` is new "
+                                          "but no migration in this range adds the column"))
     mapped = {}
     for name, e in entities_now.items():
         for col, info in e["columns"].items():
@@ -836,10 +836,10 @@ def consistency(entities_now, entity_rows, enum_rows, ops, has_migrations, known
                 and not (op["op"] == "change_column" and op.get("new_column") == c):
             name, info, file = mapped[(t, c)]
             out.append(ps.finding("high", "migration-drops-mapped-column", file, None,
-                                  f"migration {op['op']} `{t}.{c}` nhưng entity {name}.{info['field']} vẫn map cột này"))
+                                  f"migration {op['op']} `{t}.{c}` but entity {name}.{info['field']} still maps this column"))
         if op["op"] in ("drop_table", "rename_table") and t in tables_now:
             out.append(ps.finding("high", "migration-drops-mapped-table", "-", None,
-                                  f"migration {op['op']} `{t}` nhưng entity {tables_now[t]} vẫn map bảng này"))
+                                  f"migration {op['op']} `{t}` but entity {tables_now[t]} still maps this table"))
     persisted = {}
     for name, e in entities_now.items():
         for info in e["columns"].values():
@@ -857,11 +857,11 @@ def consistency(entities_now, entity_rows, enum_rows, ops, has_migrations, known
         gone = [x for x in old if x not in new]
         if gone:
             out.append(ps.finding("high", "enum-persisted-constant-removed", row.get("file") or "-", None,
-                                  f"enum {simple} bỏ {', '.join(gone)} nhưng được lưu DB qua "
-                                  f"{', '.join(sorted(n for n, _ in uses))}: dòng cũ mang giá trị này sẽ lỗi khi đọc"))
+                                  f"enum {simple} removes {', '.join(gone)} but is stored in the DB through "
+                                  f"{', '.join(sorted(n for n, _ in uses))}: old rows with this value fail to read"))
         if any(kind == "ORDINAL" for _, kind in uses) and new[:len(old)] != old:
             out.append(ps.finding("high", "enum-ordinal-reordered", row.get("file") or "-", None,
-                                  f"enum {simple} lưu theo ORDINAL mà thứ tự hằng đổi: dữ liệu cũ đọc ra sai giá trị"))
+                                  f"enum {simple} is stored by ORDINAL and the constant order changed: old data reads the wrong value"))
     return out
 
 
@@ -873,14 +873,14 @@ def changes(repo, frm="auto", to="HEAD", dialect_flag="auto", target_envs=bc.DEF
     if not frm or frm == "auto":
         tag = previous_tag(repo, to_sha)
         if not tag:
-            raise ps.ScanError(f"không tìm được tag trước {to_ref}; nêu --from")
+            raise ps.ScanError(f"no tag found before {to_ref}; give --from")
         frm = tag
     from_ref, from_sha, from_kind = resolve_ref(repo, frm)
     if from_sha == to_sha:
-        raise ps.ScanError(f"{from_ref} và {to_ref} cùng commit {to_sha[:8]}: không có thay đổi")
+        raise ps.ScanError(f"{from_ref} and {to_ref} are the same commit {to_sha[:8]}: no changes")
     merge_base = run(repo, ["merge-base", from_sha, to_sha], check=False).strip()
     if not merge_base:
-        raise ps.ScanError("hai ref không có commit chung")
+        raise ps.ScanError("the two refs have no common commit")
     ancestor = merge_base == from_sha
     dialect, dialect_source = ps.resolve_dialect(repo, to_sha, dialect_flag)
     ctx = {"dialect": dialect}
@@ -1063,7 +1063,7 @@ def discover(parent, frm, to):
             to_ref, to_sha, _ = resolve_ref(path, to)
             f = frm if frm and frm != "auto" else previous_tag(path, to_sha)
             if not f:
-                raise ps.ScanError("không có tag trước")
+                raise ps.ScanError("no earlier tag")
             from_ref, from_sha, _ = resolve_ref(path, f)
         except ps.ScanError as exc:
             rows.append({**row, "status": "skip", "reason": str(exc)})
@@ -1101,8 +1101,8 @@ def cross(reports):
                         rows.append({"kind": "api", "provider": rx, "consumer": y["range"]["repo"],
                                      "what": f"{e['method']} {tail}", "change": e["change"],
                                      "detail": "; ".join(e.get("breaking") or []) or (
-                                         "đổi " + ", ".join(d["field"] for d in e.get("differences", []))
-                                         if e["change"] == "changed" else "bị bỏ"),
+                                         "changed " + ", ".join(d["field"] for d in e.get("differences", []))
+                                         if e["change"] == "changed" else "removed"),
                                      "consumer_side": f"{f['client']} · {f['handler']}"})
     # One row per topic: the services whose config changed it, and every other service configuring it.
     topics = {}
@@ -1123,7 +1123,7 @@ def cross(reports):
         if len(t["changed"]) + len(t["configured"]) < 2:
             continue
         rows.append({"kind": "topic", "provider": ", ".join(sorted(t["changed"])),
-                     "consumer": ", ".join(sorted(t["configured"])) or "(chỉ các service đổi)", "what": v,
+                     "consumer": ", ".join(sorted(t["configured"])) or "(only the changed services)", "what": v,
                      "change": "; ".join(sorted({d.split(": ", 1)[1] for d in t["changed"].values()})),
                      "detail": "; ".join(f"{r}: {d}" for r, d in sorted(t["changed"].items())),
                      "consumer_side": ", ".join(f"{r}: {k}" for r, k in sorted(t["configured"].items())) or "-"})
@@ -1132,8 +1132,8 @@ def cross(reports):
 
 def render_cross(rows):
     if not rows:
-        return "Không thấy liên hệ giữa các service (endpoint đổi có Feign gọi tới, topic dùng chung).\n"
-    lines = ["| Loại | Service đổi | Service bị ảnh hưởng | Endpoint / topic | Thay đổi | Phía bị ảnh hưởng |",
+        return "No link found between the services (changed endpoints called through Feign, shared topics).\n"
+    lines = ["| Kind | Changed service | Affected service | Endpoint / topic | Change | Affected side |",
              "|---|---|---|---|---|---|"]
     for r in rows:
         lines.append(f"| {r['kind']} | {r['provider']} | {r['consumer']} | `{r['what']}` | {r['detail']} | "
@@ -1238,7 +1238,7 @@ def main(argv=None):
                 with open(path, encoding="utf-8") as fh:
                     reports.append(json.load(fh))
         except (OSError, ValueError) as exc:
-            print(f"ref_changes: không đọc được {path}: {exc}", file=sys.stderr)
+            print(f"ref_changes: cannot read {path}: {exc}", file=sys.stderr)
             return 2
         rows = cross(reports)
         if args.format == "json":
@@ -1252,7 +1252,7 @@ def main(argv=None):
         try:
             rows = discover(args.discover, args.frm, args.to)
         except OSError as exc:
-            print(f"ref_changes: không đọc được {args.discover}: {exc.strerror or exc}", file=sys.stderr)
+            print(f"ref_changes: cannot read {args.discover}: {exc.strerror or exc}", file=sys.stderr)
             return 2
         if args.format == "text":
             for x in rows:
@@ -1282,7 +1282,7 @@ def main(argv=None):
         print(f"ref_changes: {exc}", file=sys.stderr)
         return 2
     except OSError as exc:
-        print(f"ref_changes: không ghi được {written}: {exc.strerror or exc}", file=sys.stderr)
+        print(f"ref_changes: cannot write {written}: {exc.strerror or exc}", file=sys.stderr)
         return 2
     if args.format == "text":
         sys.stdout.write(render_text(report))

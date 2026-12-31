@@ -86,7 +86,7 @@ class ClassificationTest(CompareCase):
         c = report["commits"]
         self.assertEqual([d["short"] for d in c["missing"]], [missing])
         self.assertEqual({(d["subject"], d["how"], d["target"]) for d in c["already_on_target"]},
-                         {("PROJ-2 fix price rounding", "cùng nội dung", same_on_target),
+                         {("PROJ-2 fix price rounding", "same content", same_on_target),
                           ("PROJ-1 archive job", "cherry-pick -x", picked_on_target)})
         self.assertEqual([(d["short"], d["target"]["subject"]) for d in c["maybe_on_target"]],
                          [(maybe, "fix null check")])
@@ -242,7 +242,7 @@ class ReleaseChecksTest(CompareCase):
                 "class CleanupTask {\n  @Scheduled(cron = \"0 0 * * * *\")\n  void run() { repo.deleteByCreatedBefore(x); }\n}\n")
         r.commit("cleanup")
         areas = self.compare()["commits"]["missing"][0]["areas"]
-        self.assertEqual(areas, ["job định kỳ", "tiền/giá", "xóa dữ liệu"])
+        self.assertEqual(areas, ["data deletion", "money/price", "scheduled job"])
 
     def test_kafka_consumer_adds_the_offset_key_to_check(self):
         self.repo.write(f"{J}/OrderConsumer.java",
@@ -290,7 +290,7 @@ class CliTest(CompareCase):
         self.assertIn("git fetch origin nope", err)
         code, _, err = self.run_main(["--repo", tempfile.mkdtemp(prefix="bc-empty-")])
         self.assertEqual(code, 2)
-        self.assertIn("không phải git repository", err)
+        self.assertIn("not a git repository", err)
 
 
 class UnitTest(unittest.TestCase):

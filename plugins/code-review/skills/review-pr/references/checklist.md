@@ -1,130 +1,130 @@
-# Checklist review (Spring Boot và front-end)
+# Review checklist (Spring Boot and front-end)
 
-Dùng sau khi chạy `pr_scan.py`. Chỉ kiểm tra những mục mà diff có chạm tới. Mỗi kết luận phải
-gắn với file và dòng thật; nếu không chắc, đọc file gốc trước khi kết luận.
+Use after running `pr_scan.py`. Check only the items the diff touches. Every conclusion must be
+tied to a real file and line; when unsure, read the source file before concluding.
 
 ## Migration (Flyway / Liquibase)
 
-- Migration đã có trên nhánh đích có bị sửa hoặc xóa không? Đây là lỗi, không phải gợi ý: đổi
-  checksum làm hỏng môi trường đã chạy. Sửa bằng migration mới.
-- Thêm cột `NOT NULL` mà không `DEFAULT`: lỗi nếu bảng có dữ liệu.
-- Đổi tên cột/bảng hoặc đổi kiểu: code đang chạy (bản cũ) sẽ lỗi trong lúc rolling deploy. Cần
-  giai đoạn mở rộng (thêm mới, ghi cả hai, đọc mới, bỏ cũ) tách qua nhiều lần deploy.
-- `DROP`, `TRUNCATE`: xác nhận không còn code đọc; có bản sao lưu.
-- `UPDATE` / `DELETE` không có `WHERE`, hoặc `WHERE` quá rộng: đếm dòng trên bản sao trước.
-- Migration chạy với code: migration phải tương thích với bản code cũ đang chạy song song.
-- Khóa ngoại mới: thứ tự xóa dữ liệu, dữ liệu mồ côi.
-- UNIQUE mới: chạy câu kiểm trùng trước (`SELECT col, COUNT(*) ... GROUP BY col HAVING COUNT(*) > 1`),
-  chỉ trên bản ghi còn hiệu lực nếu có xóa mềm.
+- Was a migration already on the target branch modified or deleted? That is a defect, not a suggestion: changing
+  the checksum breaks environments that already ran it. Fix with a new migration.
+- Adding a `NOT NULL` column without a `DEFAULT`: fails if the table has data.
+- Renaming a column/table or changing a type: the running code (old version) fails during a rolling deploy. It needs
+  an expand phase (add the new one, write both, read the new one, drop the old one) spread over several deploys.
+- `DROP`, `TRUNCATE`: confirm no code still reads it; there is a backup.
+- `UPDATE` / `DELETE` without `WHERE`, or with a `WHERE` that is too broad: count the rows on a copy first.
+- A migration running with code: the migration must be compatible with the old code still running alongside.
+- New foreign key: order of data deletion, orphan data.
+- New UNIQUE: run the duplicate check first (`SELECT col, COUNT(*) ... GROUP BY col HAVING COUNT(*) > 1`),
+  on live records only if there is soft delete.
 
 ### Liquibase
 
-- Changeset được nhận diện bằng `id` + `author` + **đường dẫn file**: đổi đường dẫn include, đổi tên
-  file hay sửa changeset đã chạy đều làm changeset chạy lại hoặc lỗi checksum.
-- Changelog master chỉ được **thêm** include. Thứ tự chạy là thứ tự khai báo, không phải thứ tự số:
-  thêm `024` sau `9999` vẫn chạy đúng nhưng dễ nhầm cho người sau.
-- File change mới phải được include (trừ khi dùng `includeAll`).
-- `dbms:` phải nhất quán: changeset tạo ràng buộc mới có `dbms: mariadb` mà changeset bỏ ràng buộc cũ
-  không có → trên DB khác, ràng buộc cũ bị bỏ mà không có cái mới.
-- `dropTable` an toàn hơn khi có precondition (bảng tồn tại và rỗng, `onFail: MARK_RAN`).
-- Thay đổi không tự đảo được (`sql`, `update`, `delete`, `drop*`, `modifyDataType`) nên có `rollback`.
+- A changeset is identified by `id` + `author` + **file path**: changing an include path, renaming a
+  file or editing a changeset that already ran all make the changeset run again or fail the checksum.
+- The master changelog only gets includes **added**. The run order is the declaration order, not the number order:
+  adding `024` after `9999` still runs correctly but easily confuses the next person.
+- A new change file must be included (unless `includeAll` is used).
+- `dbms:` must be consistent: a changeset creating a new constraint has `dbms: mariadb` while the changeset dropping the old constraint
+  has none → on another DB, the old constraint is dropped with no new one.
+- `dropTable` is safer with a precondition (the table exists and is empty, `onFail: MARK_RAN`).
+- Changes that cannot be reversed automatically (`sql`, `update`, `delete`, `drop*`, `modifyDataType`) should have a `rollback`.
 
 ### Flyway
 
-- Phiên bản mới phải lớn hơn bản lớn nhất trên nhánh đích, và không trùng; nếu không, Flyway từ chối
-  khi khởi động (trừ khi bật `outOfOrder`).
+- A new version must be greater than the highest on the target branch, and not duplicated; otherwise Flyway refuses
+  at startup (unless `outOfOrder` is on).
 
-### Theo DB
+### Per DB
 
-- **MariaDB/MySQL**: `MODIFY`/`CHANGE` và cột sinh `PERSISTENT`/`STORED` dựng lại cả bảng (COPY); tạo
-  index thường chạy online nhưng lâu và chờ metadata lock. Bảng lớn trên production cần cửa sổ bảo trì.
-  `ADD COLUMN` ở cuối bảng thường nhanh (instant, MariaDB 10.3+).
-- **PostgreSQL**: `CREATE INDEX CONCURRENTLY` (không chạy trong transaction; Liquibase cần
-  `runInTransaction: false`); `ALTER COLUMN TYPE` khóa bảng và có thể ghi lại toàn bộ bảng.
+- **MariaDB/MySQL**: `MODIFY`/`CHANGE` and `PERSISTENT`/`STORED` generated columns rebuild the whole table (COPY); creating
+  an index usually runs online but takes long and waits for a metadata lock. Large tables on production need a maintenance window.
+  `ADD COLUMN` at the end of a table is usually fast (instant, MariaDB 10.3+).
+- **PostgreSQL**: `CREATE INDEX CONCURRENTLY` (does not run inside a transaction; Liquibase needs
+  `runInTransaction: false`); `ALTER COLUMN TYPE` locks the table and may rewrite the whole table.
 
 ## Kafka
 
-- Consumer group **mới** (hoặc đổi `group-id`) chưa có offset: hành vi lần chạy đầu theo
-  `auto-offset-reset` **của môi trường** (đối chiếu bước 4). `earliest` = đọc lại toàn bộ lịch sử còn
-  trong retention, với `concurrency` luồng song song. Chốt offset (đặt `latest` riêng, hoặc seek) trước.
-- Consumer phải idempotent; message cũ có dữ liệu không còn hợp lệ sẽ rơi vào DLQ.
-- Đổi tên topic: kiểm tra môi trường có ghi đè key không (đổi trong code có tác dụng không), topic mới
-  đã tồn tại trên từng cụm chưa, producer/consumer ở service khác đã đổi chưa. Topic chưa tồn tại có thể
-  làm producer chặn tới `max.block.ms` mỗi message.
-- Tên topic hardcode trong Java không đổi được theo môi trường.
+- A **new** consumer group (or a changed `group-id`) has no offset yet: behaviour of the first run follows
+  the **environment's** `auto-offset-reset` (cross-check step 4). `earliest` = read again the whole history still
+  within retention, with `concurrency` threads in parallel. Settle the offset (set `latest` for it, or seek) first.
+- The consumer must be idempotent; old messages with data no longer valid will fall into the DLQ.
+- Topic rename: check whether an environment overrides the key (does the change in code take effect), whether the new topic
+  already exists on every cluster, whether producers/consumers in other services have changed. A topic that does not exist can
+  make the producer block up to `max.block.ms` per message.
+- A topic name hardcoded in Java cannot be changed per environment.
 
-## Entity và mapping JPA
+## Entities and JPA mapping
 
-- `@Column` / `@Table` / quan hệ đổi: đối chiếu với migration; cột có trong entity mà không có
-  trong DB sẽ lỗi lúc chạy (nếu `ddl-auto=validate`).
-- `FetchType.EAGER`, quan hệ `@OneToMany` không `fetch = LAZY`: nguy cơ N+1 hoặc tải thừa.
-- `spring.jpa.open-in-view=true`: lazy load ngoài transaction, che giấu N+1.
-- `ddl-auto=update|create|create-drop` ngoài môi trường dev: schema bị sửa ngầm, phải dừng.
-- Xóa mềm bằng `@SQLRestriction`/`@Where`: chỉ áp dụng cho JPQL/Criteria; mọi native query phải tự
-  lọc `deleted_at IS NULL`.
+- `@Column` / `@Table` / relation changes: check against the migration; a column present in the entity but not
+  in the DB fails at run time (if `ddl-auto=validate`).
+- `FetchType.EAGER`, a `@OneToMany` relation without `fetch = LAZY`: risk of N+1 or over-loading.
+- `spring.jpa.open-in-view=true`: lazy loading outside the transaction, hides N+1.
+- `ddl-auto=update|create|create-drop` outside the dev environment: the schema is changed silently, must stop.
+- Soft delete with `@SQLRestriction`/`@Where`: applies to JPQL/Criteria only; every native query must
+  filter `deleted_at IS NULL` itself.
 
 ## Config (application*.yml / .properties / helm values / .env)
 
-- Key mới mà code đọc (`@Value`, `@ConfigurationProperties`) không có giá trị ở mọi môi trường
-  liên quan: app không khởi động. Kiểm tra từng môi trường (staging, uat, production).
-- Key bị bỏ mà code còn đọc: lỗi khởi động hoặc giá trị mặc định ngầm.
-- Placeholder `${...}` không có default và không có biến môi trường tương ứng.
-- Secret viết thẳng (password, token, key): chuyển sang biến môi trường hoặc secret store. Báo tên
-  key, không báo giá trị.
-- Actuator: `exposure.include=*` ngoài dev là lộ endpoint nhạy cảm.
-- Staging trỏ vào URL/DB của production: dừng, đây là lỗi nghiêm trọng.
-- Log level `DEBUG`/`TRACE` cho package nghiệp vụ: lộ dữ liệu và chậm.
+- A new key the code reads (`@Value`, `@ConfigurationProperties`) with no value in every relevant
+  environment: the app does not start. Check each environment (staging, uat, production).
+- A removed key the code still reads: startup error or a silent default.
+- A `${...}` placeholder with no default and no matching environment variable.
+- A hardcoded secret (password, token, key): move it to an environment variable or a secret store. Report the
+  key name, not the value.
+- Actuator: `exposure.include=*` outside dev exposes sensitive endpoints.
+- Staging pointing at a production URL/DB: stop, this is a serious defect.
+- Log level `DEBUG`/`TRACE` for business packages: leaks data and is slow.
 
-## API và tương thích
+## API and compatibility
 
-- Endpoint bị bỏ hoặc đổi path/method: client cũ lỗi. Có cần giữ bản cũ tạm thời không.
-- Thêm trường bắt buộc vào request: client cũ lỗi.
-- Đổi kiểu hoặc tên trường response: client có thể vỡ.
-- DTO: có trả entity trực tiếp ra API không (lộ trường nội bộ, lazy load lỗi).
-- Validation: `@Valid` / `@Validated` có còn đó không.
+- An endpoint removed or with changed path/method: old clients fail. Whether the old one must be kept for a while.
+- A required field added to a request: old clients fail.
+- A response field's type or name changed: clients may break.
+- DTO: is an entity returned straight from the API (exposes internal fields, lazy-load errors).
+- Validation: are `@Valid` / `@Validated` still there.
 
-## Transaction và concurrency
+## Transaction and concurrency
 
-- `@Transactional` thêm/bỏ: kiểm tra phạm vi, rollback, `readOnly`, gọi nội bộ (self-invocation)
-  không qua proxy.
-- `@Async`, `@Scheduled`, listener (Kafka, Rabbit): kiểm tra chạy nhiều instance cùng lúc (cần
-  khóa phân tán hoặc idempotent).
-- Gọi HTTP ra ngoài không có timeout (`RestTemplate()`, `WebClient.create()`), không retry có kiểm soát.
+- `@Transactional` added/removed: check the scope, rollback, `readOnly`, internal calls (self-invocation)
+  that do not go through the proxy.
+- `@Async`, `@Scheduled`, listeners (Kafka, Rabbit): check running several instances at once (needs
+  a distributed lock or idempotency).
+- Outgoing HTTP calls without a timeout (`RestTemplate()`, `WebClient.create()`), without controlled retry.
 
-## Bảo mật
+## Security
 
-- `permitAll()` hoặc `csrf().disable()` mới: có chủ đích không.
-- Log có in token, password, thông tin cá nhân không.
-- Kiểm tra quyền ở tầng service, không chỉ controller.
-- SQL nối chuỗi (native query ghép tham số): nguy cơ injection.
+- New `permitAll()` or `csrf().disable()`: is it intended.
+- Do logs print tokens, passwords, personal data.
+- Permission checks at the service layer, not only in the controller.
+- String-concatenated SQL (native query with parameters glued in): injection risk.
 
-## Hiệu năng
+## Performance
 
-- Vòng lặp gọi repository (N+1); `findAll()` không phân trang.
-- Query không có điều kiện index trên bảng lớn.
-- Load toàn bộ kết quả vào bộ nhớ khi chỉ cần đếm hoặc stream.
+- Loops calling a repository (N+1); `findAll()` without paging.
+- Queries without an indexed condition on a large table.
+- Loading the whole result into memory when only a count or a stream is needed.
 
 ## Front-end (React/Next.js, Vue/Nuxt, Angular, Svelte)
 
-- **Bảo mật**: HTML thô (`dangerouslySetInnerHTML`, `v-html`, `innerHTML`, `{@html}`) chỉ với dữ liệu đã làm
-  sạch; URL từ dữ liệu trong `href`/`src` (`javascript:`); token không ở `localStorage`/`sessionStorage`;
-  biến `NEXT_PUBLIC_*`/`VITE_*`/`REACT_APP_*` không mang secret (đóng gói vào bundle); `target=_blank` có
+- **Security**: raw HTML (`dangerouslySetInnerHTML`, `v-html`, `innerHTML`, `{@html}`) only with sanitised
+  data; URLs from data in `href`/`src` (`javascript:`); no tokens in `localStorage`/`sessionStorage`;
+  `NEXT_PUBLIC_*`/`VITE_*`/`REACT_APP_*` variables carry no secrets (baked into the bundle); `target=_blank` has
   `rel="noopener noreferrer"`.
-- **Quyền**: trang/route mới có guard (middleware, `canActivate`, `beforeEach`, layout bảo vệ); guard bị bỏ
-  thì trang nào lộ ra; ẩn nút không thay cho kiểm quyền ở backend.
-- **Hợp đồng API**: đường dẫn, method, payload, tên field khớp backend đang chạy; xử lý mã lỗi mới; phân trang.
-- **State và effect**: dependency của `useEffect`/`watch` đủ và đúng; closure cũ; cập nhật state sau khi
-  unmount; nhiều request trả về không theo thứ tự; form gửi hai lần; loading/error state.
-- **Dữ liệu hiển thị**: số tiền, ngày giờ, múi giờ, làm tròn; parse số/ngày mất giá trị; i18n key mới có đủ
-  ở mọi ngôn ngữ.
-- **Build và cấu hình**: biến môi trường mới có trong `.env.*`/Helm/pipeline; biến public đổi thì phải build
-  lại; `next.config`/`vite.config`/middleware đổi; major bump dependency; lockfile đổi mà `package.json` không.
-- **Hiệu năng**: render lại cả danh sách, thiếu `key`, gọi API trong vòng lặp, bundle lớn do import cả thư viện.
+- **Permissions**: new pages/routes have a guard (middleware, `canActivate`, `beforeEach`, protected layout); if a guard is removed,
+  which page is exposed; hiding a button is no substitute for a permission check in the backend.
+- **API contract**: paths, methods, payloads, field names match the running backend; new error codes are handled; paging.
+- **State and effects**: `useEffect`/`watch` dependencies complete and correct; stale closures; state updated after
+  unmount; several requests returning out of order; a form submitted twice; loading/error state.
+- **Displayed data**: amounts, date and time, time zones, rounding; number/date parsing that loses values; new i18n keys present
+  in every language.
+- **Build and configuration**: new environment variables are in `.env.*`/Helm/pipeline; a changed public variable needs
+  a rebuild; `next.config`/`vite.config`/middleware changes; major dependency bumps; lockfile changed while `package.json` is not.
+- **Performance**: whole list re-rendered, missing `key`, API calls in a loop, large bundle from importing a whole library.
 
-## Phân loại mức độ
+## Levels
 
-- **Cần sửa (🔴)**: migration cũ bị đổi; include đã có bị đổi đường dẫn; mất dữ liệu có thể xảy ra;
-  app không khởi động; secret lộ (cả biến public của front-end); XSS; trang mất bảo vệ đăng nhập; staging trỏ production; API vỡ client đang chạy mà không có kế hoạch;
-  consumer mới đọc lại toàn bộ lịch sử topic; xung đột merge.
-- **Nên cải thiện (🟡)**: hiệu năng, transaction chưa rõ, thiếu timeout, thiếu validation.
-- **Gợi ý nhỏ (🟢)**: đặt tên, comment, magic number, method quá dài.
+- **Must fix (🔴)**: old migration changed; existing include path changed; data loss possible;
+  app does not start; secret exposed (front-end public variables too); XSS; a page loses login protection; staging points at production; API breaks running clients with no plan;
+  a new consumer reads the whole topic history again; merge conflict.
+- **Should improve (🟡)**: performance, unclear transaction, missing timeout, missing validation.
+- **Minor suggestions (🟢)**: naming, comments, magic numbers, overly long methods.

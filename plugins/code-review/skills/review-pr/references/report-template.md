@@ -1,163 +1,163 @@
-# Review PR #<số PR> — <tên repo>
+# Review PR #<PR number> — <repo name>
 
 | | |
 |---|---|
-| **PR** | #<số> `<tiêu đề PR>` — <trạng thái>; hoặc "không có thông tin (chưa đọc Bitbucket)" |
-| **Nhánh** | `<head>` (`<head sha 8>`) → `<base>` (`<base sha 8>`) |
-| **Phạm vi** | N commit · F file · **+A / −R** |
-| **Tác giả commit** | <tên tác giả> (<ngày đầu> – <ngày cuối>) |
-| **Merge** | <✅ sạch / ❌ xung đột: `<file>`> (Bitbucket: <canMerge, vetoes> · thử merge local: <clean/conflict>); <có/không đụng `pom.xml`/Gradle> |
-| **CI** | <SUCCESSFUL n, FAILED n> / ⚠️ **không có build status nào** — chưa có bằng chứng build/test xanh / không có thông tin |
+| **PR** | #<number> `<PR title>` — <state>; or "no information (Bitbucket not read)" |
+| **Branches** | `<head>` (`<head sha 8>`) → `<base>` (`<base sha 8>`) |
+| **Scope** | N commits · F files · **+A / −R** |
+| **Commit authors** | <author names> (<first day> – <last day>) |
+| **Merge** | <✅ clean / ❌ conflict: `<file>`> (Bitbucket: <canMerge, vetoes> · local trial merge: <clean/conflict>); <touches / does not touch `pom.xml`/Gradle> |
+| **CI** | <SUCCESSFUL n, FAILED n> / ⚠️ **no build status at all** — no evidence yet of a green build/test / no information |
 | **Stack** | <Spring Boot / Next.js / Vue / ...> (`range.stack`) |
-| **DB** | <MariaDB / PostgreSQL / ...> (<tự nhận từ JDBC URL/driver hoặc chỉ định>); front-end: "—" |
+| **DB** | <MariaDB / PostgreSQL / ...> (<detected from the JDBC URL/driver, or specified>); front-end: "—" |
 
-> <Một đến hai câu: PR này thực chất làm gì, có phải PR dọn dẹp hay không, có migration / đổi topic / đổi hợp đồng API không.>
+> <One or two sentences: what this PR really does, whether it is a clean-up PR or not, whether there is a migration / a topic change / an API contract change.>
 
 ---
 
-## 1. Tác dụng của từng commit
+## 1. What each commit does
 
-Nhóm các commit theo chủ đề (ví dụ: hợp đồng API, sửa lỗi theo yêu cầu, thay đổi lớn). Mỗi nhóm một
-bảng; mỗi commit một dòng, giữ thứ tự thời gian trong nhóm.
+Group the commits by subject (for example: API contract, fixes asked for, large changes). One table per
+group; one row per commit, in time order inside the group.
 
-### Nhóm A — <chủ đề> (<ngày>)
+### Group A — <subject> (<date>)
 
-| Commit | Tác dụng |
+| Commit | Effect |
 |---|---|
-| `<sha 7>` | **[<mã yêu cầu nếu có>]** <tác dụng 1 câu, nói nghiệp vụ hoặc kỹ thuật, có số liệu nếu có>. |
+| `<sha 7>` | **[<requirement code if any>]** <effect in 1 sentence, business or technical, with figures if there are any>. |
 
-### Nhóm B — <chủ đề> (<ngày>)
+### Group B — <subject> (<date>)
 
-| Commit | Tác dụng |
+| Commit | Effect |
 |---|---|
 | `<sha 7>` | … |
 
 ---
 
-## 2. Đánh giá ảnh hưởng
+## 2. Impact assessment
 
-Mỗi mục có mức ở tiêu đề. Ghi cụ thể: tên endpoint, tên key, tên bảng, tên topic, file:dòng.
+Each item carries its level in the heading. Be specific: endpoint name, key name, table name, topic name, file:line.
 
-### 🔴 <Rủi ro lớn nhất, một câu tiêu đề>
+### 🔴 <The biggest risk, a one-sentence title>
 
-<Mô tả: cái gì xảy ra, khi nào, ai bị ảnh hưởng, vì sao. Dẫn cấu hình hoặc đoạn code làm bằng chứng
-trong khối code nếu cần.>
+<Description: what happens, when, who is affected, why. Quote the configuration or the code as evidence
+in a code block if needed.>
 
-**Cần làm trước khi deploy:** <việc cụ thể, có người hoặc bộ phận phụ trách nếu biết>.
+**To do before deploy:** <a concrete task, with the person or team in charge if known>.
 
-### 🟡 <Ảnh hưởng trung bình, một câu tiêu đề>
+### 🟡 <Medium impact, a one-sentence title>
 
-<Mô tả ngắn, bảng nếu có nhiều dòng so sánh (ví dụ key theo môi trường).>
+<Short description, a table if there are several lines to compare (for example keys per environment).>
 
-### 🟡 <Hợp đồng API / tích hợp thay đổi>
+### 🟡 <API contract / integration change>
 
-<Response/request thêm, bỏ, đổi ràng buộc. Phía gọi đã chuẩn bị chưa — nêu rõ đã kiểm tra những client nào
-và còn client nào chưa kiểm tra.>
+<Response/request added, removed, constraint changed. Is the calling side ready — say which clients were
+checked and which are still unchecked.>
 
-### 🟢 Những thay đổi lành
+### 🟢 Sound changes
 
-- <điểm tốt cụ thể, kèm lý do ngắn>
-- <test được thêm: số file, lớp chính>
+- <a concrete good point, with a short reason>
+- <tests added: number of files, main classes>
 
-### ⚪ Ghi chú nhỏ
+### ⚪ Minor notes
 
-- <việc không chặn merge nhưng nên biết: encoding, đặt tên, repo anh em lệch nhau, …>
-- **Không build, không chạy test** (nếu thật sự không làm): nói rõ và nêu lệnh cần chạy trước khi merge.
+- <things that do not block the merge but are worth knowing: encoding, naming, sibling repos out of step, …>
+- **Not built, tests not run** (if really not done): say so and give the command to run before merging.
 
 ---
 
-## 3. Config và database migration
+## 3. Config and database migration
 
-<Mở đầu bằng: "Có" / "Không có", kèm mức nặng nhẹ. Nếu không có thay đổi, ghi "Không có thay đổi
-config" và "Không có migration" rồi kết thúc mục.>
+<Open with: "Yes" / "None", with how serious it is. If there is no change, write "No config change"
+and "No migration" and end the section.>
 
-### 3.1 <N> migration <Liquibase / Flyway> mới (<DB>)
+### 3.1 <N> new <Liquibase / Flyway> migrations (<DB>)
 
-| File | Nội dung | Rủi ro |
+| File | Content | Risk |
 |---|---|---|
-| `<tên file>` | <thay đổi, một dòng> | Thấp / Trung bình / Cao — <lý do ngắn; có rollback không> |
+| `<file name>` | <the change, one line> | Low / Medium / High — <short reason; is there a rollback> |
 
-**Chi tiết <tên file rủi ro cao>.** <SQL then chốt trong khối code>
+**Details of <high-risk file name>.** <the key SQL in a code block>
 
-Điểm cần biết trước khi chạy trên môi trường có dữ liệu:
+What to know before running on an environment with data:
 
-1. **Khóa bảng / thời gian.** <DDL nào dựng lại bảng, cần cửa sổ bảo trì không>.
-2. **Ràng buộc / điều kiện môi trường.** <changeset chỉ áp dụng cho DB nào, rủi ro mất ràng buộc trong im lặng nếu có>.
-3. **Dữ liệu hiện có.** <câu SQL kiểm trùng hoặc kiểm dữ liệu trước khi chạy>:
+1. **Table lock / duration.** <which DDL rebuilds a table, is a maintenance window needed>.
+2. **Constraints / environment conditions.** <changesets that apply to one DB only, the risk of silently losing a constraint if any>.
+3. **Existing data.** <SQL to check duplicates or check the data before running>:
    ```sql
    SELECT ... ;
    ```
 
-<Nếu có: thứ tự khai báo trong changelog master, các bảng bị xóa và điều kiện an toàn để xóa.>
+<If any: the declaration order in the master changelog, the tables dropped and the conditions under which dropping is safe.>
 
-### 3.2 Thay đổi cấu hình (đóng gói)
+### 3.2 Configuration changes (packaged)
 
 ```properties
-+ <key mới>=<giá trị>        # mới
-- <key cũ>=<giá trị>
-+ <key cũ>=<giá trị mới>
++ <new key>=<value>        # new
+- <old key>=<value>
++ <old key>=<new value>
 ```
 
-**Đối chiếu với cấu hình môi trường** (`env_overrides.py`, repo cấu hình commit `<sha>`):
+**Cross-check with the environment configuration** (`env_overrides.py`, config repo commit `<sha>`):
 
-| Key | staging | uat | production | Nhận xét |
+| Key | staging | uat | production | Remark |
 |---|---|---|---|---|
-| `<key>` | ghi đè: `<giá trị>` / — | … | … | <ví dụ: đổi trong code không có tác dụng vì mọi env ghi đè; ✅ code có default> |
+| `<key>` | overridden: `<value>` / — | … | … | <example: the change in code has no effect because every env overrides; ✅ the code has a default> |
 
-<!-- "—" = môi trường không đặt key, giá trị trong code có hiệu lực. Secret hiện là `<secret>`.
-     Luôn thêm dòng auto-offset-reset khi PR có consumer/group Kafka mới.
-     Không đối chiếu được: ghi "chưa đối chiếu cấu hình môi trường" và lý do. -->
+<!-- "—" = the environment does not set the key, the value in the code applies. Secrets show as `<secret>`.
+     Always add an auto-offset-reset row when the PR has a new Kafka consumer/group.
+     Cannot cross-check: write "environment configuration not cross-checked" and why. -->
 
 
-<Mâu thuẫn giữa tài liệu nghiệp vụ và cấu hình thật, nếu có: nêu cả hai con số và nguồn của từng con số.>
+<Contradiction between the business documents and the real configuration, if any: give both figures and the source of each.>
 
 ### 3.3 Front-end
 
-<!-- Repo không có front-end: "Không có". -->
+<!-- Repo without a front-end: "None". -->
 
-| Nhóm | Thay đổi | Ghi chú |
+| Group | Change | Note |
 |---|---|---|
-| Màn hình / route | `<đường dẫn trang>` | <guard đăng nhập/quyền thêm/bỏ> |
-| API gọi | thêm `<method path>` / bỏ `<path>` | <backend đã có chưa: đã kiểm / chưa kiểm> |
-| Biến môi trường | `<KEY>` | <public (đóng gói lúc build) hay server; có trong `.env.*`/Helm chưa> |
-| Dependency | `<gói>` `<cũ>` → `<mới>` | <major bump: breaking change cần đọc> |
-| i18n | `<file>` | <key mới đủ mọi ngôn ngữ chưa> |
+| Screen / route | `<page path>` | <login/permission guard added/removed> |
+| API calls | added `<method path>` / removed `<path>` | <is it in the backend yet: checked / not checked> |
+| Environment variables | `<KEY>` | <public (baked in at build) or server; is it in `.env.*`/Helm yet> |
+| Dependency | `<package>` `<old>` → `<new>` | <major bump: breaking changes to read> |
+| i18n | `<file>` | <are the new keys there in every language> |
 
-### 3.4 Việc cần làm ngoài repo
+### 3.4 Work to do outside the repo
 
-| # | Việc | Nơi |
+| # | Task | Where |
 |---|---|---|
-| 1 | <việc cụ thể, ví dụ tạo topic trên cụm Kafka của từng env> | Infra / DBA / Dev |
+| 1 | <a concrete task, for example create the topic on the Kafka cluster of each env> | Infra / DBA / Dev |
 | 2 | … | … |
 
 ---
 
-## 4. Review code
+## 4. Code review
 
-<!-- Từ agent code-review:code-reviewer, đã kiểm lại từng mục 🔴 trên code. Không có lỗi: "Không thấy lỗi
-     trong <n> file đã đọc". Không chạy được agent: "Chưa review code sâu: <lý do>". -->
+<!-- From the code-review:code-reviewer agent, each 🔴 item re-checked in the code. No defects: "No defects seen
+     in the <n> files read". The agent could not run: "Code not reviewed in depth: <reason>". -->
 
-| # | Mức | File:dòng | Vấn đề | Hậu quả | Đề xuất |
+| # | Level | File:line | Problem | Consequence | Suggestion |
 |---|---|---|---|---|---|
-| 1 | 🔴 | `<file>:<dòng>` | <một câu> | <ai/khi nào bị ảnh hưởng> | <sửa cụ thể> |
+| 1 | 🔴 | `<file>:<line>` | <one sentence> | <who is affected, and when> | <a concrete fix> |
 
-**Chi tiết các mục 🔴/🟡** (trích vài dòng code, vì sao sai):
+**Details of the 🔴/🟡 items** (quote a few lines of code, why it is wrong):
 
-```<ngôn ngữ>
-<đoạn code>
+```<language>
+<code excerpt>
 ```
 
-<!-- Chỉ khi agent được giao PLAN: bảng "Đối chiếu plan" của agent (Việc / Trạng thái / Bằng chứng). -->
+<!-- Only when the agent was given a PLAN: the agent's "Against the plan" table (Item / State / Evidence). -->
 
-**Chưa đọc:** <file chưa review>.
-**Chưa đánh giá được:** <điều chưa kết luận được từ code và lý do: cần chạy thử, nằm ngoài repo...>.
-**Câu hỏi cho tác giả:** <câu hỏi mở>.
+**Not read:** <files not reviewed>.
+**Not assessed:** <what could not be concluded from the code, and why: needs a run, lies outside the repo...>.
+**Questions for the author:** <open questions>.
 
 ---
 
-## Kết luận
+## Conclusion
 
-<Một đoạn: PR đúng hướng hay không, chất lượng mã, điểm nổi bật, rủi ro chính.>
+<One paragraph: is the PR on the right track, code quality, highlights, main risks.>
 
-**<Kết luận: Approve / Request Changes / Needs Discussion>.** <Liệt kê các việc phải chốt trước khi
-merge/deploy, đánh số; nêu rõ việc chặn deploy và việc chỉ nên làm.>
+**<Conclusion: Approve / Request Changes / Needs Discussion>.** <List the things that must be settled before
+merge/deploy, numbered; state which block the deploy and which are only advisable.>

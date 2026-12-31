@@ -1,138 +1,138 @@
-# Thay đổi `<from>` → `<to>` — <repo>
+# Changes `<from>` → `<to>` — <repo>
 
-<!-- Không frontmatter (obsidian_note.py thêm), không bảng số liệu, không đoạn tóm tắt ở đầu.
-     Hai nhóm người đọc:
-       - BA/Test: mục 1, ngôn ngữ nghiệp vụ, KHÔNG tên class/file/method;
-       - Dev: mục 2-9, ngắn, dạng bảng hoặc danh sách; bằng chứng là tên key, endpoint, topic, bảng, file, sha.
-     Mục trống ghi "Không có". Không chép commit message, không viết đoạn văn dài. -->
+<!-- No front matter (obsidian_note.py adds it), no figures table, no summary paragraph at the top.
+     Two groups of readers:
+       - BA/Test: section 1, business language, NO class/file/method names;
+       - Dev: sections 2-9, short, as tables or lists; evidence is key names, endpoints, topics, tables, files, shas.
+     An empty section says "None". Do not copy commit messages, do not write long paragraphs. -->
 
-## 1. Nghiệp vụ cần nghiệm thu
+## 1. Business flows to accept
 
-| # | Nghiệp vụ / luồng | Thay đổi (trước → sau) | Cần kiểm thử | Mức |
+| # | Business flow | Change (before → after) | What to test | Level |
 |---|---|---|---|---|
-| 1 | <tên luồng người dùng/BA hiểu> | **Trước:** <hành vi cũ, 1 câu><br>**Sau:** <hành vi mới, 1 câu> | <ca kiểm thử chính, ca biên> | 🔴 / 🟡 / 🟢 |
+| 1 | <name of the flow as users/BA know it> | **Before:** <old behaviour, 1 sentence><br>**After:** <new behaviour, 1 sentence> | <main test case, edge cases> | 🔴 / 🟡 / 🟢 |
 
-<!-- 🔴 đổi luật nghiệp vụ, tiền, quyền, dữ liệu bị xóa/sửa; 🟡 đổi hiển thị, thứ tự, mặc định; 🟢 bổ sung không đổi luồng cũ.
-     Cột "Thay đổi": "**Trước:** …<br>**Sau:** …" (bảng Markdown không xuống dòng thật được; <br> hiển thị thành
-     xuống dòng). Luồng mới hoàn toàn: "**Mới:** …". Mỗi ô một ý, không gộp nhiều thay đổi vào một ô. -->
+<!-- 🔴 changes business rules, money, permissions, data deleted/modified; 🟡 changes display, order, defaults; 🟢 additions that do not change old flows.
+     The "Change" column: "**Before:** …<br>**After:** …" (a Markdown table cannot really break a line; <br> displays as
+     a line break). A completely new flow: "**New:** …". One point per cell, do not merge several changes into one cell. -->
 
-**Có thể bị ảnh hưởng (kiểm thử hồi quy):**
+**May be affected (regression testing):**
 
-- <luồng không đổi trực tiếp nhưng dùng chung phần bị sửa>
+- <a flow not changed directly but sharing the modified part>
 
-**Không đổi hành vi:** <refactor, Sonar, test… gộp một dòng>
+**No behaviour change:** <refactoring, Sonar, tests… merged into one line>
 
-## 2. Cấu hình
+## 2. Configuration
 
-- <2–5 dòng: nhóm key nào thêm/đổi/bỏ và để làm gì; key bắt buộc khai báo trên môi trường>
+- <2–5 lines: which groups of keys are added/changed/removed and what for; keys that must be declared on the environment>
 
 ```properties
-# Lấy từ config.snippet của JSON; gom nhóm có ý nghĩa, giữ <secret> như đã che.
+# Taken from config.snippet of the JSON; group meaningfully, keep <secret> as masked.
 # ===== <file> =====
-# --- thêm ---
-<key>=<giá trị>
-# --- đổi (giá trị cũ ở comment) ---
-<key>=<giá trị mới>    # cũ: <giá trị cũ>
-# --- bỏ ---
+# --- added ---
+<key>=<value>
+# --- changed (old value in the comment) ---
+<key>=<new value>    # old: <old value>
+# --- removed ---
 # <key>
-# ===== bắt buộc khai báo trên môi trường (code đọc, không có default) =====
+# ===== must be defined on the environment (read by code, no default) =====
 <KEY>=
 ```
 
-<File cấu hình khác (Helm, k8s, docker-compose, file riêng môi trường): một dòng mỗi file, hoặc "Không có".>
+<Other configuration files (Helm, k8s, docker-compose, files of particular environments): one line per file, or "None".>
 
-## 3. Commit
+## 3. Commits
 
-### 3.1 Theo ticket / chủ đề
+### 3.1 By ticket / subject
 
-#### <Ticket / chủ đề>
+#### <Ticket / subject>
 
-| Commit | Ngày | Tác giả | Thay đổi | Vùng |
+| Commit | Date | Author | Change | Area |
 |---|---|---|---|---|
-| `<sha 8>` | <ngày> | <tác giả> | <tác dụng, 1 câu> | 🌐 ⚙️ 🗄 📨 📦 🔐 ⏰ 💰 |
+| `<sha 8>` | <date> | <author> | <effect, 1 sentence> | 🌐 ⚙️ 🗄 📨 📦 🔐 ⏰ 💰 |
 
-<!-- 🗄 migration · ⚙️ config · 📨 Kafka · 📦 build · 🌐 API · 🔐 quyền · ⏰ job · 💰 tiền.
-     Nhiều commit cùng một việc (Sonar, sửa test) gộp một dòng. -->
+<!-- 🗄 migration · ⚙️ config · 📨 Kafka · 📦 build · 🌐 API · 🔐 authorization · ⏰ job · 💰 money.
+     Several commits for the same thing (Sonar, test fixes) merge into one row. -->
 
-### 3.2 Không tính vào thay đổi
+### 3.2 Not counted as changes
 
-<Một bảng ngắn: đã có ở `<from>` (cherry-pick), cặp revert, bản lặp, commit không còn thay đổi. Hoặc "Không có".>
+<A short table: already in `<from>` (cherry-pick), revert pairs, duplicates, commits with no change left. Or "None".>
 
-### 3.3 Chỉ có ở `<from>`
+### 3.3 Only in `<from>`
 
-<Commit `<to>` chưa có (hotfix chưa merge ngược), hoặc "Không có".>
+<Commits `<to>` does not have (hotfixes not back-merged), or "None".>
 
 ## 4. API
 
-### 4.1 Endpoint phục vụ
+### 4.1 Endpoints served
 
-| Thay đổi | Method · path | Chi tiết | Breaking |
+| Change | Method · path | Detail | Breaking |
 |---|---|---|---|
-| thêm / bỏ / đổi | `POST /api/v1/x` | <header/param/body/return/quyền: trước → sau> | ⚠️ <lý do> / — |
+| added / removed / changed | `POST /api/v1/x` | <header/param/body/return/permission: before → after> | ⚠️ <reason> / — |
 
-### 4.2 Gọi service khác (Feign)
+### 4.2 Calls to other services (Feign)
 
-| Thay đổi | Service · method · path | Chi tiết | Ghi chú |
+| Change | Service · method · path | Detail | Note |
 |---|---|---|---|
-| đổi | `pp-x` · `POST /v1/y` | <header mới…> | <service đích đã hỗ trợ chưa: chưa kiểm / đã kiểm> |
+| changed | `pp-x` · `POST /v1/y` | <new header…> | <does the target service support it yet: not checked / checked> |
 
 ### 4.3 Request / response / message
 
-| Lớp | Dùng ở | Field thêm | Field bỏ / đổi | Breaking |
+| Class | Used by | Fields added | Fields removed / changed | Breaking |
 |---|---|---|---|---|
-| `CreateRequest` | `POST /…` | `serviceCode` (bắt buộc) | −`channel` | ⚠️ |
+| `CreateRequest` | `POST /…` | `serviceCode` (required) | −`channel` | ⚠️ |
 
-<!-- Chỉ lớp lộ ra ngoài (exposed) có breaking; còn lại một dòng "N lớp khác đổi field, không breaking". -->
+<!-- Only classes exposed to the outside have breaking changes; the rest is one line "N other classes changed fields, not breaking". -->
 
-> [!warning] Breaking cho client
-> - <client nào phải đổi gì, mỗi dòng một việc>
+> [!warning] Breaking for clients
+> - <which client has to change what, one item per line>
 
 ## 5. Kafka
 
-| Loại | Tên | Thay đổi | Cần làm |
+| Kind | Name | Change | What to do |
 |---|---|---|---|
-| topic | `topic_x` (`app.kafka.topics.x`) | mới | tạo trên cụm trước deploy |
-| group | `group_y` | mới | đặt theo môi trường; đọc theo auto-offset-reset |
-| message | `XEvent` | +field `y` | consumer bản cũ phải bỏ qua field lạ |
+| topic | `topic_x` (`app.kafka.topics.x`) | new | create on the cluster before the deploy |
+| group | `group_y` | new | set per environment; reads according to auto-offset-reset |
+| message | `XEvent` | +field `y` | old consumers must ignore the unknown field |
 
 ## 6. Database
 
-### 6.1 Schema theo bảng (MongoDB: theo collection, gồm index)
+### 6.1 Schema by table (MongoDB: by collection, including indexes)
 
-| Bảng / collection | Thay đổi | Migration |
+| Table / collection | Change | Migration |
 |---|---|---|
-| `orders` | +cột `c1`; −cột `c2`; index `ix_a` | `024` |
+| `orders` | +column `c1`; −column `c2`; index `ix_a` | `024` |
 
-### 6.2 Migration
+### 6.2 Migrations
 
-| File | Context (Liquibase) / id (Mongock) | Tóm tắt | Rủi ro |
+| File | Context (Liquibase) / id (Mongock) | Summary | Risk |
 |---|---|---|---|
-| `024-x.xml` | `dev` / — | <1 dòng> | 🔴/🟡/🟢 <lý do; có rollback không> |
+| `024-x.xml` | `dev` / — | <1 line> | 🔴/🟡/🟢 <reason; is there a rollback> |
 
-### 6.3 Dữ liệu và seed
+### 6.3 Data and seeds
 
-| Migration | Bảng | Thao tác | Câu kiểm trước khi chạy |
+| Migration | Table | Operation | Query to check before running |
 |---|---|---|---|
-| `024` | `orders` | DELETE có WHERE | `SELECT COUNT(*) FROM orders WHERE …;` |
+| `024` | `orders` | DELETE with WHERE | `SELECT COUNT(*) FROM orders WHERE …;` |
 
-<!-- INSERT/loadData (seed), UPDATE, DELETE, customChange Java. Không có thì "Không có". -->
+<!-- INSERT/loadData (seed), UPDATE, DELETE, Java customChange. If there is none, "None". -->
 
 ### 6.4 Entity ↔ migration
 
-<Cột entity mới không có migration, migration bỏ cột còn được map, enum lưu DB bị bỏ/đổi thứ tự… hoặc "Không có".>
+<New entity columns without a migration, migrations dropping a column still mapped, enums stored in the DB removed/reordered… or "None".>
 
-## 7. Dependency và build
+## 7. Dependencies and build
 
-| Thư viện | Trước | Sau | Ghi chú |
+| Library | Before | After | Note |
 |---|---|---|---|
-| `g:a` | 1.0 | 1.1 | SNAPSHOT / đổi nền tảng |
+| `g:a` | 1.0 | 1.1 | SNAPSHOT / platform change |
 
-## 8. Ghi chú kỹ thuật cho dev
+## 8. Technical notes for developers
 
-- <tối đa ~8 dòng: thay đổi logic chính, `Class#method`, commit; lỗi nghi ngờ đọc được trong code>
+- <at most ~8 lines: main logic changes, `Class#method`, commit; suspected defects readable in the code>
 
-## 9. Khi deploy và chưa kiểm
+## 9. At deploy and not checked
 
-- [ ] <tạo topic, thêm key, chạy câu kiểm dữ liệu, deploy service phụ thuộc trước…>
+- [ ] <create topics, add keys, run the data check queries, deploy dependent services first…>
 
-**Chưa kiểm:** <chưa build, chưa chạy test, chưa đọc service đích…>
+**Not checked:** <not built, tests not run, target service not read…>

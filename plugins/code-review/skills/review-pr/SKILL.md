@@ -10,247 +10,247 @@ description: >
   status, CI builds) from Bitbucket when configured, scans the git range locally, never checks out,
   merges, approves, comments or pushes. Writes the report from a fixed Markdown template and, only when
   asked, sends that Markdown file to Telegram through dev-tools. Use when the user asks to review a PR
-  or a branch range, or says "review PR", "review pull request", "rà PR", "review PR #13", "review nhánh
-  feature vào staging", "review code front-end", "PR này có migration không", "PR này đổi config gì",
-  "gửi kết quả review lên telegram".
-argument-hint: "<link PR | --pr <số> | --base <nhánh đích> --head <nhánh nguồn>> [--send-telegram]"
+  or a branch range, or says "review PR", "review pull request", "check this PR", "review PR #13",
+  "review the feature branch into staging", "review front-end code", "does this PR have a migration",
+  "what config does this PR change", "send the review result to Telegram".
+argument-hint: "<PR link | --pr <number> | --base <target branch> --head <source branch>> [--send-telegram]"
 effort: medium
 ---
 
-# Review PR (Spring Boot và front-end)
+# Review PR (Spring Boot and front-end)
 
-Ba câu hỏi bắt buộc, theo đúng thứ tự:
+Three mandatory questions, in this order:
 
-1. **Mỗi commit làm gì** — liệt kê theo commit, nhóm theo chủ đề.
-2. **Ảnh hưởng đến đâu** — API, nghiệp vụ, dữ liệu, Kafka, runtime, rollback.
-3. **Có đổi config hoặc database không** — key nào, môi trường nào ghi đè, migration nào, rủi ro gì.
+1. **What each commit does** — list by commit, grouped by subject.
+2. **How far the impact reaches** — API, business, data, Kafka, runtime, rollback.
+3. **Is there a config or database change** — which key, which environment overrides it, which migration, what risk.
 
-Sau đó tới code: agent `code-review:code-reviewer` (Opus) đọc từng file thay đổi và tìm lỗi thật (Bước 3b).
-Template: `references/report-template.md`. Checklist: `references/checklist.md`. Script của plugin:
+Then the code: the `code-review:code-reviewer` agent (Opus) reads each changed file and looks for real defects (Step 3b).
+Template: `references/report-template.md`. Checklist: `references/checklist.md`. The plugin's scripts:
 
 ```bash
 D="${CLAUDE_PLUGIN_ROOT}/scripts"
-# rỗng thì: D="$(dirname "$(find ~/.claude -path '*code-review*/scripts/pr_scan.py' | head -1)")"
+# if empty: D="$(dirname "$(find ~/.claude -path '*code-review*/scripts/pr_scan.py' | head -1)")"
 ```
 
-Thư mục tạm cho JSON/patch: scratchpad của session (hoặc `mktemp -d`), **không ghi vào repo**.
+Temporary folder for JSON/patch: the session scratchpad (or `mktemp -d`), **do not write into the repo**.
 
-## Bước 1 — Xác định PR và hai nhánh
+## Step 1 — Identify the PR and the two branches
 
-- **Có link PR hoặc số PR** và Bitbucket đã cấu hình (`python3 "$D/bitbucket_pr.py" doctor` báo `auth: ok`):
+- **A PR link or PR number is given** and Bitbucket is configured (`python3 "$D/bitbucket_pr.py" doctor` reports `auth: ok`):
   ```bash
-  python3 "$D/bitbucket_pr.py" info "<link PR>" --format text      # hoặc: info --pr 13
-  python3 "$D/bitbucket_pr.py" info "<link PR>" > "$TMP/pr.json"
+  python3 "$D/bitbucket_pr.py" info "<PR link>" --format text      # or: info --pr 13
+  python3 "$D/bitbucket_pr.py" info "<PR link>" > "$TMP/pr.json"
   ```
-  Lấy: tiêu đề, tác giả, nhánh nguồn/đích, commit đầu nguồn, `merge` (canMerge, conflicted, vetoes),
-  `builds` (CI), reviewer. Chỉ GET; không approve, comment hay merge.
-- **Chỉ có tên nhánh nguồn**: `bitbucket_pr.py find --source <nhánh> [--target <đích>]` để tìm số PR.
-- **Bitbucket chưa cấu hình** (exit 3) hoặc người dùng chỉ đưa hai nhánh: làm tiếp với hai nhánh. Ô PR/CI
-  trong báo cáo ghi "không có thông tin (chưa đọc Bitbucket)". Nhánh chưa rõ thì hỏi **một** câu, không đoán.
-- Exit 4: PR hoặc repo không tồn tại. Exit 5: mạng/TLS; CA nội bộ thì khai `BITBUCKET_CA_BUNDLE`,
-  **không bao giờ tắt kiểm tra chứng chỉ**.
+  Take: title, author, source/target branch, source head commit, `merge` (canMerge, conflicted, vetoes),
+  `builds` (CI), reviewers. GET only; no approve, comment or merge.
+- **Only the source branch name is given**: `bitbucket_pr.py find --source <branch> [--target <target>]` to find the PR number.
+- **Bitbucket not configured** (exit 3) or the user gave two branches only: carry on with the two branches. The PR/CI
+  cells of the report say "no information (Bitbucket not read)". When a branch is unclear, ask **one** question, do not guess.
+- Exit 4: the PR or repo does not exist. Exit 5: network/TLS; for an internal CA declare `BITBUCKET_CA_BUNDLE`,
+  **never turn certificate checking off**.
 
-## Bước 2 — Fetch và đối chiếu commit
+## Step 2 — Fetch and check the commits
 
 ```bash
-git fetch origin <nhánh nguồn> <nhánh đích>     # chỉ cập nhật remote-tracking ref
+git fetch origin <source branch> <target branch>     # only updates remote-tracking refs
 ```
 
-Có `pr.json`: chạy lại `info` kèm `--repo .` và xem `local.matches`. `false` nghĩa là
-`origin/<nguồn>` khác commit đầu của PR (có người vừa push) — fetch lại hoặc nói rõ đang review commit nào.
+With `pr.json`: run `info` again with `--repo .` and look at `local.matches`. `false` means
+`origin/<source>` differs from the PR's head commit (someone just pushed) — fetch again or say which commit is being reviewed.
 
-## Bước 3 — Quét git range
+## Step 3 — Scan the git range
 
 ```bash
-python3 "$D/pr_scan.py" --base origin/<đích> --head origin/<nguồn> [--pr <số>] \
+python3 "$D/pr_scan.py" --base origin/<target> --head origin/<source> [--pr <number>] \
   --patch-file "$TMP/pr.patch" > "$TMP/scan.json"
-python3 "$D/pr_scan.py" --base origin/<đích> --head origin/<nguồn> [--pr <số>] --format text
+python3 "$D/pr_scan.py" --base origin/<target> --head origin/<source> [--pr <number>] --format text
 ```
 
-`scan.json` có:
-- `range`: commit, file, ±dòng, tác giả, ngày, `dialect` (DB tự nhận ra: mariadb/mysql/postgresql/...),
-  `merge` (thử merge ở local: `clean` / `conflict` + file / `unknown`), `touches_build`, `report_name`.
-- `commits`: từng commit, `categories`, `flags`.
-- `findings` đã sắp theo mức: SQL theo DB, thao tác Liquibase, changelog master, Flyway (trùng/lệch
-  phiên bản), migration cũ bị sửa, migration mới chưa được include, config (ddl-auto, actuator,
+`scan.json` has:
+- `range`: commits, files, ±lines, authors, dates, `dialect` (the DB detected: mariadb/mysql/postgresql/...),
+  `merge` (local trial merge: `clean` / `conflict` + files / `unknown`), `touches_build`, `report_name`.
+- `commits`: each commit, `categories`, `flags`.
+- `findings` sorted by level: SQL per DB, Liquibase operations, master changelog, Flyway (duplicate/out-of-line
+  version), old migration modified, new migration not included yet, config (ddl-auto, actuator,
   secret, Kafka group/offset/topic, timeout, profile), Java (JPA, transaction, endpoint, Kafka listener,
-  topic hardcode, xóa mềm, security).
-- `config_changes`, `migrations`, `dependencies` (Maven/Gradle; `package.json` có phiên bản cũ → mới).
-- `range.stack`: `spring`, `frontend`, `node` (một repo có thể có nhiều). `frontend`: `routes` (trang,
-  màn hình), `api_clients`, `config` (next/vite/tsconfig…), `i18n`, `env_keys` (biến môi trường mới được
-  đọc), `api_calls` (đường dẫn API thêm/bỏ). Cờ `fe-*`: XSS, `eval`, token ở web storage, biến public mang
-  tên secret, URL viết cứng, `target=_blank` thiếu `rel`, guard đăng nhập thêm/bỏ, nâng major dependency.
-- `review_files`: file nguồn đổi (không test, không file sinh), đổi nhiều trước — đầu vào của Bước 3b.
+  hardcoded topic, soft delete, security).
+- `config_changes`, `migrations`, `dependencies` (Maven/Gradle; `package.json` with old → new version).
+- `range.stack`: `spring`, `frontend`, `node` (one repo can have several). `frontend`: `routes` (pages,
+  screens), `api_clients`, `config` (next/vite/tsconfig…), `i18n`, `env_keys` (environment variables newly
+  read), `api_calls` (API paths added/removed). `fe-*` flags: XSS, `eval`, token in web storage, public variable
+  with a secret's name, hardcoded URL, `target=_blank` without `rel`, login guard added/removed, major dependency upgrade.
+- `review_files`: changed source files (no tests, no generated files), most changed first — the input of Step 3b.
 
-DB nhận sai thì chạy lại với `--dialect mariadb|postgresql|...`. Script không in giá trị secret.
-Exit 2: đọc dòng lỗi (thường là ref chưa fetch).
+If the DB is detected wrongly, run again with `--dialect mariadb|postgresql|...`. The script prints no secret values.
+Exit 2: read the error line (usually a ref not fetched).
 
-## Bước 3a — Đọc ledger của project
+## Step 3a — Read the project ledger
 
-Lấy bài học đã có về các file sắp review: luật đã chốt, entry `hot` cũ, các cờ từng báo sai (`fp`).
+Get the lessons already known about the files about to be reviewed: confirmed rules, old `hot` entries, flags that were false before (`fp`).
 
 ```bash
 dev-cli --ledger brief --project "<repo>" --skill review-pr --sections architecture,pitfalls \
-  --files <review_files, ngăn bằng dấu phẩy> --out "$TMP/ledger-brief.md"
+  --files <review_files, comma separated> --out "$TMP/ledger-brief.md"
 ```
 
-- Chưa có ledger, hoặc không có `dev-cli`: bỏ qua bước này, không truyền `LEDGER` ở Bước 3b.
-- Brief chỉ là gợi ý. Mọi kết luận vẫn phải có bằng chứng trong diff. Ý có dấu `[recheck]` là ý có file nguồn
-  đã đổi từ khi viết: càng phải đối chiếu với code.
+- No ledger yet, or no `dev-cli`: skip this step, do not pass `LEDGER` in Step 3b.
+- The brief is only a hint. Every conclusion still needs evidence in the diff. A point marked `[recheck]` is one whose source file
+  has changed since it was written: check it against the code all the more.
 
-## Bước 3b — Review code sâu (subagent, chạy song song)
+## Step 3b — Deep code review (subagent, runs in parallel)
 
-Ngay sau Bước 3, nếu `review_files` không rỗng, gọi `code-review:code-reviewer` (model Opus, effort high
-theo định nghĩa agent) **ở chế độ nền**, rồi làm tiếp Bước 4–5 trong lúc chờ:
+Right after Step 3, if `review_files` is not empty, call `code-review:code-reviewer` (model Opus, effort high
+as in the agent definition) **in the background**, then carry on with Steps 4–5 while waiting:
 
 ```text
-REPO=<đường dẫn tuyệt đối của repo>
+REPO=<absolute path of the repo>
 BASE=<range.merge_base>  HEAD=<range.head_sha>
 STACK=<range.stack>
-FILES=<review_files: đường dẫn, đổi nhiều trước; tối đa ~60 dòng>
-INTENT=<tiêu đề + mô tả PR, hoặc subject các commit>
-LEDGER=<$TMP tuyệt đối>/ledger-brief.md   (chỉ khi Bước 3a tạo được file)
-OUT=<$TMP tuyệt đối>/code-review.md
+FILES=<review_files: paths, most changed first; at most ~60 lines>
+INTENT=<PR title + description, or the commit subjects>
+LEDGER=<absolute $TMP>/ledger-brief.md   (only when Step 3a created the file)
+OUT=<absolute $TMP>/code-review.md
 ```
 
-Không tự đọc lại cùng các file đó khi agent đang chạy. Khi agent xong: đọc `OUT`, **kiểm lại mỗi mục 🔴
-trên code** (`git show <head>:<file>` quanh dòng được dẫn) và bỏ mục không có bằng chứng; ghi phần còn lại
-vào mục 4 của báo cáo, kèm nguyên các dòng "Chưa đọc", "Chưa đánh giá được" và "Câu hỏi cho tác giả"
-của agent (không bỏ dòng nào, không đổi "chưa đánh giá" thành "không có lỗi"). Agent báo lỗi (thiếu đầu
-vào, không đọc được): ghi "chưa review code sâu" và lý do.
+Do not read the same files yourself while the agent is running. When the agent is done: read `OUT`, **re-check each 🔴 item
+in the code** (`git show <head>:<file>` around the cited line) and drop items without evidence; write the rest
+into section 4 of the report, together with the agent's "Not read", "Not assessed" and "Questions for the author"
+lines as they are (drop no line, do not turn "not assessed" into "no defects"). If the agent reports an error (missing
+input, cannot read): write "code not reviewed in depth" and the reason.
 
-PR thuộc một task có plan (người dùng đưa đường dẫn plan): thêm dòng `PLAN=<đường dẫn tuyệt đối của plan>`;
-`OUT` khi đó có thêm bảng "Đối chiếu plan" (việc nào đủ, lệch, thiếu, ngoài plan), đưa bảng đó vào mục 4.
-Không có plan thì không truyền `PLAN`.
+A PR that belongs to a task with a plan (the user gives the plan path): add the line `PLAN=<absolute path of the plan>`;
+`OUT` then also has an "Against the plan" table (which items are done, deviates, missing, out of plan); put that table into section 4.
+Without a plan, do not pass `PLAN`.
 
-## Bước 4 — Đối chiếu cấu hình môi trường
+## Step 4 — Cross-check the environment configuration
 
-Khi có `config_changes` ở file đóng gói (`application*.properties|yml`) hoặc có cờ Kafka:
+When `config_changes` touches a packaged file (`application*.properties|yml`) or there is a Kafka flag:
 
 ```bash
 python3 "$D/env_overrides.py" --service <service> --scan "$TMP/scan.json" \
   --keys spring.kafka.consumer.auto-offset-reset --format md
 ```
 
-Kết quả là bảng key × staging/uat/production: "ghi đè: `giá trị`" hoặc "—" (dùng giá trị trong code).
-Đây là bảng mục 3.2 của báo cáo. Từ đó kết luận:
-- key đổi trong code mà **mọi môi trường đều ghi đè** → thay đổi không có tác dụng (nêu rõ);
-- key mới không có default mà môi trường không có → app có thể không khởi động;
-- group Kafka mới + môi trường đặt `auto-offset-reset=earliest` → đọc lại toàn bộ lịch sử topic (🔴).
+The result is a key × staging/uat/production table: "overridden: `value`" or "—" (the value in the code is used).
+This is the table of section 3.2 of the report. Conclude from it:
+- a key changed in the code that **every environment overrides** → the change has no effect (say so);
+- a new key without a default that an environment does not have → the app may not start;
+- a new Kafka group + an environment that sets `auto-offset-reset=earliest` → the whole topic history is read again (🔴).
 
-Cần plugin app-config-review (`APP_CONFIG_*`). Không có: bỏ bảng, ghi "chưa đối chiếu cấu hình môi
-trường". Tên service: thư mục trong repo cấu hình (`spring.application.name` hoặc tên repo).
+Needs the app-config-review plugin (`APP_CONFIG_*`). Without it: leave the table out, write "environment configuration
+not cross-checked". Service name: the folder in the config repo (`spring.application.name` or the repo name).
 
-Front-end: mỗi key trong `frontend.env_keys` phải có ở nơi cấu hình build/deploy (`.env.example`,
-`.env.<môi trường>`, Helm values, Dockerfile `ARG`/`ENV`, pipeline). Biến `NEXT_PUBLIC_*`/`VITE_*`/
-`REACT_APP_*` được đóng gói lúc build: đổi giá trị phải build lại, không chỉ restart.
+Front-end: every key in `frontend.env_keys` must be present where build/deploy is configured (`.env.example`,
+`.env.<environment>`, Helm values, Dockerfile `ARG`/`ENV`, pipeline). `NEXT_PUBLIC_*`/`VITE_*`/
+`REACT_APP_*` variables are baked in at build time: changing a value needs a rebuild, not only a restart.
 
-## Bước 5 — Đọc có chọn lọc
+## Step 5 — Read selectively
 
-Không đọc toàn bộ diff khi lớn. Ưu tiên:
+Do not read the whole diff when it is large. Priority:
 
-1. **Mọi migration** trong `migrations`, đọc đủ file (`git show origin/<nguồn>:<file>`). Với changelog master:
-   thứ tự include, include đã có có bị đổi không.
-2. **File config** có thay đổi, cùng bảng ghi đè của bước 4.
-3. **Commit có cờ** `high`/`medium`: `git show <sha> -- <file>`.
-4. **Controller, entity, consumer Kafka** đổi: phần đổi (`git show -U5 <sha> -- <file>`).
-5. Phía gọi API bị đổi hợp đồng (repo khác) chỉ khi người dùng có repo đó; không thì nêu "chưa kiểm client".
-6. **Front-end**: `frontend.routes` (màn hình nào đổi, guard đăng nhập/quyền), `frontend.api_calls` và
-   `api_clients` (đường dẫn, payload so với backend), `fe-config` (next/vite config, middleware), file
-   `i18n` (key mới có đủ ở mọi ngôn ngữ không), `package.json` (major bump, thư viện mới).
+1. **Every migration** in `migrations`, the whole file (`git show origin/<source>:<file>`). For a master changelog:
+   include order, whether an existing include was changed.
+2. **Config files** with changes, together with the override table of step 4.
+3. **Commits with a** `high`/`medium` flag: `git show <sha> -- <file>`.
+4. Changed **controllers, entities, Kafka consumers**: the changed part (`git show -U5 <sha> -- <file>`).
+5. The calling side of an API whose contract changed (another repo) only when the user has that repo; otherwise state "client not checked".
+6. **Front-end**: `frontend.routes` (which screens change, login/permission guards), `frontend.api_calls` and
+   `api_clients` (paths, payloads against the backend), `fe-config` (next/vite config, middleware), `i18n`
+   files (are the new keys there in every language), `package.json` (major bumps, new libraries).
 
-Trên ~500 dòng diff: nói rõ review tập trung vào 1–4.
-Không dùng `git checkout`, `stash`, `reset`, `merge`, `push`. Không build hay chạy test trừ khi người
-dùng yêu cầu; nếu không chạy, ghi rõ trong báo cáo.
+Above ~500 lines of diff: say that the review concentrates on 1–4.
+Do not use `git checkout`, `stash`, `reset`, `merge`, `push`. Do not build or run tests unless the user
+asks; if they are not run, say so in the report.
 
-## Bước 6 — Viết báo cáo
+## Step 6 — Write the report
 
-Theo đúng `references/report-template.md`:
+Follow `references/report-template.md` exactly:
 
-- **Đầu báo cáo**: bảng PR / Nhánh / Phạm vi / Tác giả / Merge / CI, rồi một đoạn tóm tắt.
-  - *Merge*: từ Bitbucket (`merge`) nếu có, kèm kết quả thử merge local (`range.merge`); nêu
-    `touches_build` (có đụng `pom.xml`/Gradle không).
-  - *CI*: `builds.summary`; "không có build status nào" thì ghi ⚠️ chưa có bằng chứng build/test xanh.
-- **1. Tác dụng của từng commit** — nhóm theo chủ đề, mỗi commit một dòng (1 câu, nói nghiệp vụ hoặc
-  kỹ thuật, có mã yêu cầu nếu commit có). Không chép nguyên commit message.
-- **2. Đánh giá ảnh hưởng** — mục theo mức 🔴 / 🟡 / 🟢 / ⚪. Mỗi 🔴 có "Cần làm trước khi deploy".
-  Vấn đề code (bug, performance, convention) nằm ở đây, có `file:dòng` hoặc tên method.
-- **3. Config và database migration** — 3.1 migration (bảng + chi tiết file rủi ro cao + câu SQL kiểm
-  dữ liệu trước khi chạy), 3.2 config (diff key + bảng ghi đè theo môi trường), 3.3 front-end (màn hình,
-  API gọi, biến môi trường, dependency), 3.4 việc ngoài repo (# / việc / nơi: Infra, DBA, Dev). Không có
-  thì ghi rõ "Không có", không bỏ mục.
-- **4. Review code** — bảng lỗi của Bước 3b đã kiểm lại (mức / file:dòng / vấn đề / hậu quả / đề xuất),
-  kèm "Chưa đọc", "Chưa đánh giá được" và "Câu hỏi cho tác giả" (có `PLAN` thì thêm bảng "Đối chiếu
-  plan"). Mục 🔴 ở đây cũng lên mục 2.
-- **Kết luận** — đánh giá chung, Approve / Request Changes / Needs Discussion, các việc phải chốt.
+- **Head of the report**: the PR / Branches / Scope / Authors / Merge / CI table, then a summary paragraph.
+  - *Merge*: from Bitbucket (`merge`) if available, with the result of the local trial merge (`range.merge`); state
+    `touches_build` (does it touch `pom.xml`/Gradle).
+  - *CI*: `builds.summary`; on "no build status" write ⚠️ no evidence yet of a green build/test.
+- **1. What each commit does** — grouped by subject, one line per commit (1 sentence, business or
+  technical, with the requirement code if the commit has one). Do not copy the commit message verbatim.
+- **2. Impact assessment** — items by level 🔴 / 🟡 / 🟢 / ⚪. Each 🔴 has "To do before deploy".
+  Code problems (bug, performance, convention) go here, with `file:line` or the method name.
+- **3. Config and database migration** — 3.1 migrations (table + details of high-risk files + SQL to check
+  the data before running), 3.2 config (key diff + override table per environment), 3.3 front-end (screens,
+  API calls, environment variables, dependencies), 3.4 work outside the repo (# / task / where: Infra, DBA, Dev). If there is
+  nothing, write "None"; do not drop the section.
+- **4. Code review** — the re-checked defect table of Step 3b (level / file:line / problem / consequence / suggestion),
+  with "Not read", "Not assessed" and "Questions for the author" (with `PLAN`, also the "Against the
+  plan" table). 🔴 items here also go to section 2.
+- **Conclusion** — overall assessment, Approve / Request Changes / Needs Discussion, the things that must be settled.
 
-Quy tắc chấm:
+Grading rules:
 
-- 🔴 luôn: `fe-xss-html` hoặc `fe-public-secret` đã xác nhận trên code, `migration-existing-changed`, `lb-include-changed`, `flyway-duplicate-version`,
-  `kafka-replay-risk` (hoặc group mới + môi trường đặt earliest theo bước 4), `ddl-auto` create,
-  `actuator-exposed`, secret viết thẳng đã xác nhận, xung đột merge.
-- `DROP`/`TRUNCATE`/`RENAME`/đổi kiểu cột/`dropTable`/`dropColumn`/`renameColumn`/`modifyDataType`:
-  🔴 hoặc 🟡 kèm điều kiện kiểm; xác nhận bằng đọc câu lệnh, cờ chỉ là gợi ý.
-- UNIQUE mới, NOT NULL mới, cột sinh `PERSISTENT`, index trên bảng lớn: 🟡, kèm câu SQL kiểm dữ liệu
-  trùng/NULL và ghi chú cửa sổ bảo trì.
-- Cờ `medium` khác: kiểm rồi mới xếp; không có bằng chứng sai thì không báo như lỗi.
-- Mỗi kết luận có bằng chứng: file, dòng, tên key, tên bảng, tên topic. Không đoán ngoài diff.
-- Giọng xây dựng, nói về code, không nói về người viết.
+- 🔴 always: `fe-xss-html` or `fe-public-secret` confirmed in the code, `migration-existing-changed`, `lb-include-changed`, `flyway-duplicate-version`,
+  `kafka-replay-risk` (or a new group + an environment set to earliest per step 4), `ddl-auto` create,
+  `actuator-exposed`, a confirmed hardcoded secret, merge conflict.
+- `DROP`/`TRUNCATE`/`RENAME`/column type change/`dropTable`/`dropColumn`/`renameColumn`/`modifyDataType`:
+  🔴 or 🟡 with the condition to check; confirm by reading the statement, the flag is only a hint.
+- New UNIQUE, new NOT NULL, `PERSISTENT` generated column, index on a large table: 🟡, with SQL to check for
+  duplicate/NULL data and a note on the maintenance window.
+- Other `medium` flags: check before grading; without evidence that it is wrong, do not report it as a defect.
+- Every conclusion has evidence: file, line, key name, table name, topic name. No guessing beyond the diff.
+- Constructive tone, speak about the code, not about the person who wrote it.
 
-**Lưu file**: `review-reports/<range.report_name>` trong repo (hoặc thư mục người dùng chỉ định). Đây là
-file duy nhất skill ghi vào repo; không `git add`, không commit. Báo đường dẫn đầy đủ. File trong `$TMP`
-không cần giữ.
+**Save the file**: `review-reports/<range.report_name>` in the repo (or the folder the user names). This is
+the only file the skill writes into the repo; no `git add`, no commit. Report the full path. Files in `$TMP`
+need not be kept.
 
-## Bước 6b — Ghi bài học vào ledger
+## Step 6b — Write lessons to the ledger
 
-Sau khi viết báo cáo, ghi **một** entry vào ledger project (dev-cli tự chọn nơi lưu: vault, hoặc `.dev-cli/`
-của repo khi không có vault).
-Nội dung entry chỉ lấy từ các mục 🔴/🟡 **đã kiểm lại trên code**, và chỉ ghi điều lần review sau cần biết:
+After the report is written, add **one** entry to the project ledger (dev-cli picks where it is stored: the vault, or `.dev-cli/`
+of the repo when there is no vault).
+The entry takes its content only from the 🔴/🟡 items **re-checked in the code**, and records only what the next review needs to know:
 
-- `hot`: chỗ hay hỏng, mở đầu bằng đường dẫn;
-- `pitfall`: kiểu lỗi lặp lại;
-- `fp`: cờ của `pr_scan` hoặc của agent bị xác nhận là báo sai;
-- `env`: cấu hình theo môi trường dễ sai.
+- `hot`: a place that keeps breaking, starting with the path;
+- `pitfall`: a kind of defect that repeats;
+- `fp`: a `pr_scan` or agent flag confirmed to be false;
+- `env`: per-environment configuration that is easy to get wrong.
 
-Không có gì đáng nhớ thì **không ghi entry**: dev-cli từ chối entry không có dòng nào (chỉ tóm tắt, hoặc
-`- —`), và dòng `hot` có đường dẫn không nằm trong repo. Dùng lại `#tag` đã có trong brief khi cùng loại.
+With nothing worth remembering, **add no entry**: dev-cli refuses an entry with no line (a summary alone, or
+`- —`), and a `hot` line whose path is not in the repo. Reuse a `#tag` already in the brief when it is the same kind.
 
 ```bash
-printf '%s\n' "<tóm tắt ≤80 ký tự>" "- hot: <path> — <vì sao> #tag" |
-  dev-cli --ledger add --project "<repo>" --skill review-pr --ref "PR #<số>" --entry -
+printf '%s\n' "<summary ≤80 characters>" "- hot: <path> — <why> #tag" |
+  dev-cli --ledger add --project "<repo>" --skill review-pr --ref "PR #<number>" --entry -
 ```
 
-- Lệnh in `promotion candidate`: hỏi người dùng có nâng thành luật không, theo rule `project-ledger` (mã xác
-  nhận do chính người dùng gõ lại).
-- Lệnh in `warning: nearly the same summary as <id>`: entry đã được ghi; đó là lỗi lặp lại, nêu trong câu trả
-  lời và lần sau dùng lại `#tag` của entry đó.
-- Lỗi do định dạng: sửa rồi chạy lại một lần. Lỗi khác: ghi một dòng trong câu trả lời, không chặn báo cáo.
+- The command prints `promotion candidate`: ask the user whether to make it a rule, per the `project-ledger` rule (the
+  confirmation code is typed back by the user).
+- The command prints `warning: nearly the same summary as <id>`: the entry was written; it is a repeated defect, say so in the
+  answer and next time reuse that entry's `#tag`.
+- A format error: fix it and run once more. Other errors: write one line in the answer, do not block the report.
 
-## Bước 7 — Gửi Telegram (chỉ khi người dùng yêu cầu)
+## Step 7 — Send to Telegram (only when the user asks)
 
-Không tự gửi. Chỉ khi người dùng nói "gửi telegram", "gửi kết quả", "gửi báo cáo", hoặc truyền
-`--send-telegram`: gửi **chính file báo cáo `.md`** của Bước 6, không soạn tin nhắn tóm tắt.
+Do not send on your own. Only when the user says "send to Telegram", "send the result", "send the report", or passes
+`--send-telegram`: send **the report `.md` file itself** from Step 6, do not compose a summary message.
 
-1. Báo cáo phải đã lưu ra đĩa (`review-reports/<range.report_name>`, đường dẫn tuyệt đối). Trước khi gửi,
-   kiểm file không chứa giá trị secret, token hay URL có mật khẩu (`grep -nEi 'password|secret|token|://[^/ ]+:[^@ ]+@'`
-   chỉ được thấy tên key hoặc `<secret>`); có thì sửa báo cáo trước.
-2. Gửi đúng một lần qua skill `dev-tools:telegram`:
+1. The report must already be saved to disk (`review-reports/<range.report_name>`, absolute path). Before sending,
+   check that the file holds no secret value, token or URL with a password (`grep -nEi 'password|secret|token|://[^/ ]+:[^@ ]+@'`
+   may show only key names or `<secret>`); if it does, fix the report first.
+2. Send exactly once through the `dev-tools:telegram` skill:
    ```bash
-   python3 "<đường dẫn dev-tools>/skills/telegram/scripts/send_telegram.py" send "<đường dẫn tuyệt đối file .md>" --yes
+   python3 "<dev-tools path>/skills/telegram/scripts/send_telegram.py" send "<absolute path of the .md file>" --yes
    ```
-   thêm `--topic <id>` nếu người dùng chỉ định chủ đề, `--group <chat id | @username>` nếu người dùng
-   nêu rõ một nhóm khác nhóm đã lưu; hoặc gọi subagent `dev-tools:telegram-sender` với
-   đường dẫn tuyệt đối của file và câu "người dùng yêu cầu gửi file này". Đường dẫn dev-tools:
-   `${CLAUDE_PLUGIN_ROOT}/../dev-tools` hoặc `find ~/.claude/plugins -path '*dev-tools*/skills/telegram/scripts/send_telegram.py' | head -1`.
-3. "Đã gửi" chỉ khi lệnh thoát 0 và in `sent.`. Bị từ chối (tên file giống file bí mật, quá 50 MB…) thì
-   không dùng `--force`; báo lý do và hỏi lại.
-4. Gửi thêm tin nhắn tóm tắt chỉ khi người dùng nói rõ muốn cả tin nhắn.
+   add `--topic <id>` if the user names a topic, `--group <chat id | @username>` if the user
+   clearly names a group other than the saved one; or call the subagent `dev-tools:telegram-sender` with
+   the absolute path of the file and the sentence "the user asked to send this file". The dev-tools path:
+   `${CLAUDE_PLUGIN_ROOT}/../dev-tools` or `find ~/.claude/plugins -path '*dev-tools*/skills/telegram/scripts/send_telegram.py' | head -1`.
+3. "Sent" only when the command exits 0 and prints `sent.`. If it is refused (file name looks like a secret file, over 50 MB…),
+   do not use `--force`; report the reason and ask again.
+4. Send an additional summary message only when the user clearly says they want the message too.
 
-## Không làm
+## Do not
 
-- Không checkout, merge, rebase, push; không approve, comment, decline hay merge PR trên Bitbucket.
-- Không in token, giá trị secret hay URL có mật khẩu vào chat, file báo cáo, hay Telegram.
-- Không tắt kiểm tra TLS khi gọi Bitbucket.
-- Không kết luận từ cờ khi chưa đọc câu lệnh/đoạn code.
-- Không bỏ mục Config hay Database; trống thì ghi "Không có".
-- Không nhận xét về người viết commit.
+- No checkout, merge, rebase, push; no approving, commenting on, declining or merging the PR on Bitbucket.
+- Do not print tokens, secret values or URLs with passwords into the chat, the report file or Telegram.
+- Do not turn TLS checking off when calling Bitbucket.
+- Do not conclude from a flag without having read the statement/code.
+- Do not drop the Config or Database section; when empty write "None".
+- No remarks about the commit authors.

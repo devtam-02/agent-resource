@@ -1,147 +1,147 @@
-# So sánh `<nguồn>` → `<đích>` — <tên repo>
+# Compare `<source>` → `<target>` — <repo name>
 
 | | |
 |---|---|
-| **Nhánh** | `<source_ref>` (`<sha 8>`, <ngày>) → `<target_ref>` (`<sha 8>`, <ngày>) · merge-base `<sha 8>` (<ngày>) |
-| **Commit còn thiếu** | **N** commit (+D bản lặp cùng nội dung) (<tác giả>, <ngày đầu> – <ngày cuối>) · bỏ qua M merge commit |
-| **Đã có trên đích** | A cùng nội dung · B cherry-pick -x · C cùng tiêu đề khác nội dung ⚠️ · D không còn thay đổi · E cặp revert |
-| **Chỉ có trên đích** | K commit, trong đó H cần merge ngược về `<nguồn>` |
-| **Thay đổi thực khi merge** | F file · **+A / −R** (`<đích>` → kết quả merge thử) · <có/không> đụng `pom.xml`/Gradle |
-| **Merge thử** | ✅ sạch / ❌ xung đột N file / ⚠️ không thử được (<lý do>) |
-| **DB · môi trường đích** | <MariaDB / PostgreSQL …> (<tự nhận / chỉ định>) · <uat, rồi production> |
+| **Branches** | `<source_ref>` (`<sha 8>`, <date>) → `<target_ref>` (`<sha 8>`, <date>) · merge-base `<sha 8>` (<date>) |
+| **Commits still missing** | **N** commits (+D duplicates with the same content) (<authors>, <first date> – <last date>) · skipping M merge commits |
+| **Already on the target** | A same content · B cherry-pick -x · C same title, different content ⚠️ · D no change left · E revert pairs |
+| **Only on the target** | K commits, of which H need back-merging into `<source>` |
+| **Real change when merging** | F files · **+A / −R** (`<target>` → trial merge result) · <does/does not> touch `pom.xml`/Gradle |
+| **Trial merge** | ✅ clean / ❌ conflict in N files / ⚠️ trial not possible (<reason>) |
+| **DB · target environments** | <MariaDB / PostgreSQL …> (<detected / specified>) · <uat, then production> |
 
-> <Hai đến ba câu: đợt merge này mang lên những gì (theo nghiệp vụ), rủi ro lớn nhất, và có merge
-> được không.>
+> <Two to three sentences: what this merge brings over (in business terms), the biggest risk, and whether it can be
+> merged.>
 
 ---
 
-## 1. Commit còn thiếu trên `<đích>`
+## 1. Commits still missing on `<target>`
 
-Nhóm theo ticket hoặc chủ đề; trong nhóm giữ thứ tự thời gian. Mỗi commit một câu tác dụng (nghiệp
-vụ hoặc kỹ thuật), không chép nguyên commit message.
+Group by ticket or subject; keep time order within a group. One sentence of effect per commit (business
+or technical), do not copy the commit message verbatim.
 
-### Nhóm A — <ticket / chủ đề>
+### Group A — <ticket / subject>
 
-| Commit | Ngày | Tác giả | Tác dụng | Đụng tới |
+| Commit | Date | Author | Effect | Touches |
 |---|---|---|---|---|
-| `<sha 8>` | <ngày> | <tác giả> | **[<ticket>]** <tác dụng, 1 câu> | 🗄 migration · ⚙️ config · 📨 Kafka · 📦 build · 🌐 API · 🔐 quyền |
+| `<sha 8>` | <date> | <author> | **[<ticket>]** <effect, 1 sentence> | 🗄 migration · ⚙️ config · 📨 Kafka · 📦 build · 🌐 API · 🔐 authorization |
 
-### Cần xác nhận trước khi tính là "đã có"
+### To confirm before counting as "already there"
 
-| Commit `<nguồn>` | Commit `<đích>` | Lý do | Kết luận |
+| `<source>` commit | `<target>` commit | Reason | Conclusion |
 |---|---|---|---|
-| `<sha>` | `<sha>` | Cùng tiêu đề, khác nội dung | <merge vẫn đổi file / nội dung đã trùng> |
+| `<sha>` | `<sha>` | Same title, different content | <merging still changes files / content already identical> |
 
-<!-- Ticket lên một phần (partial_tickets): thêm dòng "Ticket <X>: đã có <sha>, còn thiếu <sha>".
-     Bản lặp (commits.duplicates): một dòng "<sha lặp>=<sha gốc>", merge chỉ mang nội dung một lần. -->
+<!-- A ticket partly brought over (partial_tickets): add a line "Ticket <X>: <sha> is there, <sha> is still missing".
+     Duplicates (commits.duplicates): one line "<duplicate sha>=<original sha>", the merge brings the content only once. -->
 
-### Đã có trên `<đích>` (không cần đưa lên)
+### Already on `<target>` (no need to bring over)
 
-<Bảng ngắn: commit nguồn → commit đích, cách nhận ra (cùng nội dung / cherry-pick -x). Trên 10 dòng
-thì ghi số lượng và vài ví dụ. Commit "không còn thay đổi" và cặp revert ghi chung ở đây.>
+<Short table: source commit → target commit, how it was recognised (same content / cherry-pick -x). Above 10 rows
+write the count and a few examples. Commits with "no change left" and revert pairs are noted here together.>
 
-### Chỉ có trên `<đích>` (hotfix)
+### Only on `<target>` (hotfix)
 
-| Commit | Ngày | Tác dụng | Merge ngược về `<nguồn>` |
+| Commit | Date | Effect | Back-merge into `<source>` |
 |---|---|---|---|
-| `<sha 8>` | <ngày> | <tác dụng> | Cần (đụng `<file>`) / Không cần (nội dung đã có ở nguồn) |
+| `<sha 8>` | <date> | <effect> | Needed (touches `<file>`) / Not needed (content already in the source) |
 
 ---
 
-## 2. Ảnh hưởng nếu merge `<nguồn>` → `<đích>`
+## 2. Impact of merging `<source>` → `<target>`
 
-Theo 8 nhóm của checklist; nhóm không có gì ghi "Không có". Mỗi mục có mức ở đầu dòng và bằng chứng
-(file:dòng, tên key, tên bảng, tên topic).
+By the 8 groups of the checklist; a group with nothing says "None". Each item has its level at the start of the line and evidence
+(file:line, key name, table name, topic name).
 
 ### 2.1 Kafka
 
-| Mức | Thay đổi | Topic / group / lớp message | Cần làm |
+| Level | Change | Topic / group / message class | What to do |
 |---|---|---|---|
-| 🟡 | Topic mới | `<key>` = `<topic>` | Tạo topic trên cụm uat/prod trước deploy |
+| 🟡 | New topic | `<key>` = `<topic>` | Create the topic on the uat/prod cluster before the deploy |
 
 ### 2.2 Database migration (<DB>)
 
-| File | Trạng thái | Nội dung | Mức — lý do |
+| File | State | Content | Level — reason |
 |---|---|---|---|
-| `<file>` | mới / sửa | <thay đổi, một dòng> | 🔴/🟡/🟢 — <lý do; có rollback không> |
+| `<file>` | new / modified | <the change, one line> | 🔴/🟡/🟢 — <reason; is there a rollback> |
 
-<Chi tiết file rủi ro cao: SQL then chốt, khóa bảng/thời gian chạy, câu SQL kiểm dữ liệu trước khi
-chạy. Thứ tự include/version; migration chỉ có ở đích.>
+<Details of high-risk files: the key SQL, table locks/run time, SQL to check the data before
+running. Include/version order; migrations only on the target.>
 
 ```sql
--- kiểm tra trước khi chạy trên <đích>
+-- check before running on <target>
 SELECT ... ;
 ```
 
-### 2.3 Config và biến môi trường
+### 2.3 Config and environment variables
 
 ```properties
-+ <key mới>=<giá trị>        # mới
-- <key bỏ>
++ <new key>=<value>        # new
+- <removed key>
 ```
 
-**Đối chiếu repo cấu hình** (`env_overrides.py`, commit `<sha>`):
+**Cross-check with the config repo** (`env_overrides.py`, commit `<sha>`):
 
-| Key | staging | uat | production | Nhận xét |
+| Key | staging | uat | production | Remark |
 |---|---|---|---|---|
-| `<key>` | ghi đè: `<giá trị>` / — | … | … | <ví dụ: key bắt buộc, uat chưa có → 🔴> |
+| `<key>` | overridden: `<value>` / — | … | … | <example: required key, uat does not have it yet → 🔴> |
 
-<!-- "—" = môi trường không đặt key, giá trị trong code có hiệu lực. Secret hiện `<secret>`.
-     Không đối chiếu được: ghi "chưa đối chiếu cấu hình môi trường" và lý do. -->
+<!-- "—" = the environment does not set the key, the value in the code is used. A secret shows `<secret>`.
+     Could not cross-check: write "environment configuration not cross-checked" and the reason. -->
 
-<File cấu hình riêng môi trường (uat/prod đổi; staging đổi), giá trị giống staging trong file dùng chung.>
+<Configuration files of particular environments (uat/prod changed; staging changed), staging-like values in shared files.>
 
-### 2.4 Dependency, build, CI/CD và hạ tầng
+### 2.4 Dependencies, build, CI/CD and infrastructure
 
-<Version đổi (cũ → mới), SNAPSHOT, Dockerfile/Helm/pipeline. Không có thì "Không có".>
+<Version changes (old → new), SNAPSHOT, Dockerfile/Helm/pipeline. If nothing, "None".>
 
 ### 2.5 API contract
 
-<Endpoint/DTO/Feign đổi; breaking hay không; client đã kiểm và chưa kiểm.>
+<Changed endpoints/DTOs/Feign; breaking or not; clients checked and not checked.>
 
-### 2.6 Xung đột merge
+### 2.6 Merge conflicts
 
-| File | Commit `<nguồn>` | Commit `<đích>` | Nhận xét |
+| File | `<source>` commit | `<target>` commit | Remark |
 |---|---|---|---|
-| `<file>` | `<sha>` | `<sha>` | <cùng nội dung, gỡ dễ / khác logic, cần người hiểu nghiệp vụ> |
+| `<file>` | `<sha>` | `<sha>` | <same content, easy to resolve / different logic, needs someone who understands the business> |
 
-### 2.7 Nghiệp vụ nhạy cảm — cần xác nhận
+### 2.7 Sensitive business areas — needs confirmation
 
-| Commit | Vùng | Cần xác nhận |
+| Commit | Area | To confirm |
 |---|---|---|
-| `<sha 8>` | tiền/giá · phân quyền · job định kỳ · gửi ra ngoài · xóa dữ liệu | <đã nghiệm thu trên staging chưa> |
+| `<sha 8>` | money/price · authorization · scheduled job · outbound messages · data deletion | <has it been accepted on staging> |
 
-### 2.8 Rủi ro code khác
+### 2.8 Other code risks
 
-<🟡/⚪ từ cờ code đã kiểm (transaction, JPA, catch rộng…). Không build, không chạy test (nếu thật sự
-không làm): nói rõ và nêu lệnh cần chạy.>
+<🟡/⚪ from checked code flags (transaction, JPA, broad catch…). No build, no tests run (if really
+not done): say so and name the command to run.>
 
 ---
 
-## 3. Việc cần làm
+## 3. Work to do
 
-### 3.1 Trước khi merge
+### 3.1 Before the merge
 
-1. <gỡ xung đột `<file>` — người nhận>
-2. <xác nhận commit cùng tiêu đề khác nội dung>
+1. <resolve the conflict in `<file>` — who takes it>
+2. <confirm the commits with the same title and different content>
 
-### 3.2 Trước và trong khi deploy (ngoài repo)
+### 3.2 Before and during the deploy (outside the repo)
 
-| # | Việc | Nơi |
+| # | Task | Where |
 |---|---|---|
-| 1 | <tạo topic `<topic>` trên cụm uat, prod> | Infra |
-| 2 | <thêm key `<key>` vào cấu hình uat> | Dev / DevOps |
-| 3 | <backup bảng `<bảng>`, chạy câu kiểm trùng> | DBA |
+| 1 | <create topic `<topic>` on the uat, prod clusters> | Infra |
+| 2 | <add key `<key>` to the uat configuration> | Dev / DevOps |
+| 3 | <back up table `<table>`, run the duplicate check> | DBA |
 
-### 3.3 Sau khi merge
+### 3.3 After the merge
 
-1. <merge ngược `<đích>` → `<nguồn>` cho hotfix `<sha>`>
+1. <back-merge `<target>` → `<source>` for hotfix `<sha>`>
 
 ---
 
-## Kết luận
+## Conclusion
 
-<Một đoạn: đợt merge mang gì lên, rủi ro chính, mức sẵn sàng.>
+<One paragraph: what the merge brings over, the main risks, how ready it is.>
 
-**<Có thể merge / Merge sau khi xử lý / Chưa nên merge>.** <Các việc phải chốt, đánh số; nói rõ việc
-chặn merge/deploy và việc chỉ nên làm.>
+**<Can be merged / Merge after handling / Should not be merged yet>.** <The things that must be settled, numbered; say which
+block the merge/deploy and which are merely advisable.>

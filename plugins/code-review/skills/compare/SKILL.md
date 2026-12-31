@@ -9,134 +9,134 @@ description: >
   environment files compared with each environment's config; dependencies; API; merge conflicts;
   sensitive business code. Always writes the result to a Markdown file (review-reports/*.md) from a
   fixed template. Read-only: never checks
-  out, merges or pushes. Use when the user says "so sánh staging với release", "staging còn commit
-  nào chưa lên release", "liệt kê commit thiếu trên release", "đánh giá merge staging lên release",
-  "merge staging vào release ảnh hưởng gì", "commit nào chỉ có trên release", "compare staging and
+  out, merges or pushes. Use when the user says "compare staging with release", "which commits on staging
+  are not on release yet", "list the commits missing on release", "assess merging staging into release",
+  "what does merging staging into release affect", "which commits are only on release", "compare staging and
   release".
-argument-hint: "[nhánh nguồn=staging] [nhánh đích=release] [--service <tên>] [--send-telegram]"
+argument-hint: "[source branch=staging] [target branch=release] [--service <name>] [--send-telegram]"
 effort: medium
 ---
 
-# So sánh nhánh trước khi merge (mặc định staging → release)
+# Compare branches before merging (by default staging → release)
 
-Trả lời theo thứ tự:
+Answer in this order:
 
-1. **Commit nào còn thiếu trên nhánh đích**, mỗi commit làm gì. Commit đã cherry-pick thì không tính.
-2. **Merge vào thì thực sự đổi gì, ảnh hưởng đến đâu**: Kafka, migration, config, dependency, CI/CD,
-   API, xung đột, nghiệp vụ nhạy cảm.
-3. **Việc phải làm**: trước khi merge, trước khi deploy, sau khi merge.
+1. **Which commits are still missing on the target branch**, and what each commit does. Cherry-picked commits do not count.
+2. **What merging really changes, and how far it reaches**: Kafka, migration, config, dependency, CI/CD,
+   API, conflicts, sensitive business areas.
+3. **What has to be done**: before the merge, before the deploy, after the merge.
 
-Template: `references/report-template.md`. Checklist: `references/checklist.md` (đọc ở Bước 4).
+Template: `references/report-template.md`. Checklist: `references/checklist.md` (read at Step 4).
 
 ```bash
 D="${CLAUDE_PLUGIN_ROOT}/scripts"
-# rỗng thì: D="$(dirname "$(find ~/.claude -path '*code-review*/scripts/branch_compare.py' | head -1)")"
+# if empty: D="$(dirname "$(find ~/.claude -path '*code-review*/scripts/branch_compare.py' | head -1)")"
 ```
 
-`$TMP` = scratchpad của session (hoặc `mktemp -d`). **Không ghi file tạm vào repo.**
+`$TMP` = the session scratchpad (or `mktemp -d`). **Do not write temporary files into the repo.**
 
-## Bước 1 — Hai nhánh
+## Step 1 — The two branches
 
-Nguồn mặc định `staging`, đích mặc định `release`; người dùng nêu nhánh khác thì dùng nhánh đó. Chạy
-trong repo của service; không phải repo git thì hỏi đường dẫn (một câu).
+The source defaults to `staging`, the target to `release`; if the user names other branches, use those. Run
+inside the service's repo; if it is not a git repo, ask for the path (one question).
 
 ```bash
-git fetch origin <nguồn> <đích>     # chỉ cập nhật origin/<nhánh>, không đụng working tree
+git fetch origin <source> <target>     # only updates origin/<branch>, does not touch the working tree
 ```
 
-Không fetch được (mạng, quyền): làm tiếp với ref đang có, ghi ngày commit đầu mỗi nhánh vào báo cáo.
+Cannot fetch (network, permissions): carry on with the refs at hand, write the date of each branch's head commit in the report.
 
-## Bước 2 — Quét (một lệnh)
+## Step 2 — Scan (one command)
 
 ```bash
-python3 "$D/branch_compare.py" --source <nguồn> --target <đích> \
+python3 "$D/branch_compare.py" --source <source> --target <target> \
   --out "$TMP/compare.json" --patch-file "$TMP/merge.patch" --format text
 ```
 
-Tên trần ưu tiên `origin/<tên>`. Phần in ra là bản tóm tắt; chi tiết trong `compare.json`:
+A bare name prefers `origin/<name>`. What is printed is the summary; details are in `compare.json`:
 
-- `range`: ref, sha, ngày, merge-base; `merge` (thử merge: `clean` / `conflict` + file / `unknown`);
-  `diff_basis` (`merge-result` = đích → kết quả merge thử; `merge-base` khi không thử được);
+- `range`: ref, sha, date, merge-base; `merge` (trial merge: `clean` / `conflict` + files / `unknown`);
+  `diff_basis` (`merge-result` = target → trial merge result; `merge-base` when a trial is not possible);
   `diff_from`/`diff_to`; `counts`; `dialect`; `env_check_keys`; `report_name`.
-- `commits.missing`: commit cần đưa lên, kèm `tickets`, `categories`, `flags`, `areas`; `copies` = các bản
-  lặp cùng nội dung trong nguồn (nhánh merge hai lần), liệt kê ở `commits.duplicates`, chỉ tính một lần.
-- `commits.maybe_on_target` (cùng tiêu đề, khác nội dung), `already_on_target` (cùng nội dung hoặc
-  cherry-pick -x), `reverted` (cặp commit/revert trong đợt), `no_net_effect` (merge không đổi file nào
-  của commit).
-- `target_only` (hotfix ở đích; `back_merge_effect` = có cần merge ngược), `partial_tickets`,
-  `conflicts` (file + commit hai phía), `target_only_migrations`.
-- `findings` trên thay đổi thực: luật của `pr_scan.py` (SQL theo DB, Liquibase, Flyway, config,
-  Kafka, Java) cộng `config-required-key`, `config-target-env-file`, `config-source-env-file`,
+- `commits.missing`: commits to bring over, with `tickets`, `categories`, `flags`, `areas`; `copies` = the
+  duplicates with the same content in the source (a branch merged twice), listed in `commits.duplicates`, counted once.
+- `commits.maybe_on_target` (same title, different content), `already_on_target` (same content or
+  cherry-pick -x), `reverted` (commit/revert pairs within the batch), `no_net_effect` (merging changes no file
+  of the commit).
+- `target_only` (hotfixes on the target; `back_merge_effect` = whether a back-merge is needed), `partial_tickets`,
+  `conflicts` (file + the commits of both sides), `target_only_migrations`.
+- `findings` on the real change: the rules of `pr_scan.py` (SQL per DB, Liquibase, Flyway, config,
+  Kafka, Java) plus `config-required-key`, `config-target-env-file`, `config-source-env-file`,
   `config-staging-value`, `kafka-topic-declared`, `message-field-*`, `message-schema-changed`,
-  `dependency-snapshot`, `version-changed`. Cùng `config_changes`, `required_keys`, `migrations`.
+  `dependency-snapshot`, `version-changed`. Also `config_changes`, `required_keys`, `migrations`.
 
-Exit 2: đọc dòng lỗi (thường là nhánh chưa fetch). DB nhận sai: `--dialect mariadb|postgresql|...`.
-Môi trường đích khác uat/prod: `--target-envs uat,prod`.
+Exit 2: read the error line (usually a branch not fetched). DB detected wrongly: `--dialect mariadb|postgresql|...`.
+Target environments other than uat/prod: `--target-envs uat,prod`.
 
-## Bước 3 — Đối chiếu cấu hình môi trường
+## Step 3 — Cross-check the environment configuration
 
-Khi có `config_changes`, `env_check_keys` hoặc cờ Kafka:
+When there are `config_changes`, `env_check_keys` or Kafka flags:
 
 ```bash
 python3 "$D/env_overrides.py" --service <service> --scan "$TMP/compare.json" \
   --keys "<range.env_check_keys>" --envs staging,uat,production --format md
 ```
 
-Bảng key × môi trường ("ghi đè: `giá trị`" hoặc "—") là bảng mục 2.3. Key bắt buộc mà uat/production
-"—" → 🔴. Cần plugin app-config-review (`APP_CONFIG_*`); không có thì ghi "chưa đối chiếu cấu hình môi
-trường". Tên service: thư mục trong repo cấu hình (`spring.application.name` hoặc tên repo).
+The key × environment table ("overridden: `value`" or "—") is the table of section 2.3. A required key that is
+"—" on uat/production → 🔴. Needs the app-config-review plugin (`APP_CONFIG_*`); without it write "environment
+configuration not cross-checked". Service name: the folder in the config repo (`spring.application.name` or the repo name).
 
-## Bước 4 — Đọc có chọn lọc, chấm theo checklist
+## Step 4 — Read selectively, grade by the checklist
 
-1. **Commit thiếu**: subject + body; tiêu đề mơ hồ hoặc có cờ thì `git show --stat <sha>` rồi phần đổi.
-2. **Migration** trong `migrations`: đọc đủ file (`git show <diff_to>:<file>`).
-3. **File có cờ high/medium**: thay đổi thực `git diff <diff_from> <diff_to> -- <file>`.
-4. **Xung đột**: phía nguồn `git diff <merge_base> <source_sha> -- <file>`, phía đích
-   `git diff <merge_base> <target_sha> -- <file>`; nói rõ cùng hay khác logic.
-5. **`maybe_on_target`**: `git show` cả hai commit; nội dung trùng thì xếp vào "đã có".
-6. **`partial_tickets`, `areas`**: phần còn thiếu có phải thứ phần đã lên cần không.
+1. **Missing commits**: subject + body; when the title is vague or flagged, `git show --stat <sha>` then the changed part.
+2. **Migrations** in `migrations`: read the whole file (`git show <diff_to>:<file>`).
+3. **Files with high/medium flags**: the real change `git diff <diff_from> <diff_to> -- <file>`.
+4. **Conflicts**: the source side `git diff <merge_base> <source_sha> -- <file>`, the target side
+   `git diff <merge_base> <target_sha> -- <file>`; say clearly whether the logic is the same or different.
+5. **`maybe_on_target`**: `git show` both commits; when the content matches, class it as "already there".
+6. **`partial_tickets`, `areas`**: whether the missing part is something the part already there needs.
 
-Patch trên ~500 dòng: tập trung 1–4 và nói rõ. Không checkout, stash, reset, merge, push. Không build
-hay chạy test trừ khi được yêu cầu; không chạy thì ghi rõ trong báo cáo.
+Patch above ~500 lines: concentrate on 1–4 and say so. No checkout, stash, reset, merge, push. Do not build
+or run tests unless asked; if they are not run, say so in the report.
 
-## Bước 5 — Xuất báo cáo ra file Markdown (bắt buộc)
+## Step 5 — Write the report to a Markdown file (mandatory)
 
-Kết quả luôn là **một file `.md`** viết theo đúng `references/report-template.md`, kể cả khi người dùng
-chỉ hỏi nhanh hay không có commit nào thiếu (khi đó báo cáo ghi rõ "`<đích>` đã có đủ commit của
-`<nguồn>`"). Không xuất `.txt`, `.html` hay chỉ trả lời trong chat; trong chat chỉ tóm tắt vài dòng kèm
-đường dẫn file.
+The result is always **one `.md` file** written exactly per `references/report-template.md`, even when the user
+only asks a quick question or no commit is missing (the report then says clearly "`<target>` already has all commits of
+`<source>`"). Do not output `.txt`, `.html` or answer only in the chat; in the chat give only a few lines of summary with
+the file path.
 
-- **Mục 1** liệt kê đủ `missing`, `maybe_on_target`, `target_only`, `partial_tickets`. `already_on_target`,
-  `no_net_effect`, `reverted` gộp thành bảng ngắn (trên 10 dòng thì ghi số + vài ví dụ).
-- **Mục 2** theo 8 nhóm của checklist; nhóm trống ghi "Không có", không bỏ mục.
-- **Mục 3** việc cần làm: trước merge, trước/trong deploy (# / việc / nơi: Infra, DBA, Dev), sau merge
-  (merge ngược hotfix).
-- **Kết luận**: Có thể merge / Merge sau khi xử lý / Chưa nên merge, kèm các việc phải chốt.
+- **Section 1** lists all of `missing`, `maybe_on_target`, `target_only`, `partial_tickets`. `already_on_target`,
+  `no_net_effect`, `reverted` are merged into a short table (above 10 rows write the number + a few examples).
+- **Section 2** follows the 8 groups of the checklist; an empty group says "None", do not drop the item.
+- **Section 3** the work to do: before the merge, before/during the deploy (# / task / where: Infra, DBA, Dev), after the merge
+  (back-merge hotfixes).
+- **Conclusion**: Can be merged / Merge after handling / Should not be merged yet, with the things that must be settled.
 
-Chấm điểm:
+Grading:
 
-- 🔴 luôn: xung đột merge chưa có người gỡ; `migration-existing-changed`, `lb-include-changed`,
-  `flyway-duplicate-version`, `kafka-replay-risk` (hoặc group mới + môi trường đặt earliest);
-  `config-required-key` mà môi trường đích không có (bảng Bước 3); bỏ/đổi field message khi consumer ở
-  service khác; ticket lên một phần mà phần thiếu là migration hoặc config; secret viết thẳng đã xác nhận.
-- DROP/TRUNCATE/RENAME/đổi kiểu cột: 🔴 hoặc 🟡 kèm điều kiện kiểm, sau khi đọc câu lệnh.
-- Cờ khác: kiểm rồi mới xếp; không có bằng chứng thì không báo như lỗi. Mỗi kết luận có bằng chứng
-  (file, dòng, key, bảng, topic). Không đoán ngoài diff. Không nhận xét về người viết commit.
+- 🔴 always: a merge conflict nobody has resolved; `migration-existing-changed`, `lb-include-changed`,
+  `flyway-duplicate-version`, `kafka-replay-risk` (or a new group + an environment set to earliest);
+  `config-required-key` that the target environment does not have (table of Step 3); removing/changing a message field when the consumer is in
+  another service; a ticket partly brought over where the missing part is a migration or config; a confirmed hardcoded secret.
+- DROP/TRUNCATE/RENAME/column type change: 🔴 or 🟡 with the condition to check, after reading the statement.
+- Other flags: check before grading; without evidence do not report them as defects. Every conclusion has evidence
+  (file, line, key, table, topic). No guessing beyond the diff. No remarks about the commit authors.
 
-**Lưu file**: `review-reports/<range.report_name>` trong repo (tên dạng
-`compare-<nguồn>-to-<đích>-<repo>-<YYYYMMDD>.md`), hoặc thư mục người dùng chỉ định nhưng vẫn đuôi
-`.md`. Đây là file duy nhất skill ghi vào repo; không `git add`, không commit. Báo đường dẫn đầy đủ.
+**Save the file**: `review-reports/<range.report_name>` in the repo (name of the form
+`compare-<source>-to-<target>-<repo>-<YYYYMMDD>.md`), or a folder the user names but still with the
+`.md` extension. This is the only file the skill writes into the repo; no `git add`, no commit. Report the full path.
 
-## Bước 6 — Telegram (chỉ khi người dùng yêu cầu)
+## Step 6 — Telegram (only when the user asks)
 
-Không tự gửi. Khi người dùng nói "gửi telegram" hoặc truyền `--send-telegram`: soạn bản văn bản thuần
-dưới ~1500 ký tự (nhánh, số commit thiếu, các mục 🔴, việc ngoài repo, kết luận, đường dẫn báo cáo; không
-giá trị secret), gửi một lần qua skill `dev-tools:telegram` (hoặc subagent
-`dev-tools:telegram-sender`). "Đã gửi" chỉ khi lệnh thoát 0. Gửi file `.md` chỉ khi được nói rõ.
+Do not send on your own. When the user says "send to Telegram" or passes `--send-telegram`: write a plain-text version
+under ~1500 characters (branches, number of missing commits, the 🔴 items, work outside the repo, conclusion, report path; no
+secret values), send it once through the `dev-tools:telegram` skill (or the subagent
+`dev-tools:telegram-sender`). "Sent" only when the command exits 0. Send the `.md` file only when told so clearly.
 
-## Không làm
+## Do not
 
-- Không checkout, merge, cherry-pick, rebase, push; không tạo hay merge PR.
-- Không in giá trị secret, token, URL có mật khẩu vào chat, báo cáo hay Telegram.
-- Không kết luận từ cờ khi chưa đọc câu lệnh hoặc đoạn code.
-- Không bỏ mục nào của template; trống thì ghi "Không có".
+- No checkout, merge, cherry-pick, rebase, push; do not create or merge a PR.
+- Do not print secret values, tokens or URLs with passwords into the chat, the report or Telegram.
+- Do not conclude from a flag without having read the statement or the code.
+- Do not drop any section of the template; when empty write "None".
