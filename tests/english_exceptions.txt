@@ -12,4 +12,4 @@ plugins/language/hooks/text.test.ts :: .* :: test data: Vietnamese prompts are t
 plugins/language/hooks/translate.test.ts :: .* :: test data: Vietnamese prompts and glossary pairs are the input of the translation under test
 plugins/language/tests/trial-prompts.md :: ^\| \d+( \([^|]*\))? \| :: rows of the trial table: the prompts to type are Vietnamese
 plugins/language/README.md :: mã là K7M2QP\. :: example of a typed prompt and of the original kept beside its translation
-plugins/language/README.md :: ^\s*- phiếu yêu cầu = change request\s*$ :: example line of a glossary file
+plugins/language/README.md :: ^- (phiếu yêu cầu = change request|bàn giao = handover)$ :: the two example lines of a glossary file, whose terms are Vietnamese

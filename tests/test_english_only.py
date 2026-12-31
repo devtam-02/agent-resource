@@ -16,7 +16,7 @@ import pytest
 
 ROOT = pathlib.Path(__file__).resolve().parents[1]
 EXCEPTIONS = ROOT / "tests" / "english_exceptions.txt"
-LETTERS = re.compile("[ăâđêôơưạảấầẩẫậắằẳẵặẹẻẽếềểễệỉịọỏốồổỗộớờởỡợụủứừửữựỳỵỷỹ]", re.I)
+LETTERS = re.compile("[àáãảạăắằẳẵặâấầẩẫậđèéẻẽẹêếềểễệìíỉĩịòóõỏọôốồổỗộơớờởỡợùúủũụưứừửữựỳýỷỹỵ]", re.I)
 SHOWN = 5
 
 
