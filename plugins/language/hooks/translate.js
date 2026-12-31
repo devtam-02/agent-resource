@@ -5,6 +5,15 @@ import { needsTranslation, protect, restore } from './text.js'
 export const ORIGINAL_NOTE =
   'Original prompt, before translation. Where it differs from the English text, the original wins; confirmation codes are read from it:\n'
 
+// The origins by which the person typed or submitted the text themselves; every other one is left alone.
+const PERSON_ORIGINS = ['composer', 'bridge', 'sdk']
+
+// An event without an origin (an older runtime) is the person's unless it is meta.
+export function isTyped(e) {
+  if (e.isMeta === true) return false
+  return !e.origin || PERSON_ORIGINS.includes(e.origin.kind)
+}
+
 // The plugin's options arrive as strings or already typed.
 export function readOptions(options) {
   const maxChars = Number(String(options.max_chars ?? '').trim() || NaN)

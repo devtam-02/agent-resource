@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'claude-code/testing'
 import { GENERAL_PAIRS, parsePairs } from './glossary.js'
-import { ORIGINAL_NOTE, readOptions, systemPrompt, translate } from './translate.js'
+import { isTyped, ORIGINAL_NOTE, readOptions, systemPrompt, translate } from './translate.js'
 
 const TEXT = 'đánh giá lại report, mã A1B2C3'
 const ANSWER = 're-check the report, code <x1/>'
@@ -148,10 +148,69 @@ describe('translate', () => {
   })
 })
 
+const TYPED = ['composer', 'bridge', 'sdk']
+const NOT_TYPED = [
+  'task-notification',
+  'scheduled-trigger',
+  'peer',
+  'peer-send-message',
+  'projects-relay',
+  'channel',
+  'coordinator',
+  'observer',
+  'observer-activity',
+  'auto-continuation',
+  'unclassified',
+  'slack-ping',
+  'plugin',
+  'a-kind-of-later',
+]
+const person = { origin: { kind: 'composer' } }
+
+describe('isTyped', () => {
+  test('only the kinds by which the person submits are typed', () => {
+    for (const kind of TYPED) expect(isTyped({ origin: { kind } })).toBe(true)
+    for (const kind of NOT_TYPED) expect(isTyped({ origin: { kind } })).toBe(false)
+    expect(isTyped({ origin: { kind: 'plugin', name: 'x', asUser: true } })).toBe(false)
+  })
+
+  test('isMeta is never typed; no origin without isMeta is', () => {
+    expect(isTyped({ isMeta: true, origin: { kind: 'composer' } })).toBe(false)
+    expect(isTyped({ isMeta: true })).toBe(false)
+    expect(isTyped({})).toBe(true)
+  })
+})
+
+describe('input the person did not type', () => {
+  test('an isMeta prompt is passed on unchanged', async ($, on) => {
+    const { passed, asked } = beneath(on)
+    await $.prompt.submit({ text: TEXT, isMeta: true, ...person })
+    expect(passed[0].text).toBe(TEXT)
+    expect(passed[0].context).toBeUndefined()
+    expect(asked).toEqual([])
+  })
+
+  test('a prompt of another origin is passed on unchanged, the raw prefix too', async ($, on) => {
+    const { passed, asked } = beneath(on)
+    await $.prompt.submit({ text: TEXT, origin: { kind: 'task-notification' } })
+    await $.prompt.submit({ text: '== để nguyên câu này', origin: { kind: 'peer' } })
+    expect(passed.map((e: any) => e.text)).toEqual([TEXT, '== để nguyên câu này'])
+    expect(passed[0].context).toBeUndefined()
+    expect(asked).toEqual([])
+  })
+
+  test('a command of another origin is passed on unchanged', async ($, on) => {
+    const { passed, asked } = beneath(on)
+    await $.command.run({ command: 'x', args: TEXT, origin: { kind: 'plugin', name: 'other' } })
+    expect(passed[0].args).toBe(TEXT)
+    expect(asked).toEqual([])
+  })
+})
+
 describe('prompt.submit', () => {
   test('success: the English text, the original as the last context', async ($, on) => {
     const { passed, logged } = beneath(on)
-    await $.prompt.submit({ text: TEXT, context: ['earlier'] })
+    await $.prompt.submit({ text: TEXT, context: ['earlier'], ...person })
     expect(passed[0].text).toBe(ENGLISH)
     expect(passed[0].context).toEqual(['earlier', ORIGINAL_NOTE + TEXT])
     expect(logged).toEqual([`language: translated (${TEXT.length} -> ${ENGLISH.length} chars)`])
@@ -226,7 +285,7 @@ describe('prompt.submit', () => {
 describe('command.run', () => {
   test('success: English args, then the original; no context', async ($, on) => {
     const { passed } = beneath(on)
-    await $.command.run({ command: 'x', args: TEXT })
+    await $.command.run({ command: 'x', args: TEXT, ...person })
     expect(passed[0].command).toBe('x')
     expect(passed[0].args).toBe(`${ENGLISH}\n\nOriginal prompt:\n${TEXT}`)
     expect(passed[0].context).toBeUndefined()

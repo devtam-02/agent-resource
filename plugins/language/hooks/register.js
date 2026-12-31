@@ -1,5 +1,5 @@
 // What the person types in another language reaches Claude in English. Any failure passes the original on.
-import { ORIGINAL_NOTE, readOptions, translate } from './translate.js'
+import { isTyped, ORIGINAL_NOTE, readOptions, translate } from './translate.js'
 
 // What to pass on instead of `text` ({ text, original? }), or null to leave it as it is.
 async function rewrite($, text, options) {
@@ -18,7 +18,7 @@ export function register(on, options) {
     let passed = e
     try {
       // A command line: command.run has seen its arguments, and a rewrite of its text is not applied.
-      const change = e.command ? null : await rewrite($, e.text, options)
+      const change = e.command || !isTyped(e) ? null : await rewrite($, e.text, options)
       if (change) {
         passed = { ...e, text: change.text }
         if (change.original !== undefined) passed.context = [...(e.context ?? []), ORIGINAL_NOTE + change.original]
@@ -33,7 +33,7 @@ export function register(on, options) {
   on('command.run', async ($, e, next) => {
     let passed = e
     try {
-      const change = await rewrite($, e.args, options)
+      const change = isTyped(e) ? await rewrite($, e.args, options) : null
       if (change) {
         const { text, original } = change
         passed = { ...e, args: original === undefined ? text : `${text}\n\nOriginal prompt:\n${original}` }
