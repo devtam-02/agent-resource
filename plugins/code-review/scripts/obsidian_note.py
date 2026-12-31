@@ -327,7 +327,7 @@ def index(stamp, summary=None, include=()):
         raise NoteError(f"no service note of this plugin with stamp {stamp} in {base}")
     rows.sort(key=lambda r: r[1].get("repo") or "")
     labels = {(p.get("from"), p.get("to")) for _, p in rows}
-    label = "{}~{}".format(*next(iter(labels))) if len(labels) == 1 else "nhieu-moc"
+    label = "{}~{}".format(*next(iter(labels))) if len(labels) == 1 else "several-ranges"
     title = f"{stamp} {label}"
     lines = [frontmatter({"type": "code-changes-index", "stamp": stamp, "date": f"{stamp[:4]}-{stamp[4:6]}-{stamp[6:8]}",
                           "services": len(rows), "tags": ["code-changes"]}),

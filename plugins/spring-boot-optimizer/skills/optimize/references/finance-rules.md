@@ -5,7 +5,7 @@ Principle: **money must never be wrong — correct first, fast second.** A viola
 ## 1. Currency and arithmetic
 - No `double`/`float` for money, exchange rates, interest rates, fees or percentages: use `BigDecimal` (DB `DECIMAL`/`NUMERIC`).
 - Create from a string: `new BigDecimal("0.10")`, not `new BigDecimal(0.1)`.
-- Compare with `compareTo`, never `equals` (`0.10` and `0.1` are not equals). Tests use `isEqualByComparingTo`.
+- Compare with `compareTo`, never `equals` (`0.10` and `0.1` are not equal for `equals`). Tests use `isEqualByComparingTo`.
 - Every division or multiplication by a rate declares a scale and a `RoundingMode` (`HALF_UP`/`HALF_EVEN` as the business requires). Never leave the default.
 - Money always carries its currency; never add or subtract different currencies without an explicit conversion first.
 - Do not trust an amount or a balance sent by the client; recompute it from server data.

@@ -78,7 +78,7 @@ dev-cli --jira-tool people --site <id> --add <username> [--note "PO of project X
 dev-cli --jira-tool people --site <id> --remove <username>
 ```
 
-- `--add` needs the **exact username** on that site, locked accounts (people who left) included. The command prints candidates when
+- `--add` needs the **exact username** on that site, deactivated accounts (people who left) included. The command prints candidates when
   there is no exact match; ask the user to choose.
 - After adding, that person's issues are there at the next `sync` (`my-work --refresh`).
 

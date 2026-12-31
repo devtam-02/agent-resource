@@ -1,4 +1,4 @@
-# Ticket step: `4-ticket.md` (deployment guide)
+# Ticket step: `4-ticket.md` (upcode guide)
 
 Before writing: `dev-cli --workflow standards dev-workflow ticket`. The ticket is generated from facts, never type
 hashes by hand.

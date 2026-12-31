@@ -211,7 +211,7 @@ template's sections take the content like this:
 | Architecture, Tech Stack | §3, with a link to the report: do not copy it |
 | Global Constraints, Review Focus | §3, as two paragraphs titled in bold (`**Global Constraints**`, `**Review Focus**`) |
 | File Structure | §3 or §4, as a short list |
-| the tasks | §4: the two tables first (work items `V<n>`, tasks `T<n>` with estimates), then one `### Task T<n>: <name>` block per row of the task table |
+| the tasks | §4: the two tables first (work groups `V<n>`, then work items `T<n>`, which are this skill's tasks, with estimates), then one `### Task T<n>: <name>` block per row of the work item table |
 | branch, order | §5 |
 | configuration, database, Kafka, API changes | §6, one line each. They are listed, never executed by the plan |
 | test commands | §7 |

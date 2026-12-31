@@ -68,8 +68,8 @@ when the command comes from a subagent. Nothing blocks the user editing in Obsid
 | Thing | Form | Example |
 |---|---|---|
 | Project | `[a-z0-9-]`, at most 24 characters | `shop` |
-| Original task | `YYYY-MM-DD-HHMM_0-<slug>` (date and time of creation + `_0`), slug `[a-z0-9-]` without accents, at most 48 characters | `2026-12-01-0930_0-fix-duplicate-send` |
-| Follow-up task (`new --from`) | date and time of the original task + `_<n>` (next number: `_1`, `_2`…) | `2026-12-01-0930_1-follow-up-bug` |
+| Root task | `YYYY-MM-DD-HHMM_0-<slug>` (date and time of creation + `_0`), slug `[a-z0-9-]` without accents, at most 48 characters | `2026-12-01-0930_0-fix-duplicate-send` |
+| Follow-up task (`new --from`) | date and time of the root task + `_<n>` (next number: `_1`, `_2`…) | `2026-12-01-0930_1-follow-up-bug` |
 | Requirement (report, feature) | `R<n>` | `R2` |
 | Analysis question (report, analysis) | `C<n>` | `C1` |
 | Work group (plan §4): a group of work items, one Jira task, work logged on it | `V<n>`, never changed, never reused | `V1` |
@@ -182,7 +182,7 @@ deployment · Never · Notes.
 | `workflow`, `project`, `task`, `type`, `title` | fixed at `new` |
 | `status` | current step: `report` / `plan` / `code` / `ticket` / `done` / `dropped` |
 | `repos`, `jira` | lists, added with `--workflow repo add` / when the Jira task is created |
-| `from` | original task (a task created from an analysis) |
+| `from` | root task (a task created from an analysis) |
 | `report_done`, `plan_done`, `code_done`, `ticket_done` | when the task left that step (the user said to move) |
 | `env_staging`, `env_uat`, `env_production` | time of the latest deploy to the environment, from the log `deploy` |
 | `created`, `updated` | |

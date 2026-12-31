@@ -58,7 +58,7 @@ OUT=<absolute path of a Markdown file outside the repository>
 Read `OUT` when it returns. Its levels map to this skill's: 🔴 Critical,
 🟡 Important, ⚪ Minor. Check each 🔴 against the code before acting on it.
 
-With `PLAN` (code-review 1.2.0 or later; an older agent ignores the line,
+With `PLAN` (code-review 1.2.0 or later, the part names below as written from 1.3.0; an older agent ignores the line,
 so `INTENT` still carries the requirement), `OUT` also has:
 - **Against the plan**: each planned item as `done`, `deviates` (done
   another way), `missing` or `out of plan` (not asked for). A

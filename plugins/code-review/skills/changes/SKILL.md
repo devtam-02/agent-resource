@@ -95,7 +95,7 @@ Write the change report of this service following the template.
 Do not do the subagent's work yourself while it is running. Result: a line `OK <repo>` (paths of `.md`, `.json`)
 or `FAILED <repo>: <reason>`. No `.md` file counts as an error; do not make up content in its place.
 
-Check each report quickly before writing it to the vault: all 8 sections, no secret values (`grep -nEi
+Check each report quickly before writing it to the vault: all 9 sections, no secret values (`grep -nEi
 'password|secret|token' <file>` may show only key names or `<secret>`), the commit count matches the JSON.
 
 ## Step 4 — Summary of the run (several services)

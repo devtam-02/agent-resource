@@ -71,7 +71,7 @@ python3 "$D/pr_scan.py" --base origin/<target> --head origin/<source> [--pr <num
 - `range`: commits, files, ±lines, authors, dates, `dialect` (the DB detected: mariadb/mysql/postgresql/...),
   `merge` (local trial merge: `clean` / `conflict` + files / `unknown`), `touches_build`, `report_name`.
 - `commits`: each commit, `categories`, `flags`.
-- `findings` sorted by level: SQL per DB, Liquibase operations, master changelog, Flyway (duplicate/out-of-line
+- `findings` sorted by level: SQL per DB, Liquibase operations, master changelog, Flyway (duplicate/out-of-order
   version), old migration modified, new migration not included yet, config (ddl-auto, actuator,
   secret, Kafka group/offset/topic, timeout, profile), Java (JPA, transaction, endpoint, Kafka listener,
   hardcoded topic, soft delete, security).

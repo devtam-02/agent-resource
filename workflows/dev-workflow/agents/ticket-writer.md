@@ -6,7 +6,7 @@ model: sonnet
 effort: medium
 ---
 
-You prepare the **draft ticket** (deployment guide) for one task, or list where the current ticket differs from the
+You prepare the **draft ticket** (upcode guide) for one task, or list where the current ticket differs from the
 facts.
 
 ## Input

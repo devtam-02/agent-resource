@@ -63,7 +63,7 @@ Arguments when called with `/dev-tools:logs`: `$ARGUMENTS`
    |---|---|
    | "how is the service", "are there errors" | `summary` |
    | "which error, how many times, since when" | `errors` |
-   | "show me the log", "the log at 9h", "find string X" | `tail --since ... --query ...` |
+   | "show me the log", "the log at 9 am", "find string X" | `tail --since ... --query ...` |
    | "is the deploy done", "which image is running" | `pods` |
    | "what does this pod log" | any command + `--pod` |
 
