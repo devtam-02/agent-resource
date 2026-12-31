@@ -1,6 +1,6 @@
 {
   "name": "language",
-  "description": "A mod that translates a typed prompt, or the text after a command, into English before Claude reads it when it is written in another language (Vietnamese, with or without accents), and attaches the original. Codes, paths and quoted text are protected; when anything fails the prompt goes on as typed.",
+  "description": "A mod that translates a typed prompt, or the text after a plugin, user or MCP command, into English before Claude reads it when it looks non-English, and attaches the original. Built for Vietnamese; text without accents is recognized only when enough of its words are on a list. Codes, paths and quoted text are protected; when a step fails the prompt goes on as typed.",
   "version": "0.1.0",
   "author": {
     "name": "devtam-02"
@@ -21,13 +21,13 @@
     "raw_prefix": {
       "type": "string",
       "title": "Raw prefix",
-      "description": "A prompt that starts with this text is sent as typed.",
+      "description": "A prompt that starts with this text and a space is sent untranslated, without the prefix.",
       "default": "=="
     },
     "extra_words": {
       "type": "string",
       "title": "Extra words",
-      "description": "Comma-separated words added to the list of unaccented Vietnamese words; a prompt needs at least two different listed words, a quarter of its words.",
+      "description": "Comma-separated words added to the list of unaccented Vietnamese words. Text without accents needs two different listed words, and listed words at least a quarter of all words.",
       "default": ""
     },
     "model": {
@@ -45,7 +45,7 @@
     "max_chars": {
       "type": "number",
       "title": "Maximum characters",
-      "description": "A prompt longer than this, counted after protected spans are replaced by short marks, is sent as typed.",
+      "description": "A prompt longer than this, counted after protected spans are replaced by short marks, or longer than four times this as typed, is sent as typed.",
       "default": 4000
     }
   }
