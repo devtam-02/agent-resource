@@ -56,6 +56,7 @@ CODING_SERVER_TESTS=1 pytest plugins/coding/tests          # also the tests that
 - `test_task_brief.py`: the script that cuts one task out of a plan.
 - `test_upstream_scripts.py` runs the shell and node tests kept from upstream (the folders beside it), one
   unittest per script. A missing tool (`bash`, `node`, `git`, Graphviz `dot`) skips that test and says why.
-- Tests that start the mockup page's server run only with `CODING_SERVER_TESTS=1`. Three of them need the npm
+- Tests that start the mockup page's server run only with `CODING_SERVER_TESTS=1`. An agent sets it only after the
+  user agreed, in that conversation, to a server being started on their machine. Three of them need the npm
   package `ws`: `npm ci` in `tests/brainstorm-server/` (git ignores its `node_modules/`), or `NODE_PATH` set to a
   folder that has `ws`. A process a script leaves running is stopped, and its test fails.

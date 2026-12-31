@@ -8,8 +8,10 @@ two levels above itself. A script passes when it exits 0.
   package ``ws``) skips the test with the reason.
 - A test that starts the brainstorm server on localhost runs only when
   ``CODING_SERVER_TESTS=1``: nobody starts a server by running the default
-  suite. Those tests need ``ws`` for three files: ``npm ci`` in
-  ``brainstorm-server/`` (or ``NODE_PATH`` pointing at a folder that has it).
+  suite. An agent sets the switch only after the user agreed, in that
+  conversation, to a server being started on their machine. Those tests
+  need ``ws`` for three files: ``npm ci`` in ``brainstorm-server/`` (or
+  ``NODE_PATH`` pointing at a folder that has it).
 - Every script runs inside a container (a job object on Windows, a process
   group elsewhere). A process still alive when the script has ended is
   stopped, and the test fails naming how many were left.
@@ -148,7 +150,8 @@ class OfflineScriptsTest(ScriptCase):
 
 
 @unittest.skipUnless(os.environ.get(SERVER_SWITCH) == "1",
-                     "starts the brainstorm server on localhost: set %s=1 to run" % SERVER_SWITCH)
+                     "starts the brainstorm server on localhost: set %s=1 to run "
+                     "(an agent asks the user first)" % SERVER_SWITCH)
 class ServerScriptsTest(ScriptCase):
     """Scripts that start the brainstorm server on localhost and stop it again."""
 
