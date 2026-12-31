@@ -2,3 +2,5 @@
 *.png binary
 *.jpg binary
 ledger/*/*.md merge=union
+# Upstream snapshots stay byte for byte as published
+upstream/*/source/** -text

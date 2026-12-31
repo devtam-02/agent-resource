@@ -93,6 +93,13 @@ stacks (transactions, concurrency, idempotency, N+1, status codes; XSS, guards, 
 contract). It reports at most about 15 defects with file:line, consequence and fix, lists the files it did
 not read (budget about 40 files or 8000 changed lines), and never edits or builds.
 
+- **Against a plan** (`PLAN=<file>` in the prompt, optional): each planned item is marked `đủ`, `lệch`,
+  `thiếu` or `ngoài plan` with its evidence; a missing item is a finding. `coding:requesting-code-review`
+  passes the plan of the task being built; `review-pr` passes one only when the user gives it.
+- **Not assessed**: every report ends with `Chưa đọc`, `Chưa đánh giá được` (what the code alone could not
+  settle: behaviour that needs a run, code outside the repository, a manual step) and `Câu hỏi cho tác
+  giả`, so "no finding" is never read as "checked".
+
 ## Merge check (`compare`)
 
 In a service repository:

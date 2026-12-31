@@ -33,6 +33,15 @@ report  →  plan  →  code + log  →  ticket  →  done
     committed and pushed with git instead, never forced.
   - When pulling would conflict, nothing is changed. You choose: keep both, keep this machine's, take the
     remote's, or later.
+- **With the `coding` plugin (optional):** the steps name its skills, each step's guide says when.
+  - report: `coding:brainstorming` finds out what is wanted and compares approaches; `coding:systematic-debugging`
+    finds the root cause of a bug or a hotfix. The result is the report itself, no design file in the repository.
+  - plan: `coding:writing-plans` adds one `### Task T<n>: <name>` block per task below the two tables of §4.
+  - code: `coding:executing-plans` runs the approved plan in the session, with test first
+    (`coding:test-driven-development`), evidence before "done" (`coding:verification-before-completion`) and a
+    review against the plan (`coding:requesting-code-review`).
+  - Without the plugin the steps work as before. With it, the workflow's rules still hold: a skill stops at the
+    end of its step, and commits, pushes and pull requests stay your decisions.
 - **Before a project can use it:** every repository of the project has its dev-cli ledger knowledge
   (`/dev-tools:project-onboard`), then `dev-cli --workflow onboard dev-workflow --project <slug> --repo …`.
 
@@ -55,7 +64,7 @@ report  →  plan  →  code + log  →  ticket  →  done
 | `tests/` | the hook's and the sync script's tests (`python3 -m pytest workflows/dev-workflow/tests`) |
 
 Uses: `dev-tools` (project-onboard, log-analyst, sql-explorer), `obsidian-vault`, `code-review`,
-`app-config-review` and `jira-work` (optional). Spec: dev-cli `instructions/WORKFLOWS_INSTRUCTIONS.md`.
+`app-config-review`, `jira-work`, `knowledge` and `coding` (optional). Spec: dev-cli `instructions/WORKFLOWS_INSTRUCTIONS.md`.
 
 Limits: an agent edit of `_project.md` is not recorded as the agent's (no task to attach it to), so it shows as the
 user's edit in the project's history.

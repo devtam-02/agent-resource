@@ -115,7 +115,13 @@ OUT=<$TMP tuyệt đối>/code-review.md
 
 Không tự đọc lại cùng các file đó khi agent đang chạy. Khi agent xong: đọc `OUT`, **kiểm lại mỗi mục 🔴
 trên code** (`git show <head>:<file>` quanh dòng được dẫn) và bỏ mục không có bằng chứng; ghi phần còn lại
-vào mục 4 của báo cáo. Agent báo lỗi (thiếu đầu vào, không đọc được): ghi "chưa review code sâu" và lý do.
+vào mục 4 của báo cáo, kèm nguyên các dòng "Chưa đọc", "Chưa đánh giá được" và "Câu hỏi cho tác giả"
+của agent (không bỏ dòng nào, không đổi "chưa đánh giá" thành "không có lỗi"). Agent báo lỗi (thiếu đầu
+vào, không đọc được): ghi "chưa review code sâu" và lý do.
+
+PR thuộc một task có plan (người dùng đưa đường dẫn plan): thêm dòng `PLAN=<đường dẫn tuyệt đối của plan>`;
+`OUT` khi đó có thêm bảng "Đối chiếu plan" (việc nào đủ, lệch, thiếu, ngoài plan), đưa bảng đó vào mục 4.
+Không có plan thì không truyền `PLAN`.
 
 ## Bước 4 — Đối chiếu cấu hình môi trường
 
@@ -174,7 +180,8 @@ Theo đúng `references/report-template.md`:
   API gọi, biến môi trường, dependency), 3.4 việc ngoài repo (# / việc / nơi: Infra, DBA, Dev). Không có
   thì ghi rõ "Không có", không bỏ mục.
 - **4. Review code** — bảng lỗi của Bước 3b đã kiểm lại (mức / file:dòng / vấn đề / hậu quả / đề xuất),
-  kèm "Chưa đọc" và "Câu hỏi cho tác giả". Mục 🔴 ở đây cũng lên mục 2.
+  kèm "Chưa đọc", "Chưa đánh giá được" và "Câu hỏi cho tác giả" (có `PLAN` thì thêm bảng "Đối chiếu
+  plan"). Mục 🔴 ở đây cũng lên mục 2.
 - **Kết luận** — đánh giá chung, Approve / Request Changes / Needs Discussion, các việc phải chốt.
 
 Quy tắc chấm:
