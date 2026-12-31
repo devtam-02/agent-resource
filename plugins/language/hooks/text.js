@@ -43,7 +43,7 @@ const relativePath = found => {
 // In order of priority: a later kind never marks over a span an earlier one took.
 // `keep` returns the part of a match to protect, from its start ('' for none).
 const KINDS = [
-  { kind: 'fenced code', pattern: /(```|~~~)[\s\S]*?(?:\1|$)/g },
+  { kind: 'fenced code', pattern: /(`{3,}|~{3,})[\s\S]*?(?:\1|$)/g },
   { kind: 'inline code', pattern: /(?<!`)(`+)(?!`)[^\n]*?(?<!`)\1(?!`)/g },
   { kind: 'URL', pattern: new RegExp(String.raw`(?:\b[a-z][a-z0-9+.\-]*:\/\/|\bwww\.)${URL_CHAR}+`, 'giu'), keep: withoutPunctuation },
   { kind: 'wikilink', pattern: /!?\[\[[^\]\n]+\]\]/g },
@@ -63,9 +63,9 @@ const KINDS = [
     pattern: new RegExp(String.raw`${NOT_INSIDE_PATH}${SEGMENT}+(?:[\\\/]${SEGMENT}+)*[\\\/]${SEGMENT}*`, 'gu'),
     keep: relativePath,
   },
-  { kind: '/command', pattern: /(?<![\p{L}\p{M}\p{N}_.<\/\\])\/[A-Za-z][\w\-]*(?::[\w\-]+)*/gu },
+  { kind: '/command', pattern: /(?<![\p{L}\p{M}\p{N}_.<\/\\])\/[A-Za-z][\w\-]*(?::[\w\-]+)*(?![\p{L}\p{M}\p{N}_])/gu },
   { kind: '--flag', pattern: /(?<![\p{L}\p{M}\p{N}_\-])--[A-Za-z0-9][\w\-]*(?:=[^\s\0"“”]+)?/gu, keep: withoutPunctuation },
-  { kind: '@name', pattern: /(?<![\p{L}\p{M}\p{N}_.])@\w(?:[\w.\/\-]*\w)?/gu },
+  { kind: '@name', pattern: /(?<![\p{L}\p{M}\p{N}_.])@[\p{L}\p{M}\p{N}_](?:[\p{L}\p{M}\p{N}_.\/\-]*[\p{L}\p{M}\p{N}_])?/gu },
   {
     kind: 'file name',
     pattern: new RegExp(
@@ -105,7 +105,14 @@ export function protect(text) {
       const part = keep ? keep(match[0]) : match[0]
       if (part) taken.push([match.index, match.index + part.length])
     }
-    for (const [start, end] of taken) free = free.slice(0, start) + '\0'.repeat(end - start) + free.slice(end)
+    // one copy of the text for each kind, not for each span
+    let blanked = ''
+    let at = 0
+    for (const [start, end] of taken) {
+      blanked += free.slice(at, start) + '\0'.repeat(end - start)
+      at = end
+    }
+    free = blanked + free.slice(at)
     spans.push(...taken)
   }
   spans.sort((a, b) => a[0] - b[0])

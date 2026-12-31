@@ -52,7 +52,7 @@ describe('needsTranslation', () => {
     expect(needsTranslation('sửa report'.normalize('NFD'), [])).toBe(true)
   })
 
-  test('the shipped list is lower-case ASCII, unique, and holds no English word', () => {
+  test('the shipped list is lower-case ASCII, unique, and holds none of a fixed set of English words', () => {
     const english = 'them to do an ban can con hay me no on so tin tan man long bay chin nam the that than then in is it a i'
     for (const word of english.split(' ')) expect(VIETNAMESE_WORDS.includes(word)).toBe(false)
     expect(VIETNAMESE_WORDS.filter((word: string) => !/^[a-z]+$/.test(word))).toEqual([])
@@ -85,6 +85,21 @@ describe('protect', () => {
     expect(protect(`xem\n${fence}\nnhé`)).toEqual({ masked: 'xem\n<x1/>\nnhé', marks: [fence] })
     expect(marksOf('lỗi:\n~~~js\nx\n~~~')).toEqual(['~~~js\nx\n~~~'])
     expect(marksOf('lỗi:\n```\nchưa đóng')).toEqual(['```\nchưa đóng'])
+  })
+
+  test('a fence of four closes at four, not at a fence of three inside it', () => {
+    const backticks = '````md\n```js\nsửa lỗi\n```\nvẫn là mã\n````'
+    expect(protect(`xem\n${backticks}\nnhé`)).toEqual({ masked: 'xem\n<x1/>\nnhé', marks: [backticks] })
+    const tildes = '~~~~\n~~~\nsửa lỗi\n~~~\n~~~~'
+    expect(marksOf(`xem\n${tildes}\nnhé`)).toEqual([tildes])
+  })
+
+  test('a large text with many spans is masked in linear time', () => {
+    const line = 'INFO /var/log/app/a.log "lỗi" https://example.com/x id ABC-123\n'
+    const text = line.repeat(16000)
+    const start = Date.now()
+    expect(protect(text)!.marks).toHaveLength(80000)
+    expect(Date.now() - start < 3000).toBe(true)
   })
 
   test('inline code, also with double backticks', () => {
@@ -129,6 +144,25 @@ describe('protect', () => {
       '@scope/core-js',
     ])
     expect(marksOf('sửa text.test.ts, báo-cáo.md và .env.')).toEqual(['text.test.ts', 'báo-cáo.md', '.env'])
+  })
+
+  test('a name or a file mention with accents is kept whole', () => {
+    expect(marksOf('hỏi @Trưởng và @Nguồn về @ghi-chú.md')).toEqual(['@Trưởng', '@Nguồn', '@ghi-chú.md'])
+    const decomposed = '@Trưởng'.normalize('NFD')
+    expect(marksOf(`hỏi ${decomposed} nhé`)).toEqual([decomposed])
+  })
+
+  test('a slash before an accented word is not a command', () => {
+    const text = 'chọn có /không cũng được'
+    expect(protect(text)).toEqual({ masked: text, marks: [] })
+    const decomposed = text.normalize('NFD')
+    expect(protect(decomposed)).toEqual({ masked: decomposed, marks: [] })
+  })
+
+  test('commands and names in plain letters are marked as before', () => {
+    for (const mark of ['/dev-workflow:run', '/help', '/compact', '@some-user-02', '@src/app/main.ts']) {
+      expect(marksOf(`gọi ${mark}.`)).toEqual([mark])
+    }
   })
 
   test('ids', () => {
