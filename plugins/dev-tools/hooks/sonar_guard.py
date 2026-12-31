@@ -39,19 +39,21 @@ def check(command):
     if not command or "sonar" not in command.lower():
         return None
     if TOKEN_ARG_RE.search(command):
-        return decision("deny", "Không đưa token SonarQube lên dòng lệnh (lộ trong ps và log): "
-                                "dùng `sonar.py scan`, token đi qua biến môi trường.")
+        return decision("deny", "Do not put a SonarQube token on the command line (it shows in ps and logs): "
+                                "use `sonar.py scan`, the token goes through an environment variable.")
     if WRITE_API_RE.search(command):
-        return decision("deny", "Lệnh này gọi API SonarQube có ghi (đổi trạng thái issue, xóa project, token...): "
-                                "skill sonar chỉ đọc và chạy phân tích; việc này người dùng tự làm trên giao diện.")
+        return decision("deny", "This command calls a SonarQube API that writes (change an issue's status, delete a "
+                                "project, a token...): the sonar skill only reads and runs analyses; the user does "
+                                "this in the web interface.")
     if SCAN_SCRIPT_RE.search(command):
         if re.search(r"(?:^|\s)--yes\b", command):
-            return decision("ask", "Chạy phân tích SonarQube và đẩy kết quả lên server (thay kết quả mọi người "
-                                   "đang thấy). Chỉ đồng ý khi kế hoạch vừa in ra đúng project, nhánh và lệnh.")
+            return decision("ask", "Run a SonarQube analysis and push the results to the server (replacing the results "
+                                   "everyone sees). Approve only if the plan just printed has the right project, "
+                                   "branch and command.")
         return None
     if MAVEN_RE.search(command) or GRADLE_RE.search(command) or SCANNER_RE.search(command):
-        return decision("ask", "Lệnh phân tích SonarQube trực tiếp: đẩy kết quả lên server. Nên dùng "
-                               "`sonar.py scan` (in kế hoạch trước, token không nằm trên dòng lệnh).")
+        return decision("ask", "A direct SonarQube analysis command: it pushes the results to the server. Prefer "
+                               "`sonar.py scan` (prints the plan first, the token is not on the command line).")
     return None
 
 

@@ -69,15 +69,16 @@ def check_log_work(command):
         words = command.split()
     plan = option(words, "--plan-id")
     if plan:
-        what = f"kế hoạch #{plan}"
+        what = f"plan #{plan}"
     else:
         what = " ".join(part for part in (option(words, "--issue"), option(words, "--time"), option(words, "--date"))
-                        if part) or "một dòng"
+                        if part) or "one line"
         comment = option(words, "--comment")
         if comment:
             what += f' — "{comment[:200]}"'
-    return decision("ask", f"GHI LÊN JIRA (log work) {what}. Chỉ đồng ý khi bạn đã đọc bảng kế hoạch và tự gõ "
-                           "mã xác nhận; mỗi dòng sẽ được kiểm tra trùng trên Jira trước khi ghi.")
+    return decision("ask", f"WRITE TO JIRA (log work) {what}. Approve only if you have read the plan table and typed "
+                           "the confirmation code yourself; each line is checked for a duplicate on Jira before it "
+                           "is written.")
 
 
 def check_create_task(command):
@@ -88,8 +89,9 @@ def check_create_task(command):
     except ValueError:
         words = command.split()
     drafts = option(words, "--drafts") or "?"
-    return decision("ask", f"TẠO ISSUE TRÊN JIRA từ bản nháp #{drafts.replace(',', ', #')}. Chỉ đồng ý khi bạn đã đọc "
-                           "bảng bản nháp và tự gõ mã xác nhận; mỗi bản nháp sẽ được dò trùng trên Jira trước khi tạo.")
+    return decision("ask", f"CREATE ISSUES ON JIRA from draft #{drafts.replace(',', ', #')}. Approve only if you have "
+                           "read the draft table and typed the confirmation code yourself; each draft is searched "
+                           "for a duplicate on Jira before it is created.")
 
 
 def check_bash(command):
@@ -97,15 +99,16 @@ def check_bash(command):
     if found:
         return found
     if REST_RE.search(command) and WRITE_RE.search(command):
-        return decision("deny", "Không ghi thẳng lên REST API của Jira. Log work đi qua "
-                                "`dev-cli --jira-tool log-work`, tạo task đi qua `dev-cli --jira-tool create-task` "
-                                "(bản nháp, mã xác nhận, chống trùng); dev-cli không có lệnh sửa issue khác.")
+        return decision("deny", "Do not write to the Jira REST API directly. Logging work goes through "
+                                "`dev-cli --jira-tool log-work`, creating a task through `dev-cli --jira-tool "
+                                "create-task` (drafts, confirmation code, duplicate check); dev-cli has no other "
+                                "command that changes an issue.")
     if SECRET_RE.search(command):
-        return decision("deny", "Không đọc hay in token/mật khẩu Jira. dev-cli tự đọc chúng từ ~/.dev-cli/.env; "
-                                "cấu hình bằng `dev-cli --jira-tool --config` (người dùng tự chạy).")
+        return decision("deny", "Do not read or print a Jira token or password. dev-cli reads them itself from "
+                                "~/.dev-cli/.env; configure them with `dev-cli --jira-tool --config` (the user runs it).")
     if ENV_FILE_RE.search(command) and ENV_READERS.search(command):
-        return decision("deny", "~/.dev-cli/.env chứa token và mật khẩu (Jira, Telegram, git): không đọc file này. "
-                                "Dùng lệnh dev-cli tương ứng, hoặc nhờ người dùng tự sửa file.")
+        return decision("deny", "~/.dev-cli/.env holds tokens and passwords (Jira, Telegram, git): do not read this "
+                                "file. Use the matching dev-cli command, or ask the user to edit the file.")
     return None
 
 
@@ -118,9 +121,9 @@ def subagent_of(event):
 
 def check_subagent(agent, command):
     if SUBAGENT_WRITE_RE.search(command):
-        return decision("deny", f"Subagent {agent} của jira-work chỉ được đọc. Lệnh thay đổi dữ liệu (log work, tạo "
-                                "task, bản nháp, đánh dấu đã xem, bỏ qua, đồng bộ, git...) chỉ chạy ở cuộc trò "
-                                "chuyện chính, khi người dùng yêu cầu.")
+        return decision("deny", f"Subagent {agent} of jira-work may only read. A command that changes data (log work, "
+                                "create a task, drafts, mark as seen, exclude, sync, git...) runs only in the main "
+                                "conversation, when the user asks.")
     return None
 
 
@@ -137,8 +140,8 @@ def check(event):
     if tool in ("Read", "Grep"):
         path = str(args.get("file_path") or args.get("path") or "")
         if path.rstrip("/").endswith(".dev-cli/.env") or (tool == "Grep" and SECRET_RE.search(str(args.get("pattern") or ""))):
-            return decision("deny", "~/.dev-cli/.env chứa token và mật khẩu: không đọc file này. Dùng lệnh dev-cli "
-                                    "tương ứng, hoặc nhờ người dùng tự sửa file.")
+            return decision("deny", "~/.dev-cli/.env holds tokens and passwords: do not read this file. Use the "
+                                    "matching dev-cli command, or ask the user to edit the file.")
     return None
 
 

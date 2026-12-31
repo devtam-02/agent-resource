@@ -24,7 +24,7 @@ class GuardTest(unittest.TestCase):
         self.assertEqual(out["permissionDecision"], "ask")
         self.assertIn("UAT_db", out["permissionDecisionReason"])
         self.assertIn("update s.t set a=1 where id=2", out["permissionDecisionReason"])
-        self.assertIn("số dòng 1", out["permissionDecisionReason"])
+        self.assertIn("rows 1", out["permissionDecisionReason"])
         self.assertEqual(decide(f"{R} query --file x.sql --conn P --write --allow-prod --confirm ABC123"), "ask")
         self.assertEqual(decide('python3 -c "import sql_runner; c.execute(1, \'delete from t\')"'), "deny")
 

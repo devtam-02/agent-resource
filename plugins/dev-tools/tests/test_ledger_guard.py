@@ -44,7 +44,7 @@ class LedgerGuardTest(unittest.TestCase):
             self.assertIsNone(decide("Bash", command=command), command)
         result = guard.check({"tool_name": "Bash", "tool_input": {
             "command": "dev-cli --ledger retire --global --skill common --lesson L-abcdef --reason x --confirm AB12"}})
-        self.assertIn("đẩy", result["hookSpecificOutput"]["permissionDecisionReason"])
+        self.assertIn("push", result["hookSpecificOutput"]["permissionDecisionReason"])
 
     def test_reads_and_writes_through_dev_cli_pass(self):
         for command in ("dev-cli --ledger brief --skill code --out /tmp/b.md",

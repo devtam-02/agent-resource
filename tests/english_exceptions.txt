@@ -27,3 +27,9 @@ plugins/code-review/tests/test_obsidian_note.py :: \("## 1\. Nghiệp vụ", "##
 plugins/code-review/tests/test_obsidian_note.py :: ^\s*for flow in \("Nghiệp vụ", "luồng"\):$ :: test input: the old flow column names are still read
 plugins/code-review/tests/test_obsidian_note.py :: ## 1\. Nghiệp vụ.*\| \{flow\} \| Thay đổi \| Mức \| :: test input: the header of an older report
 plugins/code-review/tests/test_obsidian_note.py :: ", còn 1 commit chưa đẩy" :: test input: the old ending of the push state
+
+# Plugin dev-tools: a hook passes accented text through unchanged.
+plugins/dev-tools/tests/test_ledger_session.py :: "Bài học: dùng UTC" :: test data: the ledger's answer is Vietnamese so that the encoding through the hook is checked
+
+# Plugin jira-work: a guard must still recognise a command that carries a Vietnamese comment.
+plugins/jira-work/tests/test_jira_guard.py :: --comment "Sửa lỗi ví" --confirm :: test input: a log-work command with a Vietnamese comment
