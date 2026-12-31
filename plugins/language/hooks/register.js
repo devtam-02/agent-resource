@@ -1,11 +1,46 @@
-export function register(on, options) {
-  on('prompt.submit', ($, e, next) => {
-    $.ui.log('language: prompt.submit')
-    return next(e)
-  })
+// What the person types in another language reaches Claude in English. Any failure passes the original on.
+import { ORIGINAL_NOTE, readOptions, translate } from './translate.js'
 
-  on('command.run', ($, e, next) => {
-    $.ui.log('language: command.run')
-    return next(e)
-  })
+// What to pass on instead of `text` ({ text, original? }), or null to leave it as it is.
+async function rewrite($, text, options) {
+  const { enabled, rawPrefix } = readOptions(options)
+  if (!enabled || !text) return null
+  if (rawPrefix && text.startsWith(rawPrefix)) {
+    const rest = text.slice(rawPrefix.length).trimStart()
+    return rest ? { text: rest } : null
+  }
+  const english = await translate($, text, options)
+  return english === null ? null : { text: english, original: text }
+}
+
+export function register(on, options) {
+  on('prompt.submit', async ($, e, next) => {
+    let passed = e
+    try {
+      // A command line: command.run has seen its arguments, and a rewrite of its text is not applied.
+      const change = e.command ? null : await rewrite($, e.text, options)
+      if (change) {
+        passed = { ...e, text: change.text }
+        if (change.original !== undefined) passed.context = [...(e.context ?? []), ORIGINAL_NOTE + change.original]
+      }
+    } catch {
+      passed = e
+    }
+    return next(passed)
+  }).catch(($, e, next) => next(e))
+
+  // command.run takes no context, so the original follows the English text in the arguments.
+  on('command.run', async ($, e, next) => {
+    let passed = e
+    try {
+      const change = await rewrite($, e.args, options)
+      if (change) {
+        const { text, original } = change
+        passed = { ...e, args: original === undefined ? text : `${text}\n\nOriginal prompt:\n${original}` }
+      }
+    } catch {
+      passed = e
+    }
+    return next(passed)
+  }).catch(($, e, next) => next(e))
 }
