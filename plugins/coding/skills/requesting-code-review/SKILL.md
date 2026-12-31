@@ -60,11 +60,11 @@ Read `OUT` when it returns. Its levels map to this skill's: 🔴 Critical,
 
 With `PLAN` (code-review 1.2.0 or later; an older agent ignores the line,
 so `INTENT` still carries the requirement), `OUT` also has:
-- **Đối chiếu plan**: each planned item as `đủ` (done), `lệch` (done
-  another way), `thiếu` (missing) or `ngoài plan` (not asked for). A
+- **Against the plan**: each planned item as `done`, `deviates` (done
+  another way), `missing` or `out of plan` (not asked for). A
   missing item is fixed or the plan is changed with your human partner;
   a deviation is confirmed or undone.
-- **Chưa đánh giá được**: what the reviewer could not settle from the
+- **Not assessed**: what the reviewer could not settle from the
   code. You rule on each line (run the check, read the other
   repository, or tell your human partner it stays unverified); none is
   dropped, and none counts as reviewed.
@@ -112,8 +112,8 @@ HEAD_SHA=$(git rev-parse HEAD)
 
 [Agent returns]:
   OK indexer: a7981ec..3df7661 · 🔴 0 · 🟡 1 · ⚪ 1
-  plan: đủ 3 · lệch 0 · thiếu 1 · ngoài plan 0
-  - 🟡 thiếu: repairIndex() reports no progress (plan T2 step 4)
+  plan: done 3 · deviates 0 · missing 1 · out of plan 0
+  - 🟡 missing: repairIndex() reports no progress (plan T2 step 4)
   - ⚪ magic number (100) for the reporting interval
   not assessed: repair time on a large index (needs a run)
 

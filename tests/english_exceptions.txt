@@ -55,3 +55,13 @@ plugins/obsidian-vault/scripts/vault.py :: ^\s*PULLED = \("pull: pulled", "pull:
 plugins/obsidian-vault/tests/test_vault.py :: moment_format\("\[Nhật ký\] YYYY/M/D", day\), "Nhật ký 2026/3/7" :: test data: a date format with non-ASCII literal text
 plugins/obsidian-vault/tests/test_vault.py :: ^\s*for line in \("pull: pulled 2 commit\(s\)", "pull: đã kéo 2 commit\(s\)"\):$ :: test input: both pull lines are recognised
 plugins/obsidian-vault/tests/test_vault.py :: else "\(đã kéo 2 commit\(s\)\)", out\) :: test data: the expected text for the older pull line
+
+# Plugin coding: the plan the script cuts has Vietnamese headings, to check that non-ASCII text comes through.
+plugins/coding/tests/test_task_brief.py :: ^(## 4\. Việc|\| Mã \| Việc \||## 5\. Thứ tự và nhánh)$ :: test data: the headings and table header of the sample plan
+plugins/coding/tests/test_task_brief.py :: ^\s*self\.assertIn\("## 4\. Việc", header\)  # :: test data: the expected Vietnamese heading of the sample plan
+plugins/coding/tests/test_task_brief.py :: ^\s*self\.assertNotIn\("Thứ tự và nhánh", text\)$ :: test data: the Vietnamese heading that must not be in the brief
+
+# Plugin canva-slides: word lists that recognise what a Vietnamese deck writes.
+plugins/canva-slides/skills/slides/scripts/outline_check.py :: ^PLACEHOLDER_RE = re\.compile\(r"\\\[\(\?:cần số liệu\|can so lieu\|need data\|todo\) :: word list: the placeholder for a missing figure, in Vietnamese and in English
+plugins/canva-slides/skills/slides/scripts/outline_check.py :: ^CLOSING_RE = re\.compile\(r"\^\(cảm ơn\|cám ơn\|thank you\| :: word list: the titles of a closing slide, in Vietnamese and in English
+plugins/canva-slides/skills/slides/scripts/outline_check.py :: \|token\|mật khẩu\)\\s\*\[:=\] :: word list: the words for a password that must not be put on a slide

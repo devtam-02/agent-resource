@@ -1,47 +1,47 @@
 # Sonar self-check
 
-Chạy **trước khi báo hoàn thành**, chỉ trên file đã sửa hoặc tạo trong task (không quét cả repo).
-Có vi phạm thì sửa rồi mới kết thúc. Báo cáo: file đã review, rule vi phạm, đã sửa thế nào, hoặc "không vi phạm".
+Run it **before reporting completion**, only on the files changed or created in the task (do not scan the whole repo).
+If there is a violation, fix it before finishing. Report: files reviewed, rules violated, how they were fixed, or "no violation".
 
 ## java:S3776 — Cognitive Complexity > 15
 
-- Tăng điểm: `if`, `else if`, `else`, `for`, `while`, `do`, `catch`, `?:`, `switch`; mỗi mức lồng thêm penalty; chuỗi `&&`/`||` xen kẽ; `break`/`continue` có label; đệ quy.
-- Sửa: extract method, guard clause / early return, gộp điều kiện trùng, map hoặc polymorphism thay `switch` dài, tách vòng lặp lồng.
+- Adds to the score: `if`, `else if`, `else`, `for`, `while`, `do`, `catch`, `?:`, `switch`; each nesting level adds a penalty; mixed `&&`/`||` chains; labelled `break`/`continue`; recursion.
+- Fix: extract method, guard clause / early return, merge duplicate conditions, a map or polymorphism instead of a long `switch`, split nested loops.
 
-## java:S1192 — String literal lặp
+## java:S1192 — Duplicated string literal
 
-- Literal ≥ 5 ký tự lặp ≥ 3 lần trong một file (bỏ qua giá trị annotation).
-- Sửa: `private static final String` có tên nghĩa, thay mọi chỗ dùng.
+- A literal of ≥ 5 characters repeated ≥ 3 times in one file (annotation values are ignored).
+- Fix: a `private static final String` with a meaningful name, replacing every use.
 
-## java:S125 — Code bị comment-out
+## java:S125 — Commented-out code
 
-- Không có ngưỡng: 1 dòng cũng vi phạm. Code chết thì **xóa** (đã có git).
-- **Bắt buộc chạy**, không thay bằng "đọc lại thấy ổn":
+- There is no threshold: 1 line is already a violation. **Delete** dead code (git has it).
+- **Mandatory to run**, not to be replaced by "reread it and it looks fine":
 
   ```bash
-  grep -nE '^\s*//.*;\s*$' <các file .java đã sửa>
+  grep -nE '^\s*//.*;\s*$' <the changed .java files>
   ```
 
-  Có dòng nào → sửa. Đo thực tế trên một repo: `//` kết thúc bằng `;` bị flag 100%, `;` giữa
-  dòng và trong Javadoc thì không. Rủi ro thật nằm ở `//` kết thúc bằng `;`.
-- `;` là dấu câu hợp lệ trong tiếng Việt và vị trí nó rơi vào cuối dòng là ngẫu nhiên khi
-  wrap. **Không dùng `;` ngăn câu trong comment `//`**, dùng dấu chấm hoặc phẩy.
-- Sonar chấm theo **cú pháp**, không theo ý nghĩa. Comment giải thích vẫn bị flag nếu có:
-  lời gọi `ten(...)`, `{...}`/`(...)` bọc token code, path `{id}`, `PUT /x/{id}`, identifier
-  `snake_case`/`camelCase` viết raw (tên cột, field), từ ghép gạch ngang (`sub-link` đọc thành
-  phép trừ), toán tử `=`, `+`, `->`, annotation `@...`.
-- Khối `//` nhiều dòng: văn xuôi thuần, zero token code, không `;`. Cần nhắc tên kỹ thuật → Javadoc `/** ... */`.
+  Any line found → fix it. Measured on one repo: a `//` ending in `;` was flagged 100% of the time, a `;` in the
+  middle of a line and in Javadoc was not. The real risk is a `//` that ends in `;`.
+- `;` is a valid punctuation mark in Vietnamese and where it lands at the end of a line is random when the text
+  wraps. **Do not use `;` to separate sentences in a `//` comment**, use a full stop or a comma.
+- Sonar judges by **syntax**, not by meaning. An explanatory comment is still flagged if it has:
+  a call `name(...)`, `{...}`/`(...)` around code tokens, a path `{id}`, `PUT /x/{id}`, a raw
+  `snake_case`/`camelCase` identifier (column or field name), a hyphenated compound (`sub-link` reads as a
+  subtraction), the operators `=`, `+`, `->`, an annotation `@...`.
+- A multi-line `//` block: plain prose, zero code tokens, no `;`. If a technical name must be mentioned → Javadoc `/** ... */`.
 
-## java:S1128 — Import thừa
+## java:S1128 — Unused import
 
-- Mọi import không dùng (kể cả `import static` của Mockito/AssertJ/JUnit trong test), import
-  trùng, import cùng package, import `java.lang.*`.
-- Sửa: **xóa** dòng import. Không bao giờ thay bằng wildcard `*`.
-- `java_scan.py` báo cả import thừa, trùng, `java.lang` và wildcard.
+- Every unused import (Mockito/AssertJ/JUnit `import static` in tests included), duplicate
+  imports, imports from the same package, `java.lang.*` imports.
+- Fix: **delete** the import line. Never replace it with a wildcard `*`.
+- `java_scan.py` reports unused, duplicate, `java.lang` and wildcard imports.
 
-## Mở rộng
+## Beyond these
 
-Thấy thì sửa kèm và nêu trong báo cáo: `S1186` method rỗng, `S106` `System.out`, biến không
-dùng, `S2589` điều kiện luôn đúng/sai, `S1452` wildcard generic trả về, `S2142` nuốt
-`InterruptedException` (phải `Thread.currentThread().interrupt()`), `S2095` resource không đóng.
-Không chắc vượt ngưỡng thì **đếm** trước khi kết luận.
+Fix these too when you see them and name them in the report: `S1186` empty method, `S106` `System.out`, unused
+variable, `S2589` condition always true/false, `S1452` wildcard generic returned, `S2142` swallowed
+`InterruptedException` (must `Thread.currentThread().interrupt()`), `S2095` resource not closed.
+When you are not sure a threshold is exceeded, **count** before concluding.

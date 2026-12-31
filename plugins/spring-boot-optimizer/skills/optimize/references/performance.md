@@ -1,39 +1,39 @@
-# Truy cập dữ liệu và hiệu năng
+# Data access and performance
 
-Chỉ sửa khi chỉ ra được nguyên nhân. Ghi lại "trước/sau" (số query, số lời gọi, độ phức tạp) trong báo cáo.
+Fix only when you can point at the cause. Record "before/after" (number of queries, number of calls, complexity) in the report.
 
 ## JPA / SQL
-- **N+1**: quan hệ `@OneToMany`/`@ManyToOne` duyệt trong vòng lặp → `JOIN FETCH`, `@EntityGraph`, hoặc `@BatchSize`/`hibernate.default_batch_fetch_size`. Không để `FetchType.EAGER` trên collection.
-- **Không tải cả bảng**: `findAll()` không `Pageable`, `findAll().stream().filter(...)` → query có điều kiện, `Page`/`Slice`, hoặc stream có giới hạn.
-- **Projection** khi chỉ cần vài cột: interface/record projection hoặc JPQL `select new ...`; chỉ lấy id khi chỉ cần id.
-- **Ghi hàng loạt**: `save()` trong vòng lặp → `saveAll` + `hibernate.jdbc.batch_size` (+ `order_inserts/order_updates`), hoặc update/insert dạng bulk (`@Modifying` JPQL/native). Nhớ bulk update bỏ qua persistence context.
-- **Upsert** native (`ON CONFLICT` / `MERGE`) thay vì đọc rồi ghi khi có race.
-- **Index**: mỗi điều kiện lọc/sắp xếp thường xuyên có index; thêm bằng Liquibase/Flyway changeset mới.
-- `@Transactional(readOnly = true)` cho truy vấn (bỏ dirty checking, có thể route sang replica).
-- `count` chỉ khi cần tổng; dùng `Slice` khi chỉ cần "còn trang sau".
-- Không mở transaction dài bao quanh lời gọi mạng.
+- **N+1**: a `@OneToMany`/`@ManyToOne` relation walked in a loop → `JOIN FETCH`, `@EntityGraph`, or `@BatchSize`/`hibernate.default_batch_fetch_size`. No `FetchType.EAGER` on a collection.
+- **Never load a whole table**: `findAll()` without `Pageable`, `findAll().stream().filter(...)` → a query with conditions, `Page`/`Slice`, or a bounded stream.
+- **Projection** when only a few columns are needed: an interface/record projection or JPQL `select new ...`; fetch only the id when only the id is needed.
+- **Bulk writes**: `save()` in a loop → `saveAll` + `hibernate.jdbc.batch_size` (+ `order_inserts/order_updates`), or a bulk update/insert (`@Modifying` JPQL/native). Remember a bulk update bypasses the persistence context.
+- **Upsert** natively (`ON CONFLICT` / `MERGE`) instead of read-then-write when there is a race.
+- **Index**: every frequent filter/sort condition has an index; add it with a new Liquibase/Flyway changeset.
+- `@Transactional(readOnly = true)` for queries (skips dirty checking, can route to a replica).
+- `count` only when the total is needed; use `Slice` when only "is there a next page" is needed.
+- Do not open a long transaction around a network call.
 
-## Gọi service khác
-- Gọi tuần tự các nguồn độc lập → song song bằng `CompletableFuture` trên **executor có tên**, cấu hình core/max/queue, `RejectedExecutionHandler` rõ ràng (`CallerRunsPolicy`), `TaskDecorator` copy MDC/security context. Không dùng `ForkJoinPool.commonPool()` cho I/O.
-- Chỉ submit task từ thread request, không lồng future chờ nhau trên cùng pool (deadlock).
-- Mọi lời gọi: timeout (connect + read), circuit breaker, fallback có chủ đích (port "best-effort" trả rỗng phải được ghi rõ là best-effort).
-- `WebClient.block()` phải có `Duration`; trong code servlet thì cân nhắc gom nhiều lời gọi rồi block một lần.
-- Phân trang API ngoài: page size + số trang tối đa (chặn vòng lặp vô hạn), log khi chạm trần.
+## Calling other services
+- Sequential calls to independent sources → run them in parallel with `CompletableFuture` on a **named executor**, with configured core/max/queue, an explicit `RejectedExecutionHandler` (`CallerRunsPolicy`), a `TaskDecorator` that copies the MDC/security context. Do not use `ForkJoinPool.commonPool()` for I/O.
+- Submit tasks only from the request thread, never nest futures that wait for each other on the same pool (deadlock).
+- Every call: a timeout (connect + read), a circuit breaker, a deliberate fallback (a "best-effort" port that returns empty must be clearly written down as best-effort).
+- `WebClient.block()` must have a `Duration`; in servlet code consider gathering several calls and blocking once.
+- Paging through an external API: page size + a maximum number of pages (stops an endless loop), log when the ceiling is hit.
 
 ## Kafka
-- Batch listener: xử lý từng record, record lỗi → retry có giới hạn rồi **DLQ** (`DefaultErrorHandler` + `DeadLetterPublishingRecoverer`), không nuốt rồi ack cả batch.
-- Consumer idempotent (xem finance-rules §2).
-- Không làm I/O chậm trong transaction DB của consumer.
+- Batch listener: process record by record, a failed record → limited retries then a **DLQ** (`DefaultErrorHandler` + `DeadLetterPublishingRecoverer`), do not swallow it and ack the whole batch.
+- The consumer is idempotent (see finance-rules §2).
+- No slow I/O inside the consumer's DB transaction.
 
 ## Cache
-- Cache có TTL và giới hạn kích thước; key có version/namespace; invalidation khi ghi.
-- Không cache dữ liệu theo người dùng trong cache dùng chung nếu không có user trong key.
+- A cache has a TTL and a size limit; keys carry a version/namespace; invalidate on write.
+- Do not cache per-user data in a shared cache unless the user is in the key.
 
 ## Job / batch
-- `@Scheduled` + ShedLock; job chia trang theo khóa (keyset), không `OFFSET` lớn.
-- Checkpoint theo record để chạy lại an toàn.
+- `@Scheduled` + ShedLock; a job pages by key (keyset), no large `OFFSET`.
+- Checkpoint per record so a rerun is safe.
 
-## Bộ nhớ và CPU
-- Không nạp danh sách lớn vào bộ nhớ để lọc/sắp xếp nếu DB làm được.
-- `String` nối trong vòng lặp → `StringBuilder`; regex dùng nhiều lần → `static final Pattern`.
-- Đối tượng nặng (ObjectMapper, client, formatter) là bean/hằng số, không tạo mỗi request. `DateTimeFormatter` thread-safe, `SimpleDateFormat` thì không.
+## Memory and CPU
+- Do not load a large list into memory to filter/sort if the DB can do it.
+- `String` concatenation in a loop → `StringBuilder`; a regex used many times → `static final Pattern`.
+- Heavy objects (ObjectMapper, client, formatter) are beans/constants, not created per request. `DateTimeFormatter` is thread-safe, `SimpleDateFormat` is not.

@@ -1,7 +1,7 @@
 {
   "name": "canva-slides",
   "description": "Turn a brief, a spec, a Jira export or a git log into a presentation: a checked outline first, then a Canva deck through Canva's official MCP server, then a PDF/PPTX export.",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "author": {
     "name": "devtam-02"
   },

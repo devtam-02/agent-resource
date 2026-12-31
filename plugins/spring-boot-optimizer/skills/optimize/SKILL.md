@@ -5,70 +5,70 @@ description: >
   money and transaction safety (BigDecimal, idempotency, @Transactional boundaries),
   data access and performance (N+1, paging, batching, thread pools, timeouts), error
   handling, logging/PII, hexagonal structure, and test quality. Use when the user asks to
-  optimize, refactor, review, clean up or harden Spring Boot code, or says "tối ưu code",
-  "review code java", "rà soát service", "sửa lỗi sonar", "tối ưu hiệu năng".
+  optimize, refactor, review, clean up or harden Spring Boot code, or says "optimize the code",
+  "review this java code", "check over the service", "fix the sonar issues", "tune performance".
 argument-hint: "[file|folder] [focus: perf|money|sonar|tests]"
 ---
 
 # Optimize Spring Boot code
 
-Mục tiêu: làm code **đúng trước, nhanh sau, dễ đọc sau cùng**, theo cách viết đã chốt trong
-`references/style.md`. Thay đổi nhỏ, có test, không đổi hành vi nghiệp vụ nếu người dùng không yêu cầu.
+Goal: make the code **correct first, fast second, readable last**, following the way of writing fixed in
+`references/style.md`. Small changes, with tests, no change of business behaviour unless the user asks for it.
 
-## Đầu vào
+## Input
 
-Tham số khi gọi bằng `/spring-boot-optimizer:optimize`: `$ARGUMENTS`
+Arguments when called with `/spring-boot-optimizer:optimize`: `$ARGUMENTS`
 
-- Đường dẫn file/thư mục → phạm vi. Không có → các file đã đổi trên nhánh hiện tại.
-- Từ trọng tâm (`perf`, `money`, `sonar`, `tests`) → kiểm tra phần đó trước, nhưng vẫn báo mọi phát hiện `critical` khác trong phạm vi.
-- Được Claude tự gọi (không có tham số) → lấy phạm vi từ yêu cầu của người dùng.
+- A file/folder path → the scope. None → the files changed on the current branch.
+- A focus word (`perf`, `money`, `sonar`, `tests`) → check that part first, but still report every other `critical` finding in the scope.
+- Called by Claude on its own (no arguments) → take the scope from the user's request.
 
-## Phạm vi
+## Scope
 
-1. Xác định phạm vi trước khi đọc code:
-   - người dùng chỉ file/thư mục → chỉ phạm vi đó;
-   - không chỉ gì → các file đã đổi so với nhánh gốc: `git diff --name-only $(git merge-base HEAD origin/HEAD 2>/dev/null || echo HEAD~1)` cộng `git status --porcelain`;
-   - "cả service" → làm theo từng package, ưu tiên `application/` và `adapter/out/`.
-2. Đọc `pom.xml` / `build.gradle`: phiên bản Java, Spring Boot, thư viện (Lombok, MapStruct,
-   Resilience4j, ShedLock, Liquibase/Flyway, Kafka, Redis, WebClient/Feign). Không đề xuất thứ
-   project không có nếu chưa hỏi.
+1. Determine the scope before reading code:
+   - the user points at a file/folder → that scope only;
+   - nothing pointed at → the files changed against the base branch: `git diff --name-only $(git merge-base HEAD origin/HEAD 2>/dev/null || echo HEAD~1)` plus `git status --porcelain`;
+   - "the whole service" → work package by package, `application/` and `adapter/out/` first.
+2. Read `pom.xml` / `build.gradle`: the versions of Java and Spring Boot, the libraries (Lombok, MapStruct,
+   Resilience4j, ShedLock, Liquibase/Flyway, Kafka, Redis, WebClient/Feign). Do not propose anything the
+   project does not have without asking.
 
-## Quy trình
+## Process
 
-1. **Quét máy móc** bằng script đi kèm skill này (thư mục `scripts/` cạnh file SKILL.md):
+1. **Scan mechanically** with the script shipped with this skill (folder `scripts/` next to the SKILL.md file):
 
    ```bash
-   python3 <thư mục skill>/scripts/java_scan.py <file hoặc thư mục...>
+   python3 <skill folder>/scripts/java_scan.py <file or folder...>
    ```
 
-   Kết quả dạng `path:line: [rule] severity: message`. `error` = vi phạm rule cứng, phải sửa.
-   `warn` = cần xem trong ngữ cảnh. Script là heuristic: không thay cho việc đọc code.
-2. **Đọc code theo checklist**, theo thứ tự ưu tiên (chỉ mở file tham chiếu khi cần):
-   1. Tiền, giao dịch, idempotency, bảo mật → `references/finance-rules.md`
-   2. Truy cập dữ liệu, hiệu năng, gọi ra ngoài, Kafka, job → `references/performance.md`
+   The output is in the form `path:line: [rule] severity: message`. `error` = a hard rule is violated, it must be fixed.
+   `warn` = needs a look in context. The script is a heuristic: it does not replace reading the code.
+2. **Read the code against the checklist**, in order of priority (open a reference file only when needed):
+   1. Money, transactions, idempotency, security → `references/finance-rules.md`
+   2. Data access, performance, outbound calls, Kafka, jobs → `references/performance.md`
    3. Sonar → `references/sonar.md`
-   4. Cấu trúc và cách viết → `references/style.md`
-   5. Test → `references/testing.md`
-3. **Lập danh sách phát hiện** trước khi sửa: mỗi mục có `file:line`, mức độ
-   (`critical` sai tiền/mất dữ liệu/bảo mật · `major` lỗi chắc chắn hoặc hiệu năng rõ rệt ·
-   `minor` style/Sonar), vấn đề, cách sửa. Với việc lớn (đổi schema, thêm unique constraint,
-   đổi contract API, thêm thư viện) thì **hỏi người dùng trước**, không tự làm.
-4. **Sửa** từng nhóm nhỏ. Mỗi thay đổi hành vi phải có test chứng minh (đỏ trước khi sửa nếu
-   là bug). Không trộn refactor lớn với sửa bug trong cùng một bước.
-5. **Kiểm chứng**:
-   - build và test của module đã đụng: `./mvnw -q -pl <module> -am test` hoặc `mvn -q test`
+   4. Structure and way of writing → `references/style.md`
+   5. Tests → `references/testing.md`
+3. **List the findings** before fixing: each item has `file:line`, a severity
+   (`critical` wrong money/data loss/security · `major` a certain bug or a clear performance problem ·
+   `minor` style/Sonar), the problem, the fix. For big work (changing the schema, adding a unique constraint,
+   changing an API contract, adding a library) **ask the user first**, do not do it on your own.
+4. **Fix** in small groups. Every change of behaviour needs a test that proves it (red before the fix if it
+   is a bug). Do not mix a big refactor with a bug fix in one step.
+5. **Verify**:
+   - build and test the modules you touched: `./mvnw -q -pl <module> -am test` or `mvn -q test`
      (Gradle: `./gradlew test`);
-   - chạy lại `java_scan.py` trên các file đã sửa: không còn `error`;
-   - Sonar self-check bắt buộc trong `references/sonar.md` (đặc biệt lệnh grep S125).
-6. **Báo cáo** ngắn: file đã đụng, phát hiện theo mức độ, đã sửa gì, còn lại gì và vì sao
-   (cần quyết định của người dùng, ngoài phạm vi, rủi ro cao), kết quả build/test.
+   - run `java_scan.py` again on the files you changed: no `error` left;
+   - the Sonar self-check in `references/sonar.md` is mandatory (above all the S125 grep command).
+6. **Report** briefly: files touched, findings by severity, what was fixed, what is left and why
+   (needs the user's decision, out of scope, high risk), build/test results.
 
-## Nguyên tắc
+## Principles
 
-- Không đổi hành vi nghiệp vụ, contract API, schema DB khi chưa hỏi.
-- Không nới assert, không `@Disabled` test để cho qua.
-- Không thêm dependency mới khi chưa hỏi.
-- Không "tối ưu" mù: thay đổi hiệu năng phải chỉ ra được nguyên nhân (N+1, vòng lặp gọi DB,
-  gọi tuần tự có thể song song, thiếu index, thiếu timeout...), không đoán.
-- Comment giải thích **vì sao**, văn xuôi thuần, không có token code và không có `;` ở cuối
-  dòng `//` (S125). Ghi chú kỹ thuật dài đặt trong Javadoc.
+- Do not change business behaviour, an API contract or a DB schema without asking.
+- Do not loosen an assert or `@Disabled` a test to let it pass.
+- Do not add a new dependency without asking.
+- No blind "optimizing": a performance change must point at a cause (N+1, a loop calling the DB,
+  sequential calls that could run in parallel, a missing index, a missing timeout...), no guessing.
+- Comments explain **why**, in plain prose, with no code tokens and no `;` at the end of a
+  `//` line (S125). Long technical notes go in Javadoc.

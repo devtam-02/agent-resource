@@ -1,44 +1,44 @@
-# Review cấu hình: <service> / <môi trường>
+# Configuration review: <service> / <environment>
 
-- **Config**: `<repo cấu hình>` commit `<sha 7>` (<các file cấu hình đã đọc>)
-- **Code**: <nhánh `<tên>` @ `<sha 7>` | code hiện tại + thay đổi chưa commit | không đọc (`--no-code`)>; <N> file nguồn; config trong code: <file>
-- **So sánh với**: <uat, production | không có>
-- **Khởi chạy**: <N lỗi làm app không khởi chạy được | không có lỗi chặn khởi chạy | chưa kiểm vì không đọc code>
+- **Config**: `<config repository>` commit `<sha 7>` (<config files read>)
+- **Code**: <branch `<name>` @ `<sha 7>` | current code + uncommitted changes | not read (`--no-code`)>; <N> source files; config in the code: <file>
+- **Compared with**: <uat, production | none>
+- **Start-up**: <N errors stop the app from starting | no error blocks start-up | not checked because the code was not read>
 
-## 1. Config còn thiếu
+## 1. Missing config
 
-| Key | Chặn khởi chạy | Vì sao thiếu | Hiện trạng | Code đọc ở đâu |
+| Key | Blocks start-up | Why it is missing | Current state | Read by code at |
 |---|---|---|---|---|
-| `<key>` | Có / Có thể / Không | <một câu> | <không có trong env này> | `<file>:<dòng>` |
+| `<key>` | Yes / Maybe / No | <one sentence> | <not in this env> | `<file>:<line>` |
 
-<!-- Không thiếu key nào: thay bảng bằng dòng "Không thiếu key nào." -->
+<!-- No key is missing: replace the table with the line "No key is missing." -->
 
-## 2. Config đang hoặc có thể sai
+## 2. Wrong or suspect config
 
-| Key | Chặn khởi chạy | Nguyên nhân | Hiện trạng | Dùng ở đâu |
+| Key | Blocks start-up | Cause | Current state | Used at |
 |---|---|---|---|---|
-| `<key>`, `<key>` | Có / Có thể / Không | <một câu> | <`<secret>` / plain text / giá trị không bí mật> | `<file>:<dòng>` |
+| `<key>`, `<key>` | Yes / Maybe / No | <one sentence> | <`<secret>` / plain text / non-secret value> | `<file>:<line>` |
 
-<!-- Nhiều key cùng một lỗi: gộp một dòng, cột Key liệt kê các key.
-     Không có: thay bảng bằng dòng "Không có config sai hoặc đáng ngờ." -->
+<!-- Several keys with the same error: merge into one row, the Key column lists the keys.
+     None: replace the table with the line "No wrong or suspect config." -->
 
-## 3. Hướng xử lý
+## 3. What to do
 
-| # | Khi nào | Việc cần làm | Key |
+| # | When | What to do | Key |
 |---|---|---|---|
-| 1 | Trước khi deploy / Sớm / Sau | <việc cụ thể, một câu> | `<key>` |
+| 1 | Before deploy / Soon / Later | <the concrete task, one sentence> | `<key>` |
 
-<!-- Không có: thay bảng bằng dòng "Không có việc cần làm." -->
+<!-- None: replace the table with the line "Nothing to do." -->
 
-## Ghi chú
+## Notes
 
-- <tối đa 3 dòng: key dùng giá trị mặc định của code, key không ai đọc, vấn đề có hệ thống nói một lần>
-- **Đã loại sau khi kiểm**: `<key>` — <vì sao không phải lỗi> <!-- chỉ khi có -->
+- <at most 3 lines: keys that use the code's default value, keys nothing reads, a systemic problem said once>
+- **Removed after checking**: `<key>` — <why it is not an error> <!-- only when there is one -->
 
-Tổng: <N> lỗi, <N> cảnh báo, <N> thông tin.
+Total: <N> errors, <N> warnings, <N> info.
 
-<!-- Quy tắc chung:
-     - Viết tiếng Việt, mỗi ô một câu ngắn.
-     - Không bao giờ ghi giá trị bí mật: giữ nguyên `<secret>` / "plain text ..." mà script trả về.
-     - Chỉ ghi phát hiện đã kiểm chứng. Phát hiện bị loại thì bỏ khỏi bảng và nêu ở "Đã loại sau khi kiểm".
-     - Bỏ mục "Ghi chú" nếu không có gì. -->
+<!-- General rules:
+     - Write in English, one short sentence per cell.
+     - Never write a secret value: keep the `<secret>` / "plain text ..." that the script returns.
+     - Write only verified findings. A rejected finding is removed from the table and named under "Removed after checking".
+     - Drop the "Notes" section when there is nothing. -->
