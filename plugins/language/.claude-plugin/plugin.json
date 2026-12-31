@@ -1,6 +1,6 @@
 {
   "name": "language",
-  "description": "A mod that will translate a prompt written in another language into English before Claude reads it, on prompt.submit and command.run. This version is the skeleton: it passes every prompt and command through unchanged and logs the event name.",
+  "description": "A mod that translates a typed prompt, or the text after a command, into English before Claude reads it when it is written in another language (Vietnamese, with or without accents), and attaches the original. Codes, paths and quoted text are protected; when anything fails the prompt goes on as typed.",
   "version": "0.1.0",
   "author": {
     "name": "devtam-02"
@@ -27,7 +27,7 @@
     "extra_words": {
       "type": "string",
       "title": "Extra words",
-      "description": "Comma-separated words that also mark a prompt as not English.",
+      "description": "Comma-separated words added to the list of unaccented Vietnamese words; a prompt needs at least two different listed words, a quarter of its words.",
       "default": ""
     },
     "model": {
@@ -45,7 +45,7 @@
     "max_chars": {
       "type": "number",
       "title": "Maximum characters",
-      "description": "A longer prompt is sent as typed.",
+      "description": "A prompt longer than this, counted after protected spans are replaced by short marks, is sent as typed.",
       "default": 4000
     }
   }
