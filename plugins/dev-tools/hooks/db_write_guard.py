@@ -100,8 +100,8 @@ def check(command):
         hit = WRITE_SQL_RE.search(command)  # the statement may come before the client: echo "..." | mysql
     if hit:
         return decision("ask", f"`{name}` with a write statement (`{hit.group(0).strip()}`): it will change the database. "
-                               "Approve only if you have read the right statement, on the right database, and asked "
-                               "to run it yourself.")
+                               "Approve only if you have read the right statement, on the right database, and you "
+                               "yourself asked for it to be run.")
     if FED_FROM_FILE_RE.search(body) or command.lstrip().startswith(("cat ", "<")) and "|" in command:
         return decision("ask", f"`{name}` takes its statements from a file or a pipe, the content cannot be seen: it "
                                "may write to the database. Approve only if you have read that file.")

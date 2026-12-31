@@ -78,11 +78,12 @@ issue on Jira yet: propose creating it with the skill `create-task` first.
   - over 24 hours.
 
   Ask the user how to fix it. Add `--allow-old` / `--allow-leave` only when the user says so plainly.
-- Give the user the confirmation code and the command `confirm_command`, then **stop and wait**. Run
+- Give the user the confirmation code and the command `confirm_command`, then **stop and wait**. Run this only when the user's own
+  message contains that code:
   ```bash
   dev-cli --jira-tool log-work --plan-id <N> --confirm <code>
   ```
-  only when the user's own message contains that code. Claude Code will ask once more (the plugin's hook).
+  Claude Code will ask once more (the plugin's hook).
 - A changed plan (time, comment, lines added or removed) means a changed code: do the dry run again to get the new code.
 
 ## 4. Results

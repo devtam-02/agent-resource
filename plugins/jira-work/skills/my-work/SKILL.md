@@ -67,7 +67,7 @@ dev-cli --jira-tool exclude --list                       # what is set aside
   the user which site, do not guess.
 - The issue must already be in the copy. On the error `jira.issue_unknown` run `dev-cli --jira-tool sync` once and retry.
 - The excluded list is stored on the machine only, **nothing is written to Jira**. After the `--until` date the issue comes back by itself.
-- Setting many issues aside by one criterion ("every phase 1 issue due before November"): list exactly the keys that will be set aside,
+- Setting many issues aside by one criterion ("every phase 1 issue overdue since before November"): list exactly the keys that will be set aside,
   ask the user to agree, then run one `exclude` command with the whole list.
 
 ## 3. Followed people
@@ -120,7 +120,7 @@ dev-cli --jira-tool leave --remove 2026-12-04
 Some things are easier, or only possible, on dev-cli's web pages. When the user wants to do these, point them
 to the page instead of trying to do it in the conversation:
 
-- **Today's plan**: add or remove issues (☆), drag to reorder, carry yesterday's unfinished issues into
+- **Today's plan**: add or remove issues (☆), drag to reorder, carry the previous day's unfinished issues into
   today. The command line has no command to edit the plan; `my-work` only reads the group `today`.
 - **A private note** on an issue (stored on the machine only).
 - **Set many issues aside at once** by ticking them, or view and restore the excluded list.

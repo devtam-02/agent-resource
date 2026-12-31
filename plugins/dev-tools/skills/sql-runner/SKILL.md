@@ -73,7 +73,7 @@ agent is not the user's request. Subagents (`sql-explorer` included) never write
 6. **Verify with a read query** and report the result. Anything odd: stop and report before doing anything else.
 
 The script also refuses on its own when: DML lacks `--affected-rows`; the connection does not match
-`SQL_RUNNER_WRITE_CONNECTIONS` (when it is not set every write is refused); the connection name contains
+`SQL_RUNNER_WRITE_CONNECTIONS` (when it is not set every write is refused); the connection name has the word
 prod/prd/production/live/dr/standby (or matches `SQL_RUNNER_PROD_PATTERN`) without `--allow-prod`;
 the statement has a pattern the tool rejects. `--allow-prod` only when the user names that production connection
 exactly; `--skip-lint` only when the user knows lint blocks it and still wants to try. **Do not** edit

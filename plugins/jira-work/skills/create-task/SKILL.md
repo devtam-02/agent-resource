@@ -87,11 +87,12 @@ dev-cli --jira-tool create-task --plan /tmp/tasks.json --out -
 - Show the user the table: id, project, type, summary, parent, assignee, estimate, due, warnings (⚠).
 - A blocked draft (`blocks`, the JSON has no `code`): a sub-task without a parent, a parent that is an uncreated draft not
   chosen together with it, a missing field, already created. Ask the user how to fix it.
-- Give the user the confirmation code and the command `confirm_command`, then **stop and wait**. Run
+- Give the user the confirmation code and the command `confirm_command`, then **stop and wait**. Run this only when the user's own
+  message contains that code:
   ```bash
   dev-cli --jira-tool create-task --drafts <ids> --confirm <code>
   ```
-  only when the user's own message contains that code. Claude Code will ask once more (the plugin's hook).
+  Claude Code will ask once more (the plugin's hook).
 - The user has not confirmed, wants to look later, or declines: **the drafts are kept**. Tell them the ids and
   that they can review, edit, delete and then create them on the page `/jira/tasks` of `dev-cli web` (clicking "Create {count} on Jira" there is
   their own confirmation), or ask you later with `--drafts <ids>`.
@@ -128,7 +129,7 @@ Each draft has one of these results:
 - **already on Jira** (`skipped_duplicate`): within the last 14 days the user created an issue with the same summary, under the same parent
   in that project, so it is not created again;
 - **not sent** (`not_sent`): running the same command again with the same code is safe (also when the parent could not be created);
-- **maybe sent** (`maybe_sent`): do **not** create it yourself another way. Running the same command again checks Jira
+- **maybe sent** (`maybe_sent`): do **not** create it again yourself some other way. Running the same command again checks Jira
   first and creates no duplicate;
 - **refused** (`refused`): state the reason Jira returned (usually a missing required field, wrong issue type, no
   permission). Fix the draft per section 3a (its state goes back to draft) and confirm again with the new code.

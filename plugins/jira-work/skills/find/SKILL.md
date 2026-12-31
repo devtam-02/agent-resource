@@ -13,7 +13,7 @@ argument-hint: "<name or username> [keywords] [--project APP] [--since YYYY-MM-D
 
 # Find old issues on the Jira sites
 
-Everything goes through `dev-cli --jira-tool find`: the command looks for the person on each site (locked accounts included), runs one
+Everything goes through `dev-cli --jira-tool find`: the command looks for the person on each site (deactivated accounts included), runs one
 JQL query per role and merges the results of every site. Read-only, writes nothing to Jira. The skill does not call the Jira API
 and does not read configuration files. Spec: dev-cli `instructions/JIRA_WORK_INSTRUCTIONS.md` (section 6).
 
@@ -44,7 +44,7 @@ dev-cli --jira-tool find --person "An" --site core --out -              # one si
 When the JSON has `needs_choice: true`, **nothing has been searched yet**. Each site has `candidates`: `name` (username),
 `display_name`, `active`.
 
-- List the candidates for the user: display name, username, "locked" when `active` is false, which sites have them.
+- List the candidates for the user: display name, username, "deactivated" when `active` is false, which sites have them.
 - **Ask the user to choose**, do not guess, even when only one person "looks alike".
 - Then run again with `--user <username>`. The same username across sites is common; a site without that
   username is marked `missing_user` in the JSON.
@@ -54,7 +54,7 @@ the username.
 
 ## 3. Answer
 
-- Opening sentence: the person searched for (name, username, locked or not, on which sites) and the date range if any.
+- Opening sentence: the person searched for (name, username, deactivated or not, on which sites) and the date range if any.
 - Each issue has `site`, `key`, `summary`, `status`, `roles`, `updated`, `url`, the current `assignee`.
 - **Few issues** (about 15 or fewer): list them as `site:KEY [Status] Title (role; updated date)`.
 - **Many issues**: summarise first, for example by project, by year, by role, or the number of open and done issues. Then
