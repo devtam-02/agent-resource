@@ -996,6 +996,10 @@ def conflict_message(files, upstream):
     return "\n".join(lines)
 
 
+#: Start of pull()'s line when commits came in, in English and as written before.
+PULLED = ("pull: pulled", "pull: đã kéo")
+
+
 def pull(root):
     """Bring the remote's new commits in before anything is committed or pushed. -> one line.
 
@@ -1270,7 +1274,7 @@ def sync(root, timeout, wait=True, poll=2.0, pull_first=True):
     if ahead:
         raise VaultError(f"đã commit ({head}) nhưng sau {timeout} giây vẫn chưa đẩy {ahead} commit lên {upstream}", 6)
     changed = "commit mới" if git(root, "rev-parse", "HEAD")[1] != before else "không có commit mới"
-    note = f" ({pulled.split(': ', 1)[1]})" if pulled.startswith("pull: đã kéo") else ""
+    note = f" ({pulled.split(': ', 1)[1]})" if pulled.startswith(PULLED) else ""
     return f"synced: {changed}, HEAD {head}{state}{note}"
 
 

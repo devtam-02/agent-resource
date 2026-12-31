@@ -179,10 +179,17 @@ def note_name(stamp, from_ref, to_ref):
 
 # ---------------------------------------------------------------- section 1: business flows
 
-BUSINESS_HEADING_RE = re.compile(r"^##\s*1\.\s*Nghiệp vụ", re.M)
-AFTER_LABEL_RE = re.compile(r"(?<![\w*])(?:\*\*)?(?:Nay|Sau)\b(?:\*\*)?\s*:"      # "Nay:" / "**Sau:**"
-                            r"|(?<=→ )(?:nay|sau)\b"                            # "trước ... → nay ..."
-                            r"|(?<=[,.;] )(?:nay|sau đó|giờ)\b(?!\s*:)", re.I)   # "trước ..., nay ..."
+# Reports are written in English; those written before keep their Vietnamese names, so both are read.
+BUSINESS_HEADING_RE = re.compile(r"^##\s*1\.\s*(?:Nghiệp vụ|Business)", re.M)
+FLOW_COLUMN = ("Nghiệp vụ", "luồng", "Business flow")
+CHANGE_COLUMN = ("Thay đổi", "Change")
+LEVEL_COLUMN = ("Mức", "Level")
+AFTER_LABEL_RE = re.compile(r"(?<![\w*])(?:\*\*)?(?:Nay|Sau|Now|After|Then)\b(?:\*\*)?\s*:"   # "Nay:" / "**After:**"
+                            r"|(?<=→ )(?:nay|sau|now|after|then)\b"             # "trước ... → nay ..."
+                            # "trước ..., nay ..."; no "then" or "after" here: in running text they are not labels
+                            r"|(?<=[,.;] )(?:nay|sau đó|giờ|now)\b(?!\s*:)", re.I)
+#: End of push_state's answer while commits are still to be pushed.
+NOT_PUSHED = ("chưa đẩy", "not pushed")
 
 
 def split_change(cell):
@@ -207,7 +214,7 @@ def _cells(line):
 
 
 def _business_table(body):
-    """(start, end, lines) of the first table under "## 1. Nghiệp vụ ...", or None."""
+    """(start, end, lines) of the first table under "## 1. Business ..." (or its old name), or None."""
     m = BUSINESS_HEADING_RE.search(body)
     if not m:
         return None
@@ -236,7 +243,7 @@ def normalize_business(body):
     if not found:
         return body
     start, end, lines = found
-    col = _column(_cells(lines[0]), "Thay đổi")
+    col = _column(_cells(lines[0]), *CHANGE_COLUMN)
     if col is None:
         return body
     out = lines[:2]
@@ -254,7 +261,7 @@ def business_rows(body):
     if not found:
         return []
     header = _cells(found[2][0])
-    name, change, level = _column(header, "Nghiệp vụ", "luồng"), _column(header, "Thay đổi"), _column(header, "Mức")
+    name, change, level = (_column(header, *words) for words in (FLOW_COLUMN, CHANGE_COLUMN, LEVEL_COLUMN))
     rows = []
     for line in found[2][2:]:
         cells = _cells(line)
@@ -420,7 +427,7 @@ def sync(timeout=90, poll=2.0):
         time.sleep(poll)
     # The plugin commits first, then merges the remote and pushes: wait for the push too.
     state = push_state(vault)
-    while state.startswith(", còn") and time.monotonic() < deadline:
+    while state.endswith(NOT_PUSHED) and time.monotonic() < deadline:
         time.sleep(poll)
         state = push_state(vault)
     head = _git(vault, "rev-parse", "HEAD")[1]

@@ -442,6 +442,15 @@ class VaultTest(unittest.TestCase):
         self.assertIn("đã kéo 1 commit", out)
         self.assertIn("đã đẩy lên remote", out)
 
+    def test_sync_reports_a_pull_under_the_old_and_the_new_message(self):
+        self.make_git_vault()
+        for line in ("pull: pulled 2 commit(s)", "pull: đã kéo 2 commit(s)"):
+            with mock.patch.object(vault, "pull", return_value=line), \
+                    mock.patch.object(vault, "run_sync_command", return_value="git-vault-sync:sync"):
+                code, out, err = self.run_cli("sync", "--timeout", "5")
+            self.assertEqual(code, 0, err)
+            self.assertIn("(pulled 2 commit(s))" if "pulled" in line else "(đã kéo 2 commit(s))", out)
+
     def test_resolve_keep_both_merges_every_line_and_commits(self):
         self.make_git_vault()
         self.other_machine({"work/Plan.md": "remote line\n", "New.md": "new\n"})

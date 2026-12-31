@@ -111,6 +111,18 @@ class VaultSyncTest(unittest.TestCase):
         self.assertEqual((self.vault / "a.md").read_text(), "local\n")
         self.assertEqual(self.remote_log().splitlines()[0], "other machine")
 
+    def test_the_fallback_reports_a_pull_under_the_old_and_the_new_message(self):
+        v = vault_sync.load_vault_module(str(VAULT_PY))
+        for number, (line, shown) in enumerate((("pull: pulled 2 commit(s)", "; pulled 2 commit(s)"),
+                                                ("pull: đã kéo 2 commit(s)", "; đã kéo 2 commit(s)"))):
+            (self.vault / f"p{number}.md").write_text("p\n")
+            out = io.StringIO()
+            with mock.patch.object(v, "pull", return_value=line), \
+                    mock.patch.object(vault_sync, "load_vault_module", return_value=v), \
+                    contextlib.redirect_stdout(out):
+                self.assertEqual(vault_sync.main([]), 0, out.getvalue())
+            self.assertIn(shown, out.getvalue())
+
     def test_no_fallback_flag_only_reports(self):
         (self.vault / "e.md").write_text("e\n")
         self.assertNotEqual(vault_sync.main(["--no-fallback"]), 0)

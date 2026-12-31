@@ -5,6 +5,7 @@ import os
 import shutil
 import tempfile
 import unittest
+from unittest import mock
 
 import helpers  # noqa: F401  (isolated settings, script path)
 
@@ -160,6 +161,64 @@ class BusinessTest(VaultCase):
         self.assertEqual(rows[0][2], "🔴")
         self.assertIn("<br>Nay:", rows[0][1])
         self.assertEqual(on.business_rows("# x\n\n## 1. Nghiệp vụ cần nghiệm thu\n\nKhông có.\n"), [])
+
+
+class OldAndNewNamesTest(unittest.TestCase):
+    """A report written before the translation keeps its Vietnamese names for ever: both are read."""
+
+    def test_business_section_is_found_under_both_names(self):
+        for heading in ("## 1. Nghiệp vụ", "## 1. Business"):
+            self.assertTrue(on.BUSINESS_HEADING_RE.search(f"# r\n\n{heading}\n\n| a |\n"), heading)
+
+    def test_business_rows_are_the_same_for_old_and_new_headers(self):
+        new = "## 1. Business\n\n| Business flow | Change | Level |\n|---|---|---|\n| Pay | Now: retry | high |\n"
+        for flow in ("Nghiệp vụ", "luồng"):
+            old = f"## 1. Nghiệp vụ\n\n| {flow} | Thay đổi | Mức |\n|---|---|---|\n| Pay | Now: retry | high |\n"
+            self.assertEqual(on.business_rows(old), on.business_rows(new), flow)
+        self.assertEqual(on.business_rows(new), [("Pay", "Now: retry", "high")])
+
+    def test_the_new_change_column_is_split(self):
+        body = "## 1. Business\n\n| Business flow | Change |\n|---|---|\n| Pay | Before: a. Now: b |\n"
+        self.assertIn("| Pay | Before: a.<br>Now: b |", on.normalize_business(body))
+
+    def test_new_after_labels(self):
+        cases = {
+            "Before: a. Now: b": "Before: a.<br>Now: b",
+            "**Before:** a → **After:** b": "**Before:** a<br>**After:** b",
+            "Before: a; Then: b": "Before: a<br>Then: b",
+            "used A → now uses B": "used A<br>now uses B",
+            "only a warning before, now an error": "only a warning before<br>now an error",
+            "reads the row, then writes it": "reads the row, then writes it",
+            "Snow: x. Known: y": "Snow: x. Known: y",
+        }
+        for given, expected in cases.items():
+            self.assertEqual(on.split_change(given), expected, given)
+
+    def test_sync_waits_for_the_push_under_both_state_suffixes(self):
+        done = mock.Mock(returncode=0, stdout="Executed: x", stderr="")
+        for left in (", còn 1 commit chưa đẩy", ", 1 commit(s) not pushed"):
+            with mock.patch.object(on, "vault_paths", return_value=("v", os.path.join("v", "r"), None)), \
+                    mock.patch.object(on, "setting", side_effect=lambda name, default: (default, None)), \
+                    mock.patch.object(on.shutil, "which", return_value="obsidian"), \
+                    mock.patch.object(on.subprocess, "run", return_value=done), \
+                    mock.patch.object(on, "_git", side_effect=_pending_once()), \
+                    mock.patch.object(on, "push_state", side_effect=[left, ", end"]), \
+                    mock.patch.object(on.time, "sleep"):
+                self.assertTrue(on.sync()["detail"].endswith(", end"), left)
+
+
+def _pending_once():
+    """A fake ``_git``: a git repository whose report folder is pending once, then committed."""
+    status = ["?? note.md", ""]
+
+    def git(vault, *args):
+        if "--is-inside-work-tree" in args:
+            return 0, "true"
+        if args[0] == "status":
+            return 0, status.pop(0)
+        return 0, "0123456789"
+
+    return git
 
 
 class IndexTest(VaultCase):

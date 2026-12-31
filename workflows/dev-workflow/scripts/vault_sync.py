@@ -48,6 +48,8 @@ NEVER_STAGE_PARTS = (".git/", ".obsidian/plugins/git-vault-sync/")
 NEVER_STAGE_PATTERNS = ("*/.obsidian/plugins/*/data.json",)
 LOCK_WAIT = 15
 VAULT_INFO_TIMEOUT = 60
+#: Start of vault.py's pull line when commits came in; the installed obsidian-vault may be the older one.
+PULLED = ("pull: pulled", "pull: đã kéo")
 
 
 def find_vault_py():
@@ -204,7 +206,7 @@ def fallback(v, root, reason):
     head = v.git(root, "log", "-1", "--format=%h %s")[1]
     tail = f"; bỏ qua {len(skipped)} file: {', '.join(skipped[:5])}" if skipped else ""
     files = f"{len(paths)} file" if paths else "commit có sẵn"
-    got = f"; {pulled.split(': ', 1)[1]}" if pulled.startswith("pull: đã kéo") else ""
+    got = f"; {pulled.split(': ', 1)[1]}" if pulled.startswith(PULLED) else ""
     return 0, f"fallback: git commit + push ({files}), HEAD {head}, đã đẩy lên {upstream} (vì {reason}){got}{tail}"
 
 
