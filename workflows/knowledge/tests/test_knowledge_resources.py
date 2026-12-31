@@ -184,7 +184,7 @@ class SkillsTest(unittest.TestCase):
     def test_no_skill_confirms_for_the_user(self):
         for name in ("onboard", "review", "capture", "audit", "research", "project-context", "daily-review"):
             text = self.text(name)
-            self.assertIn("the user", text)
+            self.assertIn("the user", text.split("---", 2)[2])
             self.assertRegex(text, r"[Dd]o not take the\s+(?:confirmation\s+)?code", name)
         self.assertNotIn("--confirm", self.text("search"))
 
@@ -229,7 +229,7 @@ class AgentsTest(unittest.TestCase):
         for name in self.AGENTS:
             front, text = self.front(name)
             if "Write" in front["tools"]:
-                self.assertIn("temporary file", text, name)
+                self.assertIn("temporary file", text.split("---", 2)[2], name)
 
 
 if __name__ == "__main__":
