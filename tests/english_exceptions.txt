@@ -42,3 +42,16 @@ workflows/dev-workflow/scripts/vault_sync.py :: ^PULLED = \("pull: pulled", "pul
 workflows/dev-workflow/tests/test_vault_sync.py :: \("pull: đã kéo 2 commit\(s\)", "; đã kéo 2 commit\(s\)"\) :: test input: the pull line of an older obsidian-vault
 workflows/dev-workflow/tests/test_workflow_hook.py :: "echo tiếng Việt" :: test data: a non-ASCII command checks the UTF-8 decoding of the hook
 workflows/dev-workflow/skills/onboard/SKILL.md :: `not chosen yet` / `chưa chọn` :: the words dev-cli prints in either of its languages
+
+# knowledge: heading names that existing notes carry, and non-ASCII test input of the hook.
+workflows/knowledge/instructions/KNOWLEDGE_RULES.md :: `Relations` \(or `Quan hệ`\) :: the Vietnamese heading that dev-cli still reads in existing notes
+workflows/knowledge/schemas/note.schema.json :: ^\s*"relation_headings": \["Relations", "Quan hệ"\],?$ :: the headings dev-cli reads in existing notes
+workflows/knowledge/tests/test_kb_guard.py :: --reason "thiếu nguồn"' :: test input: a reject command with a Vietnamese reason
+workflows/knowledge/tests/test_kb_guard.py :: 'dev-cli recall "(deadlock khi hai consumer cùng ghi|vì sao publish cần mã)" :: test input: recall questions in Vietnamese
+workflows/knowledge/tests/test_kb_guard.py :: "00-Inbox/2026-12-05 họp" :: test input: a note name with Vietnamese letters
+
+# obsidian-vault: the pull line of an older copy, and non-ASCII test data.
+plugins/obsidian-vault/scripts/vault.py :: ^\s*PULLED = \("pull: pulled", "pull: đã kéo"\)$ :: the pull line of an older obsidian-vault is still recognised
+plugins/obsidian-vault/tests/test_vault.py :: moment_format\("\[Nhật ký\] YYYY/M/D", day\), "Nhật ký 2026/3/7" :: test data: a date format with non-ASCII literal text
+plugins/obsidian-vault/tests/test_vault.py :: ^\s*for line in \("pull: pulled 2 commit\(s\)", "pull: đã kéo 2 commit\(s\)"\):$ :: test input: both pull lines are recognised
+plugins/obsidian-vault/tests/test_vault.py :: else "\(đã kéo 2 commit\(s\)\)", out\) :: test data: the expected text for the older pull line

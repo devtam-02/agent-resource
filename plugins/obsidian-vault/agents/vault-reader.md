@@ -30,7 +30,7 @@ If `${CLAUDE_PLUGIN_ROOT}` is empty: `find ~/.claude/plugins -path '*obsidian-va
 
 ## What you answer
 
-Vietnamese, at most about 20 lines: the answer, each point with its source as
+English, at most about 20 lines: the answer, each point with its source as
 `[[path/without-ext#Section]]`; what the notes do not say; notes you found but did not read.
 Separate what a note states from what you infer.
 

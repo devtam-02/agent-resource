@@ -102,21 +102,22 @@ def check_edit(path, agent):
     top = relative.split("/", 1)[0]
     name = relative.rsplit("/", 1)[-1]
     if relative in OWN_FILES or (top == "02-Projects" and name == PROJECT_FILE):
-        return decision("deny", "File cấu hình và nhật ký phê duyệt của knowledge base chỉ đổi qua "
+        return decision("deny", "The knowledge base's configuration files and approval log change only through "
                                 "`dev-cli --kb config` / `dev-cli --kb project` / `dev-cli --kb publish`.")
     if relative.startswith(TEMPLATES + "/"):
-        return decision("deny", "Template trong vault do `dev-cli --kb sync-templates` chép từ agent-resource "
-                                "(workflows/knowledge/templates/). Sửa bản nguồn, hoặc người dùng tự sửa trong Obsidian.")
+        return decision("deny", "Templates in the vault are copied from agent-resource (workflows/knowledge/templates/) "
+                                "by `dev-cli --kb sync-templates`. Edit the source, or the user edits them in Obsidian.")
     if relative.startswith(DRAFTS + "/"):
         if agent:
-            return decision("deny", f"Subagent ({agent}) không ghi vào knowledge base: trả nội dung về cuộc trò "
-                                    "chuyện chính, nơi đó tạo nháp bằng `dev-cli --kb create-draft`.")
+            return decision("deny", f"Subagent ({agent}) does not write into the knowledge base: return the content "
+                                    "to the main conversation, which creates the draft with "
+                                    "`dev-cli --kb create-draft`.")
         return None
     if top in PUBLISHED and name.endswith(".md"):
-        return decision("deny", "Ghi chú đã xuất bản không sửa trực tiếp. Ghi chú mới: `dev-cli --kb create-draft "
-                                "--vault <vault> --type <loại> --title ...`; sửa ghi chú đang có: `dev-cli --kb "
-                                "create-draft --vault <vault> --revise <ghi chú>`. Người dùng duyệt rồi mới xuất bản "
-                                "(hoặc tự sửa trong Obsidian).")
+        return decision("deny", "A published note is not edited directly. A new note: `dev-cli --kb create-draft "
+                                "--vault <vault> --type <type> --title ...`; a change to an existing note: `dev-cli --kb "
+                                "create-draft --vault <vault> --revise <note>`. The user approves before it is "
+                                "published (or edits it in Obsidian).")
     return None
 
 
@@ -135,48 +136,51 @@ def check_bash(command, agent):
     onboard = ONBOARD_RE.search(command)
     if onboard and YES_RE.search(onboard.group("rest") + " "):
         if agent:
-            return decision("deny", f"Subagent ({agent}) không onboard project vào knowledge base: đó là quyết "
-                                    "định của người dùng, do cuộc trò chuyện chính thực hiện.")
-        return decision("ask", "ONBOARD một project vào knowledge base: tạo thư mục 02-Projects/<project>/, file "
-                               "cấu hình và một bản nháp overview. Chỉ đồng ý nếu đây là quyết định của bạn.")
+            return decision("deny", f"Subagent ({agent}) does not onboard a project into the knowledge base: that is "
+                                    "the user's decision, carried out by the main conversation.")
+        return decision("ask", "ONBOARD a project into the knowledge base: creates the folder 02-Projects/<project>/, "
+                               "a configuration file and an overview draft. Agree only if this is your decision.")
     match = KB_RE.search(command)
     if match:
         action, rest = match.group("action"), match.group("rest") + " "
         if agent and _writes(action, rest):
-            return decision("deny", f"Subagent ({agent}) chỉ chạy các lệnh đọc của `dev-cli --kb` (search, list, "
-                                    "read, metadata, related, validate, status) và `dev-cli recall`. Việc ghi do "
-                                    "cuộc trò chuyện chính làm.")
+            return decision("deny", f"Subagent ({agent}) runs only the reading commands of `dev-cli --kb` (search, "
+                                    "list, read, metadata, related, validate, status) and `dev-cli recall`. Writing is "
+                                    "done by the main conversation.")
         confirmed = bool(CONFIRM_RE.search(rest))
         if action == "publish" and confirmed:
-            return decision("ask", "XUẤT BẢN một ghi chú vào knowledge base. Chỉ đồng ý nếu chính bạn đã đọc bản "
-                                   "nháp và đã gõ mã xác nhận cho đúng bản nháp này.")
+            return decision("ask", "PUBLISH a note into the knowledge base. Agree only if you yourself have read the "
+                                   "draft and have typed the confirmation code for exactly this draft.")
         if action == "reject":
-            what = "XÓA bản nháp" if re.search(r"\s--delete\b", rest) else "Trả bản nháp về draft"
+            what = "DELETE the draft" if re.search(r"\s--delete\b", rest) else "Send the draft back to draft"
             if confirmed or not re.search(r"\s--delete\b", rest):
-                return decision("ask", f"{what} (reject). Chỉ đồng ý nếu đây là quyết định của bạn.")
+                return decision("ask", f"{what} (reject). Agree only if this is your decision.")
         if action == "init-vaults" and confirmed:
-            return decision("ask", "TÁCH vault thành work/ và personal/, chuyển thư mục và viết lại link. Chỉ đồng "
-                                   "ý nếu vault đã đồng bộ sạch, Obsidian đã đóng, và chính bạn đã gõ mã xác nhận.")
+            return decision("ask", "SPLIT the vault into work/ and personal/, move folders and rewrite links. Agree "
+                                   "only if the vault is synced clean, Obsidian is closed, and you yourself have typed "
+                                   "the confirmation code.")
         if action == "sync-templates" and confirmed:
-            extra = " (--overwrite: THAY cả template bạn đã sửa trong vault)" if "--overwrite" in rest else ""
-            return decision("ask", f"Chép template vào 08-System/Templates/ của vault{extra}. Chỉ đồng ý nếu chính "
-                                   "bạn đã gõ mã xác nhận.")
+            extra = " (--overwrite: REPLACE also the templates you edited in the vault)" if "--overwrite" in rest else ""
+            return decision("ask", f"Copy templates into the vault's 08-System/Templates/{extra}. Agree only if you "
+                                   "yourself have typed the confirmation code.")
         if action == "vectors" and re.search(r"\s--download(?:[\s=]|$)", rest):
-            return decision("ask", "TẢI model tìm theo nghĩa từ mạng về máy (model mặc định khoảng 240 MB, bge-m3 "
-                                   "khoảng 2,2 GB) rồi tính vector cho mọi đoạn. Chỉ đồng ý nếu bạn muốn tải.")
+            return decision("ask", "DOWNLOAD the model for search by meaning from the network to this machine (the "
+                                   "default model is about 240 MB, bge-m3 about 2.2 GB), then compute vectors for every "
+                                   "passage. Agree only if you want the download.")
         capture = CAPTURE_RE.search(rest)
         if action in ("config", "project") and capture:
-            scope = "cả vault" if action == "config" else "project"
-            return decision("ask", f"Đặt công tắc capture = {capture.group(1)} cho {scope}: workflow được (on) "
-                                   "hoặc không được (off) tự chuẩn bị nháp tri thức. Chỉ đồng ý nếu đây là lựa "
-                                   "chọn của bạn.")
+            scope = "the whole vault" if action == "config" else "the project"
+            return decision("ask", f"Set the switch capture = {capture.group(1)} for {scope}: workflows may (on) "
+                                   "or may not (off) prepare knowledge drafts on their own. Agree only if this is "
+                                   "your choice.")
         return None
     if VAULT_WRITE_RE.search(command):
-        return decision("deny", "Không ghi vào ghi chú đã xuất bản hay file của knowledge base bằng obsidian-vault: "
-                                "dùng `dev-cli --kb create-draft` (ghi chú mới) hoặc `create-draft --revise` (sửa).")
+        return decision("deny", "Do not write into a published note or a knowledge-base file with obsidian-vault: "
+                                "use `dev-cli --kb create-draft` (a new note) or `create-draft --revise` (a change).")
     if SHELL_WRITE_RE.search(command):
-        return decision("deny", "Không ghi thẳng vào thư mục tri thức đã xuất bản hay file của knowledge base bằng "
-                                "lệnh shell: dùng `dev-cli --kb ...` (create-draft, create-draft --revise, config, project).")
+        return decision("deny", "Do not write straight into the published knowledge folders or a knowledge-base file "
+                                "with a shell command: use `dev-cli --kb ...` (create-draft, create-draft --revise, "
+                                "config, project).")
     return None
 
 

@@ -103,9 +103,9 @@ class BashTest(unittest.TestCase):
                         "dev-cli --kb config --vault work --capture off",
                         "dev-cli --kb project shop --vault work --capture on"):
             self.assertEqual(decide("Bash", command=command), "ask", command)
-        self.assertIn("mã xác nhận", reason("Bash", command="dev-cli --kb publish x --vault work --confirm A1"))
-        self.assertIn("THAY", reason("Bash", command="dev-cli --kb sync-templates --overwrite --confirm A1"))
-        self.assertIn("capture = on cho project", reason("Bash", command="dev-cli --kb project shop --vault work "
+        self.assertIn("confirmation code", reason("Bash", command="dev-cli --kb publish x --vault work --confirm A1"))
+        self.assertIn("REPLACE", reason("Bash", command="dev-cli --kb sync-templates --overwrite --confirm A1"))
+        self.assertIn("capture = on for the project",reason("Bash", command="dev-cli --kb project shop --vault work "
                                                                            "--capture on"))
 
     def test_onboarding_a_project_is_the_users_decision(self):

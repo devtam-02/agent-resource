@@ -43,9 +43,9 @@ V=scripts/vault.py
 python3 $V search "keycloak" --folder learning
 python3 $V read oauth-basics --outline
 python3 $V read learning/oauth-basics --section "Scopes"
-python3 $V write "Inbox/2026-11-17 họp sprint" --file /tmp/note.md --prop status=draft
-python3 $V append "Inbox/2026-11-17 họp sprint" --text "- [ ] chốt scope" --section "Việc cần làm" --create
-python3 $V prop "Inbox/2026-11-17 họp sprint" --set status=done --add tags=sprint
+python3 $V write "Inbox/2026-11-17 sprint meeting" --file /tmp/note.md --prop status=draft
+python3 $V append "Inbox/2026-11-17 sprint meeting" --text "- [ ] agree the scope" --section "To do" --create
+python3 $V prop "Inbox/2026-11-17 sprint meeting" --set status=done --add tags=sprint
 python3 $V status
 python3 $V sync
 ```
