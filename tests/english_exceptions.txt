@@ -1,0 +1,15 @@
+# Lines that may stay in Vietnamese, read by test_english_only.py. One exception per line:
+#
+#   <glob> :: <regex> :: <reason>
+#
+# The glob is matched against the path from the repository root, with "/" ("*" also crosses "/").
+# The regex is searched in the line. The three parts are separated by " :: ", and none may be empty.
+# Empty lines and lines that start with "#" are comments. An exception that allows no line fails the test.
+
+# Plugin language: it translates Vietnamese prompts, so its data and examples are Vietnamese.
+plugins/language/hooks/glossary.js :: ^\s*\['[^']+', '[^']+'\],?\s*$ :: the glossary pairs: the Vietnamese term is the key that is translated
+plugins/language/hooks/text.test.ts :: .* :: test data: Vietnamese prompts are the input of the text functions under test
+plugins/language/hooks/translate.test.ts :: .* :: test data: Vietnamese prompts and glossary pairs are the input of the translation under test
+plugins/language/tests/trial-prompts.md :: ^\| \d+( \([^|]*\))? \| :: rows of the trial table: the prompts to type are Vietnamese
+plugins/language/README.md :: mã là K7M2QP\. :: example of a typed prompt and of the original kept beside its translation
+plugins/language/README.md :: ^\s*- phiếu yêu cầu = change request\s*$ :: example line of a glossary file
