@@ -226,7 +226,12 @@ def sync_one(v, top, vault, timeout, no_fallback):
         return 6, "not synced: the vault is not the root of its git repository, Obsidian's sync plugin is not called"
     else:
         reason = "the vault is not the root of its git repository"
-    return fallback(v, top, reason)
+    try:
+        return fallback(v, top, reason)
+    except v.VaultError as exc:
+        # git status could not be read (Obsidian is writing the index): nothing is committed from a guess
+        why = "" if str(exc).startswith(reason) else f" ({reason})"
+        return exc.code, f"not synced{why}; the fallback stopped: {exc}"
 
 
 def worst(codes):
