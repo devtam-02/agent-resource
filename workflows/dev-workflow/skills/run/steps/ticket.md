@@ -22,7 +22,7 @@ hashes by hand.
    ```bash
    dev-cli --workflow ticket --write <temporary folder>/ticket.md
    ```
-   dev-cli keeps the section "Human notes", the old version stays in history (`history --doc ticket`), and it reports
+   dev-cli keeps the section "User notes", the old version stays in history (`history --doc ticket`), and it reports
    missing sections. The user edited the ticket and it was not read yet: run `diff --doc ticket --seen` first (the
    command refuses otherwise).
 

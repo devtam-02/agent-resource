@@ -2,7 +2,7 @@
   "schema": "dev-cli/workflow",
   "schema_version": 1,
   "name": "dev-workflow",
-  "version": "0.4.0",
+  "version": "0.4.1",
   "title": "Dev workflow: report → plan → code → ticket",
   "description": "One developer takes one task from analysis to production: a report, a plan, code with a log kept by scripts and hooks, then a ticket (upcode guide) built from facts. Every document can be reviewed and edited by the user in Obsidian; the user decides what comes next. State lives in the Obsidian vault, one folder per task.",
   "vault_root": "dev-workflow",
@@ -31,7 +31,7 @@
     "plan": {"file": "2-plan.md", "template": "templates/2-plan.md.j2", "label": "Plan", "writer": "agent+user", "max_kb": 60},
     "plan_summary": {"file": "2-plan_summary.md", "template": "templates/2-plan_summary.md.j2", "label": "Plan summary", "writer": "agent+user", "max_kb": 5},
     "log": {"file": "3-log.md", "template": "templates/3-log.md.j2", "label": "Log", "writer": "script", "append_only": true, "max_line": 300},
-    "ticket": {"file": "4-ticket.md", "template": "templates/4-ticket.md.j2", "label": "Ticket", "writer": "agent+user", "max_kb": 50, "keep_sections": ["Human notes"]}
+    "ticket": {"file": "4-ticket.md", "template": "templates/4-ticket.md.j2", "label": "Ticket", "writer": "agent+user", "max_kb": 50, "keep_sections": ["User notes"]}
   },
   "project_document": {"file": "_project.md", "template": "templates/_project.md.j2", "writer": "script+user"},
   "index_document": {"file": "_index.md", "template": "templates/_index.md.j2", "writer": "script", "done_days": 30},
@@ -85,7 +85,7 @@
       "What will be done": ["Sẽ làm gì"],
       "Watch out for": ["Cần chú ý"],
       "Summary of changes": ["Tóm tắt thay đổi"],
-      "Human notes": ["Ghi chú của người"],
+      "User notes": ["Human notes", "Ghi chú của người"],
       "Open": ["Đang mở"],
       "Done in the last 30 days": ["Xong trong 30 ngày qua"],
       "Git conventions": ["Quy ước git"],

@@ -134,7 +134,8 @@ HEADINGS = (
     ("Sẽ làm gì", "What will be done"),
     ("Cần chú ý", "Watch out for"),
     ("Tóm tắt thay đổi", "Summary of changes"),
-    ("Ghi chú của người", "Human notes"),
+    ("Ghi chú của người", "User notes"),
+    ("Human notes", "User notes"),      # the first English name, in tickets written before the rename
     ("Đang mở", "Open"),
     ("Quy ước git", "Git conventions"),
     ("Cấu hình và upcode", "Configuration and deployment"),
@@ -168,7 +169,7 @@ TEMPLATE_HEADINGS = {
     "2-plan_summary.md.j2": ["Goal", "What will be done", "Watch out for", "For you to check"],
     "3-log.md.j2": [],
     "4-ticket.md.j2": [
-        "Summary of changes", "Scope", "Stage {{ s.source }} → {{ s.target }}", "Human notes", "Sources",
+        "Summary of changes", "Scope", "Stage {{ s.source }} → {{ s.target }}", "User notes", "Sources",
     ],
     "_index.md.j2": ["Open", "Done in the last {{ done_days }} days"],
     "_project.md.j2": ["Repo", "Git conventions", "Configuration and deployment", "Never", "Notes"],
@@ -235,6 +236,14 @@ class AliasTest(unittest.TestCase):
         for name, expected in TEMPLATE_HEADINGS.items():
             with self.subTest(template=name):
                 self.assertEqual(template_headings(paths[name]), expected)
+
+    def test_the_section_kept_in_a_ticket_is_one_its_template_writes(self):
+        # dev-cli carries these sections over when a ticket is generated again; a title the template does not
+        # write would be looked for and never found.
+        kept = DEFINITION["documents"]["ticket"]["keep_sections"]
+        self.assertEqual(kept, ["User notes"])
+        for title in kept:
+            self.assertIn(title, TEMPLATE_HEADINGS["4-ticket.md.j2"])
 
     def test_every_new_name_is_a_heading_of_a_template(self):
         written = {title for titles in TEMPLATE_HEADINGS.values() for title in titles}
