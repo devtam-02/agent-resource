@@ -128,6 +128,71 @@ class VaultSyncTest(unittest.TestCase):
         self.assertNotEqual(vault_sync.main(["--no-fallback"]), 0)
         self.assertEqual(self.remote_log(), "init")
 
+    # -- a git status that fails (Obsidian's sync plugin rewrites .git/index in place while it works)
+
+    def unreadable_status(self, fails):
+        """Every ``git status`` fails like a half-written index while ``fails()`` is true."""
+        real = subprocess.run
+
+        def run(cmd, *args, **kwargs):
+            if isinstance(cmd, list) and cmd[:1] == ["git"] and "status" in cmd and fails():
+                return subprocess.CompletedProcess(cmd, 128, "", "fatal: .git/index: index file smaller than expected\n")
+            return real(cmd, *args, **kwargs)
+        return mock.patch.object(subprocess, "run", run)
+
+    def sync_with(self, fails, **patches):
+        out = io.StringIO()
+        with contextlib.ExitStack() as stack:
+            stack.enter_context(self.unreadable_status(fails))
+            stack.enter_context(mock.patch("time.sleep"))
+            for name, value in patches.items():
+                stack.enter_context(mock.patch.object(vault_sync, name, value))
+            stack.enter_context(contextlib.redirect_stdout(out))
+            code = vault_sync.main([])
+        return code, out.getvalue()
+
+    def test_the_fallback_commits_nothing_when_the_status_cannot_be_read(self):
+        (self.vault / "a.md").write_text("changed\n")
+        code, out = self.sync_with(lambda: True)
+        self.assertEqual(code, 6, out)
+        self.assertEqual(len(out.strip().splitlines()), 1, out)
+        self.assertIn("not synced", out)
+        self.assertIn("cannot read the vault's git status", out)
+        self.assertEqual(self.remote_log(), "init")
+        self.assertEqual(git(self.vault, "log", "--format=%s"), "init")
+        self.assertEqual(git(self.vault, "status", "--porcelain"), "M a.md")
+
+    def test_a_status_that_fails_once_the_fallback_runs_stops_it_with_one_line(self):
+        (self.vault / "a.md").write_text("changed\n")
+        state = {"fallback": False}
+        real = vault_sync.fallback
+
+        def fallback(v, root, reason):
+            state["fallback"] = True
+            return real(v, root, reason)
+
+        code, out = self.sync_with(lambda: state["fallback"], fallback=fallback)
+        self.assertTrue(state["fallback"])
+        self.assertEqual(code, 6, out)
+        self.assertEqual(len(out.strip().splitlines()), 1, out)
+        self.assertIn("the fallback stopped: cannot read the vault's git status", out)
+        self.assertIn("not found", out)                     # why the fallback ran: no Obsidian command
+        self.assertEqual(self.remote_log(), "init")
+        self.assertEqual(git(self.vault, "log", "--format=%s"), "init")
+
+    def test_the_fallback_names_the_unreadable_status_as_its_reason(self):
+        (self.vault / "a.md").write_text("changed\n")
+        state = {"fallback": False}
+        real = vault_sync.fallback
+
+        def fallback(v, root, reason):
+            state["fallback"] = True
+            return real(v, root, reason)
+
+        code, out = self.sync_with(lambda: not state["fallback"], fallback=fallback)
+        self.assertEqual(code, 0, out)
+        self.assertIn("(because cannot read the vault's git status)", out)
+        self.assertNotEqual(self.remote_log(), "init")
 
 
 @unittest.skipUnless(VAULT_PY.exists(), "obsidian-vault plugin not next to this workflow")
