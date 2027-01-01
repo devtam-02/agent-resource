@@ -564,6 +564,68 @@ class VaultTest(unittest.TestCase):
         self.assertEqual(subprocess.run(["git", "-C", self.root, "stash", "list"], capture_output=True,
                                         text=True).stdout, "")
 
+    # -- a git stash create that fails (the commit of the local state the check compares with the remote)
+
+    def failing_stash(self, fails, error=None):
+        """Every ``git stash create`` fails like a half-written index while ``fails()`` is true;
+        ``self.stash_calls`` counts them all."""
+        real = subprocess.run
+        self.stash_calls = 0
+
+        def run(cmd, *args, **kwargs):
+            if isinstance(cmd, list) and cmd[:1] == ["git"] and "stash" in cmd and "create" in cmd:
+                self.stash_calls += 1
+                if fails():
+                    if error is not None:
+                        raise error
+                    return subprocess.CompletedProcess(cmd, 128, "", self.STATUS_ERROR + "\n")
+            return real(cmd, *args, **kwargs)
+        return mock.patch.object(vault.subprocess, "run", run)
+
+    def conflicting_vault(self):
+        """The remote and an uncommitted change here both rewrote work/Plan.md."""
+        self.make_git_vault()
+        self.other_machine({"work/Plan.md": "remote line\n"})
+        self.note("work/Plan.md", "local line\n")
+
+    def test_a_failed_stash_create_is_an_error_not_a_pull_without_conflict(self):
+        self.conflicting_vault()
+        before = self.head()
+        with self.failing_stash(lambda: True), mock.patch.object(vault.time, "sleep"):
+            code, out, err = self.run_cli("pull", "--check")
+            self.assertEqual(code, 6, out + err)
+            self.assertNotIn("would not conflict", out)
+            self.assertIn("uncommitted changes", err)
+            self.assertIn(self.STATUS_ERROR, err)
+            code, out, err = self.run_cli("pull")
+            self.assertEqual(code, 6, out + err)
+        self.assertEqual(self.stash_calls, 2 * vault.STATUS_TRIES)
+        self.assertEqual(self.head(), before)
+        self.assertEqual(self.read("work/Plan.md"), "local line\n")
+
+    def test_a_failed_stash_create_is_tried_again(self):
+        self.conflicting_vault()
+        with self.failing_stash(lambda: self.stash_calls == 1), mock.patch.object(vault.time, "sleep"):
+            code, out, _ = self.run_cli("pull", "--check")
+        self.assertEqual(code, 7, out)
+        self.assertIn("work/Plan.md", out)
+        self.assertEqual(self.stash_calls, 2)
+
+    def test_a_stash_create_that_does_not_answer_is_not_tried_again(self):
+        self.conflicting_vault()
+        timeout = subprocess.TimeoutExpired(["git", "stash", "create"], 30)
+        with self.failing_stash(lambda: True, error=timeout), mock.patch.object(vault.time, "sleep"):
+            code, out, err = self.run_cli("pull", "--check")
+        self.assertEqual(code, 6, out + err)
+        self.assertIn("did not answer", err)
+        self.assertEqual(self.stash_calls, 1)
+
+    def test_the_local_state_is_head_when_nothing_is_uncommitted(self):
+        self.make_git_vault()
+        self.assertEqual(vault._local_state(self.root), "HEAD")
+        self.note("work/Plan.md", "local line\n")
+        self.assertRegex(vault._local_state(self.root), r"^[0-9a-f]{40,64}$")
+
     def test_sync_pulls_first_and_stops_on_a_conflict_without_running_the_plugin(self):
         self.make_git_vault()
         self.other_machine({"work/Plan.md": "remote line\n"})

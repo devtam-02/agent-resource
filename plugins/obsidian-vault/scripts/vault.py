@@ -36,8 +36,8 @@ resolved like a wikilink. .obsidian/, .git/ and .trash/ are never read or writte
 
 Exit codes: 0 ok, 2 usage or bad name, 3 vault not configured or not found, 4 note not found, ambiguous,
 or already exists, 5 Obsidian not running or its CLI missing (nothing synced), 6 sync started but not
-committed/pushed in time, the remote could not be reached, or the vault's git status could not be read
-(Obsidian is writing it: try again in a moment), 7 the vault has merge conflicts, or pulling
+committed/pushed in time, the remote could not be reached, or the vault's git status or uncommitted
+changes could not be read (Obsidian is writing its index: try again in a moment), 7 the vault has merge conflicts, or pulling
 the remote would make some (nothing changed: `pull --check` lists them with the options, `resolve` applies the
 user's choice).
 
@@ -981,9 +981,29 @@ def stageable(root, items=None):
 
 def _local_state(root):
     """A commit holding the local state, uncommitted tracked changes included, made without touching any file
-    or ref (`git stash create`); HEAD when there is nothing uncommitted."""
-    code, out = git(root, "stash", "create", "vault.py pull --check")
-    return out.strip() if code == 0 and out.strip() else "HEAD"
+    or ref (`git stash create`); HEAD when there is nothing uncommitted.
+
+    A stash that fails is never HEAD: the check would compare the last commit alone with the remote and answer
+    "no conflict" for a vault whose uncommitted changes do conflict. Like a status (see porcelain()), it is tried
+    again a few times, then it is an error (code 6) that quotes git; a git that did not answer is not asked again.
+    """
+    code, out, err = 1, "", ""
+    for attempt in range(STATUS_TRIES):
+        if attempt:
+            time.sleep(STATUS_RETRY_WAIT)
+        code, out, err = git_env(root, "stash", "create", "vault.py pull --check", timeout=STATUS_TIMEOUT)
+        if not code or err == "timeout":
+            break
+    if code:
+        # the text before the first colon is quoted alone by callers (the reason of a fallback): keep it whole
+        if err == "timeout":
+            raise VaultError("cannot read the vault's uncommitted changes: git did not answer in "
+                             f"{STATUS_TIMEOUT} seconds, or could not be started; nothing was pulled", 6)
+        reason = (err.splitlines() or [f"exit {code}"])[0]
+        raise VaultError("cannot read the vault's uncommitted changes: the pull could not be checked beforehand, "
+                         "nothing was pulled. Is Obsidian syncing? try again in a moment. "
+                         f"git says: {reason}", 6)
+    return out.strip() or "HEAD"
 
 
 def preview_pull(root, fetch=True):
