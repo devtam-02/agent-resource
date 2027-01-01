@@ -180,6 +180,29 @@ class VaultSyncTest(unittest.TestCase):
         self.assertEqual(self.remote_log(), "init")
         self.assertEqual(git(self.vault, "log", "--format=%s"), "init")
 
+    def test_a_pull_that_stops_the_fallback_for_the_same_reason_says_it_once(self):
+        other = self.tmp / "other"
+        subprocess.run(["git", "clone", "-q", str(self.remote), str(other)], check=True, capture_output=True)
+        git(other, "config", "user.email", "t@example.invalid")
+        git(other, "config", "user.name", "t")
+        (other / "b.md").write_text("b\n")
+        git(other, "add", "b.md")
+        git(other, "commit", "-q", "-m", "other machine")
+        git(other, "push", "-q", "origin", "HEAD:main")
+        (self.vault / "a.md").write_text("changed\n")
+        real, out = subprocess.run, io.StringIO()
+
+        def run(cmd, *args, **kwargs):
+            if isinstance(cmd, list) and cmd[:1] == ["git"] and "stash" in cmd and "create" in cmd:
+                return subprocess.CompletedProcess(cmd, 128, "", "fatal: .git/index: index file smaller than expected\n")
+            return real(cmd, *args, **kwargs)
+        with mock.patch.object(subprocess, "run", run), mock.patch("time.sleep"), contextlib.redirect_stdout(out):
+            code = vault_sync.main([])
+        said = out.getvalue()
+        self.assertEqual(code, 6, said)
+        self.assertEqual(said.count("cannot read the vault's uncommitted changes"), 1, said)
+        self.assertEqual(git(self.vault, "log", "--format=%s"), "init")
+
     def test_the_fallback_names_the_unreadable_status_as_its_reason(self):
         (self.vault / "a.md").write_text("changed\n")
         state = {"fallback": False}

@@ -27,7 +27,9 @@ does not hide the result of the others. By exit code:
 
 - exit 0: `vault synced: ` + the line the script printed (`synced: …` or `fallback: git commit + push …`);
 - exit 3: `not synced: vault not configured / obsidian-vault not installed` + the script's line;
-- exit 6: `could not push the vault: ` + the script's line (committed locally or not);
+- exit 6: `could not push the vault: ` + the script's line (committed locally or not); when the line starts with
+  `not synced` (the pull could not be checked: git's status or uncommitted changes could not be read), nothing was
+  pulled, committed or pushed: report `vault not synced, nothing changed: ` + the script's line, and do not retry;
 - exit 7: `the vault has a conflict, not synced, nothing changed:` then the files and the `options` lines exactly as
   the script printed them; the main conversation asks the user which option (never choose, never run `resolve`);
 - other: `error <code>: ` + the script's line.

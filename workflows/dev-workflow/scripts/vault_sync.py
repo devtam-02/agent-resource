@@ -152,7 +152,8 @@ def fallback(v, root, reason):
         try:
             pulled = v.pull(root)
         except v.VaultError as exc:
-            return exc.code, f"not synced ({reason}): {exc}"
+            why = "" if str(exc).startswith(reason) else f" ({reason})"
+            return exc.code, f"not synced{why}: {exc}"
 
     paths, skipped = [], []
     for _, path in v.pending(root):
