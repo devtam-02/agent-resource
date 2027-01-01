@@ -52,8 +52,8 @@ few tens of seconds: run it in the background (`run_in_background`) or give it t
 | 0 | `synced: ...` committed and pushed; `started: ...` run, not waited for | the result in one line |
 | 3 | `OBSIDIAN_VAULT` is not configured | add it to `~/.dev-cli/.env` |
 | 5 | Obsidian is not open, there is no CLI, or the vault is not the root of its repository | the note is in the vault; open Obsidian (with the plugin's sync on startup on, it syncs by itself) or turn the CLI on in Settings > General |
-| 6 | run but not committed/pushed in time, the remote could not be fetched, or the vault's git status could not be read (Obsidian is writing it) | see Git Vault Sync's notice in Obsidian (network error, expired token); do not run it again and again. `cannot read the vault's git status`: the result could not be checked (the plugin may have committed); run `status` in a moment, and sync once more only if changes are still listed |
-| 7 | a pull would conflict (nothing changed), or the vault has a conflict | follow the Conflict section below: the user chooses |
+| 6 | run but not committed/pushed in time, the remote could not be fetched, or the vault's git status or uncommitted changes could not be read (Obsidian is writing its index) | see Git Vault Sync's notice in Obsidian (network error, expired token); do not run it again and again. `cannot read the vault's git status`: the result could not be checked (the plugin may have committed); run `status` in a moment, and sync once more only if changes are still listed. `cannot read the vault's uncommitted changes` or `cannot check the merge beforehand`: the pull could not be checked, so nothing was pulled and the plugin was not run; quote git's line, try once more in a moment |
+| 7 | a pull would conflict (nothing changed), or the vault has a conflict | follow the Conflict section below: the user chooses. `conflicted files and no merge in progress`: files left with conflict markers (a stash put back on a file that changed); `resolve` does not take them: the user edits each file, then `git -C <vault> add -- <file>` |
 
 ## Conflict: the user decides
 

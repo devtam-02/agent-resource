@@ -564,6 +564,126 @@ class VaultTest(unittest.TestCase):
         self.assertEqual(subprocess.run(["git", "-C", self.root, "stash", "list"], capture_output=True,
                                         text=True).stdout, "")
 
+    # -- a git stash create that fails (the commit of the local state the check compares with the remote)
+
+    def failing_stash(self, fails, error=None):
+        """Every ``git stash create`` fails like a half-written index while ``fails()`` is true;
+        ``self.stash_calls`` counts them all."""
+        real = subprocess.run
+        self.stash_calls = 0
+
+        def run(cmd, *args, **kwargs):
+            if isinstance(cmd, list) and cmd[:1] == ["git"] and "stash" in cmd and "create" in cmd:
+                self.stash_calls += 1
+                if fails():
+                    if error is not None:
+                        raise error
+                    return subprocess.CompletedProcess(cmd, 128, "", self.STATUS_ERROR + "\n")
+            return real(cmd, *args, **kwargs)
+        return mock.patch.object(vault.subprocess, "run", run)
+
+    def conflicting_vault(self):
+        """The remote and an uncommitted change here both rewrote work/Plan.md."""
+        self.make_git_vault()
+        self.other_machine({"work/Plan.md": "remote line\n"})
+        self.note("work/Plan.md", "local line\n")
+
+    def test_a_failed_stash_create_is_an_error_not_a_pull_without_conflict(self):
+        self.conflicting_vault()
+        before = self.head()
+        with self.failing_stash(lambda: True), mock.patch.object(vault.time, "sleep"):
+            code, out, err = self.run_cli("pull", "--check")
+            self.assertEqual(code, 6, out + err)
+            self.assertNotIn("would not conflict", out)
+            self.assertIn("uncommitted changes", err)
+            self.assertIn(self.STATUS_ERROR, err)
+            code, out, err = self.run_cli("pull")
+            self.assertEqual(code, 6, out + err)
+        self.assertEqual(self.stash_calls, 2 * vault.STATUS_TRIES)
+        self.assertEqual(self.head(), before)
+        self.assertEqual(self.read("work/Plan.md"), "local line\n")
+
+    def test_a_failed_stash_create_is_tried_again(self):
+        self.conflicting_vault()
+        with self.failing_stash(lambda: self.stash_calls == 1), mock.patch.object(vault.time, "sleep"):
+            code, out, _ = self.run_cli("pull", "--check")
+        self.assertEqual(code, 7, out)
+        self.assertIn("work/Plan.md", out)
+        self.assertEqual(self.stash_calls, 2)
+
+    def test_a_stash_create_that_does_not_answer_is_not_tried_again(self):
+        self.conflicting_vault()
+        timeout = subprocess.TimeoutExpired(["git", "stash", "create"], 30)
+        with self.failing_stash(lambda: True, error=timeout), mock.patch.object(vault.time, "sleep"):
+            code, out, err = self.run_cli("pull", "--check")
+        self.assertEqual(code, 6, out + err)
+        self.assertIn("did not answer", err)
+        self.assertEqual(self.stash_calls, 1)
+
+    def test_the_local_state_is_head_when_nothing_is_uncommitted(self):
+        self.make_git_vault()
+        self.assertEqual(vault._local_state(self.root), "HEAD")
+        self.note("work/Plan.md", "local line\n")
+        self.assertRegex(vault._local_state(self.root), r"^[0-9a-f]{40,64}$")
+
+    def stash_pop_conflict(self):
+        """Unmerged files with no merge in progress (a stash put back on a changed file), the remote ahead."""
+        self.make_git_vault()
+        self.note("work/Plan.md", "stashed line\n")
+        git(self.root, "stash")
+        self.note("work/Plan.md", "committed line\n")
+        git(self.root, "commit", "-qam", "here")
+        subprocess.run(["git", "-C", self.root, "stash", "pop"], capture_output=True)
+        self.other_machine({"From other.md": "x\n"})
+        self.assertEqual(vault.conflicts(self.root), ["work/Plan.md"])
+        self.assertIsNone(vault.operation_in_progress(self.root))
+
+    def test_a_check_in_a_vault_with_unmerged_files_is_a_conflict_not_a_status_that_failed(self):
+        self.stash_pop_conflict()
+        code, out, err = self.run_cli("pull", "--check")
+        self.assertEqual(code, 7, out + err)
+        self.assertIn("work/Plan.md", err)
+        self.assertNotIn("Is Obsidian syncing", err)
+
+    def test_resolve_stops_on_unmerged_files_left_without_a_merge(self):
+        self.stash_pop_conflict()
+        before = self.head()
+        code, out, err = self.run_cli("resolve", "--keep", "both")
+        self.assertEqual(code, 7, out + err)
+        self.assertIn("work/Plan.md", err)
+        self.assertIn("no merge", err)
+        self.assertEqual(self.head(), before)
+        self.assertIn("<<<<<<<", self.read("work/Plan.md"))
+
+    def test_a_merge_check_that_does_not_answer_is_an_error_not_a_pull_without_conflict(self):
+        self.conflicting_vault()
+        real = subprocess.run
+
+        def run(cmd, *args, **kwargs):
+            if isinstance(cmd, list) and cmd[:1] == ["git"] and "merge-tree" in cmd:
+                raise subprocess.TimeoutExpired(cmd, 30)
+            return real(cmd, *args, **kwargs)
+        with mock.patch.object(vault.subprocess, "run", run):
+            code, out, err = self.run_cli("pull", "--check")
+        self.assertEqual(code, 6, out + err)
+        self.assertNotIn("would not conflict", out)
+        self.assertIn("cannot check the merge beforehand", err)
+
+    def test_the_reason_quoted_is_git_s_error_not_a_warning_before_it(self):
+        self.conflicting_vault()
+        real = subprocess.run
+        said = "warning: in the working copy of 'q.md', LF will be replaced by CRLF\n" + self.STATUS_ERROR + "\n"
+
+        def run(cmd, *args, **kwargs):
+            if isinstance(cmd, list) and cmd[:1] == ["git"] and "stash" in cmd and "create" in cmd:
+                return subprocess.CompletedProcess(cmd, 1, "", said)
+            return real(cmd, *args, **kwargs)
+        with mock.patch.object(vault.subprocess, "run", run), mock.patch.object(vault.time, "sleep"):
+            code, out, err = self.run_cli("pull", "--check")
+        self.assertEqual(code, 6, out + err)
+        self.assertIn(self.STATUS_ERROR, err)
+        self.assertNotIn("LF will be replaced", err)
+
     def test_sync_pulls_first_and_stops_on_a_conflict_without_running_the_plugin(self):
         self.make_git_vault()
         self.other_machine({"work/Plan.md": "remote line\n"})

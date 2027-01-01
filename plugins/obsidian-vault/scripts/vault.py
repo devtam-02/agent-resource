@@ -36,8 +36,8 @@ resolved like a wikilink. .obsidian/, .git/ and .trash/ are never read or writte
 
 Exit codes: 0 ok, 2 usage or bad name, 3 vault not configured or not found, 4 note not found, ambiguous,
 or already exists, 5 Obsidian not running or its CLI missing (nothing synced), 6 sync started but not
-committed/pushed in time, the remote could not be reached, or the vault's git status could not be read
-(Obsidian is writing it: try again in a moment), 7 the vault has merge conflicts, or pulling
+committed/pushed in time, the remote could not be reached, or the vault's git status or uncommitted
+changes could not be read (Obsidian is writing its index: try again in a moment), 7 the vault has merge conflicts, or pulling
 the remote would make some (nothing changed: `pull --check` lists them with the options, `resolve` applies the
 user's choice).
 
@@ -979,11 +979,55 @@ def stageable(root, items=None):
     return paths
 
 
+def _git_reason(err, code):
+    """The line of git's stderr that says why it failed: its error, not a warning printed before it."""
+    lines = [line.strip() for line in err.splitlines() if line.strip()]
+    for wanted in (lambda line: line.startswith(("error:", "fatal:")), lambda line: not line.startswith("warning:")):
+        for line in lines:
+            if wanted(line):
+                return clean(line)
+    return clean(lines[0]) if lines else f"exit {code}"
+
+
+def _stop_on_leftover_conflicts(root):
+    """Conflicted files with no merge or rebase in progress (a stash put back on a file that changed): a pull
+    cannot be checked there (`git stash create` always fails) and no choice of `resolve` fits them. -> VaultError 7.
+    """
+    bad = conflicts(root)
+    if bad and operation_in_progress(root) is None:
+        raise VaultError("the vault has conflicted files and no merge in progress (a stash put back on a file that "
+                         "changed?), nothing was changed: " + ", ".join(bad[:20])
+                         + (f" and {len(bad) - 20} more file(s)" if len(bad) > 20 else "")
+                         + "\nin each file keep the lines wanted and remove the conflict markers (<<<<<<<, =======, "
+                         ">>>>>>>), then `git -C <vault> add -- <file>`, and run again", 7)
+    return bad
+
+
 def _local_state(root):
     """A commit holding the local state, uncommitted tracked changes included, made without touching any file
-    or ref (`git stash create`); HEAD when there is nothing uncommitted."""
-    code, out = git(root, "stash", "create", "vault.py pull --check")
-    return out.strip() if code == 0 and out.strip() else "HEAD"
+    or ref (`git stash create`); HEAD when there is nothing uncommitted.
+
+    A stash that fails is never HEAD: the check would compare the last commit alone with the remote and answer
+    "no conflict" for a vault whose uncommitted changes do conflict. Like a status (see porcelain()), it is tried
+    again a few times, then it is an error (code 6) that quotes git; a git that did not answer is not asked again.
+    """
+    code, out, err = 1, "", ""
+    for attempt in range(STATUS_TRIES):
+        if attempt:
+            time.sleep(STATUS_RETRY_WAIT)
+        code, out, err = git_env(root, "stash", "create", "vault.py pull --check", timeout=STATUS_TIMEOUT)
+        if not code or err == "timeout":
+            break
+    if code:
+        # the text before the first colon is quoted alone by callers (the reason of a fallback): keep it whole
+        if err == "timeout":
+            raise VaultError("cannot read the vault's uncommitted changes: git did not answer in "
+                             f"{STATUS_TIMEOUT} seconds, or could not be started; nothing was pulled", 6)
+        reason = _git_reason(err, code)
+        raise VaultError("cannot read the vault's uncommitted changes: the pull could not be checked beforehand, "
+                         "nothing was pulled. Is Obsidian syncing? try again in a moment. "
+                         f"git says: {reason}", 6)
+    return out.strip() or "HEAD"
 
 
 def preview_pull(root, fetch=True):
@@ -1000,11 +1044,15 @@ def preview_pull(root, fetch=True):
     base = git(root, "merge-base", "HEAD", upstream)[1]
     result["incoming"] = [p for p in git(root, "diff", "--name-only", base, upstream)[1].splitlines() if p]
     local = _local_state(root)
-    code, out, _ = git_env(root, "merge-tree", "--write-tree", "--name-only", "--no-messages", local, upstream)
-    if code == 1:
+    code, out, err = git_env(root, "merge-tree", "--write-tree", "--name-only", "--no-messages", local, upstream)
+    if err == "timeout":    # git_env's answer for a git that did not answer: code 1 too, and never "no conflict"
+        raise VaultError("cannot check the merge beforehand: git did not answer in time, or could not be started; "
+                         "nothing was pulled", 6)
+    if code == 1 and out.strip():       # a conflict: the tree's id, then the files
         result["conflicts"] = [line for line in out.splitlines()[1:] if line.strip()]
-    elif code not in (0, 1):
-        raise VaultError("cannot check the merge beforehand (git merge-tree, needs git 2.38+): nothing was pulled", 6)
+    elif code:
+        raise VaultError("cannot check the merge beforehand (git merge-tree, needs git 2.38+): nothing was pulled. "
+                         f"git says: {_git_reason(err, code)}", 6)
     # A new file here and a file of the same name coming in: git would refuse to overwrite it.
     untracked = {p for xy, p in porcelain(root) if xy == "??"}
     result["conflicts"] += sorted(untracked & set(result["incoming"]) - set(result["conflicts"]))
@@ -1033,8 +1081,8 @@ def pull(root):
     if not is_git(root):
         return "pull: the vault is not a git repo, skipped"
     wait_for_lock(root)
-    if conflicts(root) or operation_in_progress(root):
-        bad = conflicts(root)
+    bad = _stop_on_leftover_conflicts(root)
+    if bad or operation_in_progress(root):
         raise VaultError("the vault is in the middle of a merge" + (": " + ", ".join(bad) if bad else "") +
                          "\n" + conflict_message(bad or ["(unfinished merge/rebase)"], "remote"), 7)
     info = preview_pull(root)
@@ -1168,6 +1216,7 @@ def resolve_conflicts(root, keep, overrides=None):
     stamp = datetime.datetime.now().strftime("%Y-%m-%d %H:%M:%S")
     lines = []
     if state is None:
+        _stop_on_leftover_conflicts(root)       # never committed as they are: they hold conflict markers
         info = preview_pull(root)
         if not info["upstream"] or not info["behind"]:
             return ["nothing to merge: the vault already has every commit of the remote"]
@@ -1209,6 +1258,10 @@ def cmd_pull(args):
     if args.check:
         if not is_git(root):
             raise VaultError("the vault is not a git repo", 3)
+        bad = _stop_on_leftover_conflicts(root)
+        if bad:     # a merge left unfinished: the uncommitted state cannot be read, and a pull would stop on it
+            raise VaultError("the vault is in the middle of a merge: " + ", ".join(bad) + "\n"
+                             + conflict_message(bad, "remote"), 7)
         info = preview_pull(root)
         if not info["upstream"]:
             print("the vault has no remote branch yet")
