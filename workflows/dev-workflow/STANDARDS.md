@@ -423,7 +423,7 @@ branch / PR, configuration, database, deploy order, check after deploy, rollback
 
 **Required sections:** 1 Summary of changes · 2 Scope · one section **Stage `<source>` → `<target>`** for each stage
 in the project's `ticket_stages` (each stage has 7 subsections: Preconditions · Branch and PR · Configuration ·
-Database · Deploy order · Check after deploy · Rollback) · Human notes · Sources.
+Database · Deploy order · Check after deploy · Rollback) · User notes · Sources.
 
 **How it is generated:**
 1. `dev-cli --workflow ticket --facts --out <tmp>`: repositories, branches, commits (from git), PRs, deploys, the
@@ -431,7 +431,7 @@ Database · Deploy order · Check after deploy · Rollback) · Human notes · So
    the vault.
 2. The agent `ticket-writer` reads the facts, plan §6, the code-changes reports and the app-config-review results; it
    returns the ticket draft.
-3. The main conversation reviews it, then `dev-cli --workflow ticket --write <file>`: checks it, keeps "Human notes"
+3. The main conversation reviews it, then `dev-cli --workflow ticket --write <file>`: checks it, keeps "User notes"
    of the old version, writes atomically, commits into the project's git repository (the old version is in history),
    adds a log line.
 4. After that the user (and the agent) edit the file directly. Regenerate (steps 1–3) only when the user asks, for
