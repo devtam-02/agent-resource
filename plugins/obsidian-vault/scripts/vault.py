@@ -457,11 +457,28 @@ def is_excluded(path, patterns):
     return False
 
 
+STATUS_TRIES = 5
+STATUS_RETRY_WAIT = 0.3
+
+
 def porcelain(root):
-    """[(XY, path)] of git status, untracked included."""
-    code, out = git(root, "status", "--porcelain=v1", "-uall", "-z")
-    if code:
-        return []
+    """[(XY, path)] of git status, untracked included.
+
+    A status that fails is never an empty list: "no change" would be read from it. Obsidian's sync plugin rewrites
+    ``.git/index`` while it commits, and a status run in that moment ends with "index file smaller than expected".
+    It is tried again a few times, then it is an error (code 6) that quotes git.
+    """
+    code, out, err = 1, "", ""
+    for attempt in range(STATUS_TRIES):
+        if attempt:
+            time.sleep(STATUS_RETRY_WAIT)
+        code, out, err = git_env(root, "status", "--porcelain=v1", "-uall", "-z", timeout=30)
+        if not code:
+            break
+    else:
+        reason = (err.splitlines() or [f"exit {code}"])[0]
+        raise VaultError(f"cannot read the vault's git status ({reason}): is Obsidian syncing? try again in a "
+                         "moment", 6)
     items, parts, i = [], out.split("\0"), 0
     while i < len(parts):
         entry = parts[i]
@@ -1257,11 +1274,24 @@ def sync(root, timeout, wait=True, poll=2.0, pull_first=True):
     if not wait:
         return f"started: ran {command}, not waiting (check again with vault.py status)"
     deadline = time.monotonic() + timeout
-    while had_pending and pending(root, under):
-        if conflicts(root):
-            raise VaultError("the sync hit a conflict: " + ", ".join(conflicts(root)), 7)
-        if time.monotonic() >= deadline:
+    while had_pending:
+        # ``left`` is None while the status cannot be read (the plugin is writing the index): not known yet, so
+        # the wait goes on. Only a status that was read and lists nothing ends it.
+        unreadable = ""
+        try:
             left = pending(root, under)
+            bad = conflicts(root) if left else []
+        except VaultError as exc:
+            if exc.code != 6:
+                raise
+            left, bad, unreadable = None, [], str(exc)
+        if bad:
+            raise VaultError("the sync hit a conflict: " + ", ".join(bad), 7)
+        if left is not None and not left:
+            break
+        if time.monotonic() >= deadline:
+            if left is None:
+                raise VaultError(f"ran {command} but after {timeout} seconds {unreadable}", 6)
             raise VaultError(f"ran {command} but after {timeout} seconds {len(left)} change(s) are still uncommitted "
                              f"({', '.join(p for _, p in left[:5])}); see the plugin's notice in Obsidian", 6)
         time.sleep(poll)

@@ -341,6 +341,91 @@ class VaultTest(unittest.TestCase):
         self.assertEqual(code, 6)
         self.assertIn("work/Plan.md", err)
 
+    # -- a git status that fails (Obsidian's sync plugin rewrites .git/index in place while it works)
+
+    STATUS_ERROR = "fatal: .git/index: index file smaller than expected"
+
+    def failing_status(self, fails):
+        """Every ``git status`` fails like a half-written index while ``fails()`` is true; ``self.status_calls``
+        counts them all."""
+        real = subprocess.run
+        self.status_calls = 0
+
+        def run(cmd, *args, **kwargs):
+            if isinstance(cmd, list) and cmd[:1] == ["git"] and "status" in cmd:
+                self.status_calls += 1
+                if fails():
+                    return subprocess.CompletedProcess(cmd, 128, "", self.STATUS_ERROR + "\n")
+            return real(cmd, *args, **kwargs)
+        return mock.patch.object(vault.subprocess, "run", run)
+
+    def test_a_failed_git_status_is_tried_again(self):
+        self.make_git_vault()
+        self.note("work/Plan.md", "changed\n")
+        with self.failing_status(lambda: self.status_calls == 1), mock.patch.object(vault.time, "sleep"):
+            self.assertEqual([p for _, p in vault.pending(self.root)], ["work/Plan.md"])
+        self.assertEqual(self.status_calls, 2)
+
+    def test_a_git_status_that_keeps_failing_is_an_error_not_a_clean_vault(self):
+        self.make_git_vault()
+        self.note("work/Plan.md", "changed\n")
+        with self.failing_status(lambda: True), mock.patch.object(vault.time, "sleep"):
+            for read in (vault.pending, vault.conflicts):
+                with self.assertRaises(vault.VaultError) as ctx:
+                    read(self.root)
+                self.assertEqual(ctx.exception.code, 6)
+                self.assertIn("index file smaller than expected", str(ctx.exception))
+            self.assertEqual(self.status_calls, 2 * vault.STATUS_TRIES)
+            code, _, err = self.run_cli("status")
+        self.assertEqual(code, 6)
+        self.assertIn("cannot read the vault's git status", err)
+
+    def test_sync_keeps_waiting_while_the_status_cannot_be_read(self):
+        self.make_git_vault()
+        self.note("work/Plan.md", "changed\n")
+        state = {"plugin": False, "failed": 0}
+
+        def fails():
+            if not state["plugin"]:
+                return False
+            state["failed"] += 1
+            if state["failed"] <= 3 * vault.STATUS_TRIES:      # three reads of the waiting loop, every try
+                return True
+            if state["failed"] == 3 * vault.STATUS_TRIES + 1:   # the plugin is done: committed and pushed
+                git(self.root, "add", "--", "work")
+                git(self.root, "commit", "-q", "-m", "sync")
+                git(self.root, "push", "-q", "origin", "main")
+            return False
+
+        def plugin(root):
+            state["plugin"] = True
+            return "git-vault-sync:sync"
+
+        with self.failing_status(fails), mock.patch.object(vault.time, "sleep"), \
+                mock.patch.object(vault, "run_sync_command", plugin):
+            line = vault.sync(self.root, 30, poll=0)
+        self.assertIn("synced: new commit", line)
+        self.assertIn("pushed to the remote", line)
+        self.assertEqual(vault.pending(self.root), [])
+
+    def test_sync_never_says_synced_when_the_status_stays_unreadable(self):
+        self.make_git_vault()
+        self.note("work/Plan.md", "changed\n")
+        state = {"plugin": False}
+
+        def plugin(root):
+            state["plugin"] = True
+            return "git-vault-sync:sync"
+
+        with self.failing_status(lambda: state["plugin"]), mock.patch.object(vault.time, "sleep"), \
+                mock.patch.object(vault, "run_sync_command", plugin):
+            with self.assertRaises(vault.VaultError) as ctx:
+                vault.sync(self.root, 0, poll=0)
+        self.assertEqual(ctx.exception.code, 6)
+        self.assertIn("cannot read the vault's git status", str(ctx.exception))
+        self.assertIn("index file smaller than expected", str(ctx.exception))
+        self.assertEqual([p for _, p in vault.pending(self.root)], ["work/Plan.md"])
+
     def test_sync_reports_obsidian_not_running(self):
         self.make_git_vault()
         self.fake_cli('echo "Error: unable to find Obsidian. Is it running?"; exit 1')
