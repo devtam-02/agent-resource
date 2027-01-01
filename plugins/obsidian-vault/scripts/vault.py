@@ -460,6 +460,7 @@ def is_excluded(path, patterns):
 
 STATUS_TRIES = 5
 STATUS_RETRY_WAIT = 0.3
+STATUS_TIMEOUT = 30
 
 
 def porcelain(root):
@@ -467,19 +468,24 @@ def porcelain(root):
 
     A status that fails is never an empty list: "no change" would be read from it. Obsidian's sync plugin rewrites
     ``.git/index`` while it commits, and a status run in that moment ends with "index file smaller than expected".
-    It is tried again a few times, then it is an error (code 6) that quotes git.
+    It is tried again a few times, then it is an error (code 6) that quotes git. A git that did not answer is not
+    asked again: each try would wait its whole time.
     """
     code, out, err = 1, "", ""
     for attempt in range(STATUS_TRIES):
         if attempt:
             time.sleep(STATUS_RETRY_WAIT)
-        code, out, err = git_env(root, "status", "--porcelain=v1", "-uall", "-z", timeout=30)
-        if not code:
+        code, out, err = git_env(root, "status", "--porcelain=v1", "-uall", "-z", timeout=STATUS_TIMEOUT)
+        if not code or err == "timeout":
             break
-    else:
+    if code:
+        # the text before the first colon is quoted alone by callers (the reason of a fallback): keep it whole
+        if err == "timeout":
+            raise VaultError("cannot read the vault's git status: git did not answer in "
+                             f"{STATUS_TIMEOUT} seconds, or could not be started", 6)
         reason = (err.splitlines() or [f"exit {code}"])[0]
-        raise VaultError(f"cannot read the vault's git status ({reason}): is Obsidian syncing? try again in a "
-                         "moment", 6)
+        raise VaultError("cannot read the vault's git status: is Obsidian syncing? try again in a moment. "
+                         f"git says: {reason}", 6)
     items, parts, i = [], out.split("\0"), 0
     while i < len(parts):
         entry = parts[i]
@@ -1041,15 +1047,29 @@ def pull(root):
     wait_for_lock(root)
     code, _, err = git_env(root, "-c", f"core.hooksPath={os.devnull}", "pull", "--quiet", "--rebase", "--autostash",
                            "--no-edit", *upstream_args(info["upstream"]))
-    if code or conflicts(root):
+    unreadable = ""
+    try:
         bad = conflicts(root)
-        if operation_in_progress(root) == "rebase":
+    except VaultError as exc:
+        # the list is read before the rebase is put back (it is gone after), but putting back never waits on it
+        if exc.code != 6:
+            raise
+        bad, unreadable = [], str(exc)
+    if code or bad:
+        stopped = operation_in_progress(root) == "rebase"
+        if stopped:
             git(root, "rebase", "--abort")
+        if stopped and unreadable:
+            raise VaultError("the pull stopped halfway (put back as it was); the files in conflict could not be "
+                             "listed: " + unreadable, 6)
         if not bad:
             # git refused for another reason than a conflict: nothing to choose, nothing pushed
             raise VaultError("cannot pull the remote (put back as it was): " + clean(err)[:200], 6)
         raise VaultError("the pull stopped halfway (put back as it was): " + ", ".join(bad) +
                          "\n" + conflict_message(bad, info["upstream"]), 7)
+    if unreadable:
+        raise VaultError(f"pulled {info['behind']} commit(s) from {info['upstream']}, but the result could not be "
+                         "checked: " + unreadable, 6)
     return f"pull: pulled {info['behind']} commit(s) from {info['upstream']} ({len(info['incoming'])} file(s))"
 
 
@@ -1300,8 +1320,15 @@ def sync(root, timeout, wait=True, poll=2.0, pull_first=True):
     while ahead and time.monotonic() < deadline:
         time.sleep(poll)
         ahead, behind, upstream = ahead_behind(root)
-    if conflicts(root):
-        raise VaultError("the sync hit a conflict: " + ", ".join(conflicts(root)), 7)
+    try:
+        bad = conflicts(root)
+    except VaultError as exc:
+        if exc.code != 6:
+            raise
+        # the plugin has run and may have committed: say so, "nothing happened" would be read from the bare error
+        raise VaultError(f"ran {command}, but the result could not be checked: {exc}", 6)
+    if bad:
+        raise VaultError("the sync hit a conflict: " + ", ".join(bad), 7)
     head = git(root, "log", "-1", "--format=%h %s")[1]
     state = "" if upstream is None else (", pushed to the remote" if not ahead else f", {ahead} commit(s) not pushed yet")
     if ahead:

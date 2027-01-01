@@ -426,6 +426,65 @@ class VaultTest(unittest.TestCase):
         self.assertIn("index file smaller than expected", str(ctx.exception))
         self.assertEqual([p for _, p in vault.pending(self.root)], ["work/Plan.md"])
 
+    def test_sync_says_the_plugin_ran_when_the_last_check_cannot_be_read(self):
+        self.make_git_vault()
+        state = {"plugin": False}
+
+        def plugin(root):
+            state["plugin"] = True
+            return "git-vault-sync:sync"
+
+        with self.failing_status(lambda: state["plugin"]), mock.patch.object(vault.time, "sleep"), \
+                mock.patch.object(vault, "run_sync_command", plugin):
+            with self.assertRaises(vault.VaultError) as ctx:
+                vault.sync(self.root, 0, poll=0)
+        self.assertEqual(ctx.exception.code, 6)
+        self.assertTrue(str(ctx.exception).startswith("ran git-vault-sync:sync"), str(ctx.exception))
+        self.assertIn("could not be checked", str(ctx.exception))
+
+    def test_a_pull_that_stops_is_put_back_even_when_the_status_cannot_be_read(self):
+        self.make_git_vault()
+        self.other_machine({"Welcome.md": "# Welcome\nfrom the other machine\n"})
+        self.note("Welcome.md", "# Welcome\nlocal edit\n")
+        git(self.root, "commit", "-q", "-am", "local")
+        real = vault.preview_pull
+
+        def preview(root, fetch=True):      # the remote changed after the check: the pull meets the conflict itself
+            return dict(real(root, fetch), conflicts=[])
+
+        with self.failing_status(lambda: vault.operation_in_progress(self.root) == "rebase"), \
+                mock.patch.object(vault.time, "sleep"), mock.patch.object(vault, "preview_pull", preview):
+            with self.assertRaises(vault.VaultError) as ctx:
+                vault.pull(self.root)
+        self.assertEqual(ctx.exception.code, 6)
+        self.assertIn("put back as it was", str(ctx.exception))
+        self.assertIsNone(vault.operation_in_progress(self.root))
+        self.assertIn("local edit", self.read("Welcome.md"))
+        self.assertNotIn("<<<<<<<", self.read("Welcome.md"))
+
+    def test_a_git_status_that_hangs_is_not_tried_again(self):
+        self.make_git_vault()
+        calls = []
+
+        def git_env(root, *args, timeout=120):
+            calls.append(args)
+            return 1, "", "timeout"
+
+        with mock.patch.object(vault, "git_env", git_env), mock.patch.object(vault.time, "sleep"):
+            with self.assertRaises(vault.VaultError) as ctx:
+                vault.porcelain(self.root)
+        self.assertEqual(ctx.exception.code, 6)
+        self.assertEqual(len(calls), 1)
+        self.assertNotIn("Obsidian syncing", str(ctx.exception))
+
+    def test_the_status_error_starts_with_a_reason_that_can_be_quoted(self):
+        self.make_git_vault()
+        with self.failing_status(lambda: True), mock.patch.object(vault.time, "sleep"):
+            with self.assertRaises(vault.VaultError) as ctx:
+                vault.porcelain(self.root)
+        self.assertEqual(str(ctx.exception).split(":")[0], "cannot read the vault's git status")
+        self.assertIn("index file smaller than expected", str(ctx.exception))
+
     def test_sync_reports_obsidian_not_running(self):
         self.make_git_vault()
         self.fake_cli('echo "Error: unable to find Obsidian. Is it running?"; exit 1')

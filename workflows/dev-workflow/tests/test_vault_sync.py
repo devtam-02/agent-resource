@@ -180,6 +180,19 @@ class VaultSyncTest(unittest.TestCase):
         self.assertEqual(self.remote_log(), "init")
         self.assertEqual(git(self.vault, "log", "--format=%s"), "init")
 
+    def test_the_fallback_names_the_unreadable_status_as_its_reason(self):
+        (self.vault / "a.md").write_text("changed\n")
+        state = {"fallback": False}
+        real = vault_sync.fallback
+
+        def fallback(v, root, reason):
+            state["fallback"] = True
+            return real(v, root, reason)
+
+        code, out = self.sync_with(lambda: not state["fallback"], fallback=fallback)
+        self.assertEqual(code, 0, out)
+        self.assertIn("(because cannot read the vault's git status)", out)
+        self.assertNotEqual(self.remote_log(), "init")
 
 
 @unittest.skipUnless(VAULT_PY.exists(), "obsidian-vault plugin not next to this workflow")

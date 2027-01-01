@@ -52,7 +52,7 @@ few tens of seconds: run it in the background (`run_in_background`) or give it t
 | 0 | `synced: ...` committed and pushed; `started: ...` run, not waited for | the result in one line |
 | 3 | `OBSIDIAN_VAULT` is not configured | add it to `~/.dev-cli/.env` |
 | 5 | Obsidian is not open, there is no CLI, or the vault is not the root of its repository | the note is in the vault; open Obsidian (with the plugin's sync on startup on, it syncs by itself) or turn the CLI on in Settings > General |
-| 6 | run but not committed/pushed in time, the remote could not be fetched, or the vault's git status could not be read (Obsidian is writing it) | see Git Vault Sync's notice in Obsidian (network error, expired token); do not run it again and again. `cannot read the vault's git status`: nothing was changed, try once more in a moment |
+| 6 | run but not committed/pushed in time, the remote could not be fetched, or the vault's git status could not be read (Obsidian is writing it) | see Git Vault Sync's notice in Obsidian (network error, expired token); do not run it again and again. `cannot read the vault's git status`: the result could not be checked (the plugin may have committed); run `status` in a moment, and sync once more only if changes are still listed |
 | 7 | a pull would conflict (nothing changed), or the vault has a conflict | follow the Conflict section below: the user chooses |
 
 ## Conflict: the user decides
