@@ -43,11 +43,11 @@ Mark what is a guess as a guess.
 
 ## What you answer
 
-Vietnamese, at most about 15 lines:
+English, at most about 15 lines:
 
 ```text
-<service> @ <env> · <since>..<until> · <n> dòng · <n> lỗi
-| Lỗi | Số lần | Lần đầu → lần cuối | Pod | Nhận định |
+<service> @ <env> · <since>..<until> · <n> lines · <n> errors
+| Error | Count | First → last seen | Pod | Assessment |
 ...at most 5 rows...
 - <likely cause / what to check next, guesses marked>
 ```

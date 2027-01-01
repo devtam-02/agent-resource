@@ -68,11 +68,11 @@ def safe_name(text):
 def vault_paths():
     raw, source = setting("OBSIDIAN_VAULT")
     if not raw:
-        raise NoteError(f"chưa cấu hình OBSIDIAN_VAULT (thêm dòng OBSIDIAN_VAULT=<thư mục vault> vào "
+        raise NoteError(f"OBSIDIAN_VAULT is not configured (add a line OBSIDIAN_VAULT=<vault folder> to "
                         f"{dev_cli_env_path()})", 3)
     vault = os.path.realpath(os.path.expanduser(raw))
     if not os.path.isdir(vault):
-        raise NoteError(f"OBSIDIAN_VAULT không phải thư mục: {vault}", 3)
+        raise NoteError(f"OBSIDIAN_VAULT is not a folder: {vault}", 3)
     folder, _ = setting("BRANCH_COMPARE_OBSIDIAN_DIR", DEFAULT_DIR)
     parts = [safe_name(p) for p in re.split(r"[\\/]+", folder) if p.strip() and p.strip() not in (".", "..")]
     base = os.path.join(vault, *parts) if parts else vault
@@ -143,16 +143,16 @@ def write_note(vault, path, text):
     """Write a note this script owns. text is the body; the properties are prepended with its hash, so a later
     run can tell whether someone edited the note in Obsidian (then it is not overwritten)."""
     if not inside(vault, os.path.dirname(path)):
-        raise NoteError(f"đường dẫn ra ngoài vault: {path}")
+        raise NoteError(f"path outside the vault: {path}")
     if os.path.exists(path):
         with open(path, encoding="utf-8", errors="replace") as fh:
             current = fh.read()
         if MARKER not in current[:4096]:
-            raise NoteError(f"đã có ghi chú không do plugin này tạo, không ghi đè: {path}", 4)
+            raise NoteError(f"a note this plugin did not create already exists, not overwriting: {path}", 4)
         stored = (read_props(path) or {}).get("body_hash")
         if stored and stored != body_hash(current):
-            raise NoteError(f"ghi chú đã được sửa tay sau lần ghi trước, không ghi đè: {path} (đổi tên hoặc xóa "
-                            "ghi chú đó nếu muốn ghi lại)", 4)
+            raise NoteError(f"the note was edited by hand since the last write, not overwriting: {path} (rename or "
+                            "delete that note to write it again)", 4)
     os.makedirs(os.path.dirname(path), exist_ok=True)
     tmp = path + ".tmp"
     with open(tmp, "w", encoding="utf-8") as fh:
@@ -168,7 +168,7 @@ def short_ref(ref):
 def check_stamp(stamp):
     stamp = stamp or datetime.datetime.now().strftime(STAMP_FORMAT)
     if not STAMP_RE.match(stamp):
-        raise NoteError(f"stamp phải có dạng yyyymmdd-HHMM, nhận: {stamp}")
+        raise NoteError(f"stamp must have the form yyyymmdd-HHMM, got: {stamp}")
     return stamp
 
 
@@ -179,15 +179,22 @@ def note_name(stamp, from_ref, to_ref):
 
 # ---------------------------------------------------------------- section 1: business flows
 
-BUSINESS_HEADING_RE = re.compile(r"^##\s*1\.\s*Nghiệp vụ", re.M)
-AFTER_LABEL_RE = re.compile(r"(?<![\w*])(?:\*\*)?(?:Nay|Sau)\b(?:\*\*)?\s*:"      # "Nay:" / "**Sau:**"
-                            r"|(?<=→ )(?:nay|sau)\b"                            # "trước ... → nay ..."
-                            r"|(?<=[,.;] )(?:nay|sau đó|giờ)\b(?!\s*:)", re.I)   # "trước ..., nay ..."
+# Reports are written in English; those written before keep their Vietnamese names, so both are read.
+BUSINESS_HEADING_RE = re.compile(r"^##\s*1\.\s*(?:Nghiệp vụ|Business)", re.M)
+FLOW_COLUMN = ("Nghiệp vụ", "luồng", "Business flow")
+CHANGE_COLUMN = ("Thay đổi", "Change")
+LEVEL_COLUMN = ("Mức", "Level")
+AFTER_LABEL_RE = re.compile(r"(?<![\w*])(?:\*\*)?(?:Nay|Sau|Now|After|Then)\b(?:\*\*)?\s*:"   # "Nay:" / "**After:**"
+                            r"|(?<=→ )(?:nay|sau|now|after|then)\b"             # "before ... → now ..."
+                            # "before ..., now ..."; no "then" or "after" here: in running text they are not labels
+                            r"|(?<=[,.;] )(?:nay|sau đó|giờ|now)\b(?!\s*:)", re.I)
+#: End of push_state's answer while commits are still to be pushed.
+NOT_PUSHED = ("chưa đẩy", "not pushed")
 
 
 def split_change(cell):
-    """Put the "after" part of a before/after cell on its own line ("... Nay: ...", "**Sau:** ...",
-    "trước ... → nay ..."). A Markdown table cell cannot hold a real line break, so it is <br>, which
+    """Put the "after" part of a before/after cell on its own line ("... Now: ...", "**After:** ...",
+    "before ... → now ..."). A Markdown table cell cannot hold a real line break, so it is <br>, which
     Obsidian (and GitHub) render as one."""
     if "<br" in cell.lower():
         return cell
@@ -207,7 +214,7 @@ def _cells(line):
 
 
 def _business_table(body):
-    """(start, end, lines) of the first table under "## 1. Nghiệp vụ ...", or None."""
+    """(start, end, lines) of the first table under "## 1. Business ..." (or its old name), or None."""
     m = BUSINESS_HEADING_RE.search(body)
     if not m:
         return None
@@ -236,7 +243,7 @@ def normalize_business(body):
     if not found:
         return body
     start, end, lines = found
-    col = _column(_cells(lines[0]), "Thay đổi")
+    col = _column(_cells(lines[0]), *CHANGE_COLUMN)
     if col is None:
         return body
     out = lines[:2]
@@ -254,7 +261,7 @@ def business_rows(body):
     if not found:
         return []
     header = _cells(found[2][0])
-    name, change, level = _column(header, "Nghiệp vụ", "luồng"), _column(header, "Thay đổi"), _column(header, "Mức")
+    name, change, level = (_column(header, *words) for words in (FLOW_COLUMN, CHANGE_COLUMN, LEVEL_COLUMN))
     rows = []
     for line in found[2][2:]:
         cells = _cells(line)
@@ -273,7 +280,7 @@ def publish(report_md, report_json, stamp=None):
         with open(report_md, encoding="utf-8") as fh:
             body = strip_frontmatter(fh.read())
     except (OSError, ValueError) as exc:
-        raise NoteError(f"không đọc được báo cáo: {exc}") from None
+        raise NoteError(f"cannot read the report: {exc}") from None
     g = data["range"]
     n = g["counts"]
     props = {
@@ -313,38 +320,38 @@ def index(stamp, summary=None, include=()):
         path = os.path.realpath(os.path.join(base, rel))
         props = read_props(path) if inside(vault, path) else None
         if not props or props.get("type") != "code-changes":
-            raise NoteError(f"không phải ghi chú service do plugin này tạo: {rel}")
+            raise NoteError(f"not a service note created by this plugin: {rel}")
         if all(path != r[0] for r in rows):
             rows.append((path, props))
     if not rows:
-        raise NoteError(f"không có ghi chú service nào của plugin này với stamp {stamp} trong {base}")
+        raise NoteError(f"no service note of this plugin with stamp {stamp} in {base}")
     rows.sort(key=lambda r: r[1].get("repo") or "")
     labels = {(p.get("from"), p.get("to")) for _, p in rows}
-    label = "{}~{}".format(*next(iter(labels))) if len(labels) == 1 else "nhieu-moc"
+    label = "{}~{}".format(*next(iter(labels))) if len(labels) == 1 else "several-ranges"
     title = f"{stamp} {label}"
     lines = [frontmatter({"type": "code-changes-index", "stamp": stamp, "date": f"{stamp[:4]}-{stamp[4:6]}-{stamp[6:8]}",
                           "services": len(rows), "tags": ["code-changes"]}),
-             f"# Tổng hợp thay đổi {title}", ""]
+             f"# Summary of changes {title}", ""]
     if summary:
         try:
             with open(summary, encoding="utf-8") as fh:
                 lines += [strip_frontmatter(fh.read()).strip(), ""]
         except OSError as exc:
-            raise NoteError(f"không đọc được {summary}: {exc.strerror or exc}") from None
-    lines += ["## Nghiệp vụ cần nghiệm thu", ""]
+            raise NoteError(f"cannot read {summary}: {exc.strerror or exc}") from None
+    lines += ["## Business flows to accept", ""]
     for path, p in rows:
         link = os.path.relpath(path, vault)[:-3].replace(os.sep, "/")
         with open(path, encoding="utf-8") as fh:
             flows = business_rows(strip_frontmatter(fh.read()))
         lines += [f"### [[{link}\\|{p.get('repo')}]]", ""]
         if flows:
-            lines += ["| Nghiệp vụ / luồng | Thay đổi (trước → sau) | Mức |", "|---|---|---|"]
+            lines += ["| Business flow | Change (before → after) | Level |", "|---|---|---|"]
             lines += [f"| {a} | {b} | {c} |" for a, b, c in flows]
         else:
-            lines.append("Không có nghiệp vụ cần nghiệm thu.")
+            lines.append("No business flows to accept.")
         lines.append("")
-    lines += ["## Các service", "",
-              "| Service | Từ → Đến | Commit | Endpoint | Breaking | Config | Migration | Cảnh báo cao |",
+    lines += ["## Services", "",
+              "| Service | From → To | Commit | Endpoint | Breaking | Config | Migration | High findings |",
               "|---|---|---:|---:|---:|---:|---:|---:|"]
     for path, p in rows:
         link = os.path.relpath(path, vault)[:-3].replace(os.sep, "/")
@@ -352,8 +359,8 @@ def index(stamp, summary=None, include=()):
                      f"{p.get('endpoints')} | {p.get('breaking')} | {p.get('config_keys')} | {p.get('migrations')} | "
                      f"{p.get('findings_high')} |")
     rel_base = os.path.relpath(base, vault).replace(os.sep, "/")
-    lines += ["", "## Truy vấn", "", "```dataview",
-              "TABLE repo, from, to, commits, breaking, migrations, findings_high AS \"cảnh báo cao\"",
+    lines += ["", "## Queries", "", "```dataview",
+              "TABLE repo, from, to, commits, breaking, migrations, findings_high AS \"high findings\"",
               f'FROM "{rel_base}"', f'WHERE type = "code-changes" AND stamp = "{stamp}"', "SORT repo ASC", "```", ""]
     name = f"{stamp}-{safe_name(label)}.md"
     text = "\n".join(lines)
@@ -368,14 +375,14 @@ def _git(vault, *args):
 
 
 def push_state(vault):
-    """', đã đẩy lên remote' / ', còn N commit chưa đẩy' against the upstream, else origin/<branch>; '' unknown."""
+    """', pushed to the remote' / ', N commit(s) not pushed' against the upstream, else origin/<branch>; '' unknown."""
     code, ahead = _git(vault, "rev-list", "--count", "@{u}..HEAD")
     if code:
         branch = _git(vault, "rev-parse", "--abbrev-ref", "HEAD")[1]
         code, ahead = _git(vault, "rev-list", "--count", f"origin/{branch}..HEAD")
     if code:
         return ""
-    return ", đã đẩy lên remote" if ahead == "0" else f", còn {ahead} commit chưa đẩy"
+    return ", pushed to the remote" if ahead == "0" else f", {ahead} commit(s) not pushed"
 
 
 def sync(timeout=90, poll=2.0):
@@ -388,8 +395,8 @@ def sync(timeout=90, poll=2.0):
     command, _ = setting("BRANCH_COMPARE_OBSIDIAN_SYNC_COMMAND", setting("OBSIDIAN_SYNC_COMMAND", "git-vault-sync:sync")[0])
     exe = shutil.which(os.path.expanduser(cli))
     if not exe:
-        raise NoteError(f"không thấy Obsidian CLI `{cli}` (Obsidian > Settings > General > Command line "
-                        "interface, hoặc đặt OBSIDIAN_CLI): ghi chú chưa được đồng bộ", 5)
+        raise NoteError(f"Obsidian CLI `{cli}` not found (Obsidian > Settings > General > Command line "
+                        "interface, or set OBSIDIAN_CLI): notes not synced", 5)
     rel = os.path.relpath(base, vault)
     is_git = _git(vault, "rev-parse", "--is-inside-work-tree")[1] == "true"
     pending = bool(_git(vault, "status", "--porcelain", "--", rel)[1]) if is_git else True
@@ -398,29 +405,29 @@ def sync(timeout=90, poll=2.0):
         proc = subprocess.run([exe, "command", f"id={command}", f"vault={name}"],
                               capture_output=True, text=True, encoding="utf-8", errors="replace", timeout=60)
     except subprocess.TimeoutExpired:
-        raise NoteError("Obsidian CLI không trả lời sau 60 giây", 5) from None
+        raise NoteError("Obsidian CLI did not answer within 60 seconds", 5) from None
     out = "\n".join(x for x in (proc.stdout.strip(), proc.stderr.strip()) if x)
     if "unable to find Obsidian" in out or "not running" in out.lower():
-        raise NoteError("Obsidian chưa chạy: ghi chú đã nằm trong vault, sẽ được đồng bộ khi mở Obsidian "
-                        "(nếu plugin bật sync on startup) hoặc khi chạy lại lệnh sync", 5)
+        raise NoteError("Obsidian is not running: the notes are in the vault and will be synced when Obsidian "
+                        "opens (if the plugin has sync on startup on) or when the sync command is run again", 5)
     if proc.returncode != 0 or "Executed" not in out:
         last = out.splitlines()[-1] if out else f"exit {proc.returncode}"
-        raise NoteError(f"lệnh đồng bộ `{command}` lỗi: {last}")
+        raise NoteError(f"sync command `{command}` failed: {last}")
     if not is_git:
-        return {"status": "started", "detail": f"đã chạy {command}; vault không phải git repo nên không kiểm được"}
+        return {"status": "started", "detail": f"ran {command}; the vault is not a git repo, so the result cannot be checked"}
     if not pending:
         head = _git(vault, "rev-parse", "HEAD")[1]
         return {"status": "synced",
-                "detail": f"không có ghi chú mới cần commit, HEAD {head[:8]}{push_state(vault)}"}
+                "detail": f"no new note to commit, HEAD {head[:8]}{push_state(vault)}"}
     deadline = time.monotonic() + timeout
     while _git(vault, "status", "--porcelain", "--", rel)[1]:
         if time.monotonic() >= deadline:
-            raise NoteError(f"đã chạy {command} nhưng sau {timeout} giây ghi chú vẫn chưa được commit "
-                            "(xem thông báo của plugin trong Obsidian)", 6)
+            raise NoteError(f"ran {command} but after {timeout} seconds the notes are still not committed "
+                            "(see the plugin's notices in Obsidian)", 6)
         time.sleep(poll)
     # The plugin commits first, then merges the remote and pushes: wait for the push too.
     state = push_state(vault)
-    while state.startswith(", còn") and time.monotonic() < deadline:
+    while state.endswith(NOT_PUSHED) and time.monotonic() < deadline:
         time.sleep(poll)
         state = push_state(vault)
     head = _git(vault, "rev-parse", "HEAD")[1]
@@ -450,7 +457,7 @@ def main(argv=None):
             print(f"vault: {vault}  ({'environment' if source == 'env' else dev_cli_env_path()})")
             print(f"folder: {base}")
             if not os.path.isdir(os.path.join(vault, ".obsidian")):
-                print("warning: không thấy .obsidian/ trong vault (đúng thư mục vault chưa?)")
+                print("warning: no .obsidian/ in the vault (is this the right vault folder?)")
         elif args.command == "stamp":
             print(check_stamp(None))
         elif args.command == "publish":

@@ -95,10 +95,10 @@ def base_url(explicit=None):
     configured, _ = setting("BITBUCKET_URL")
     base = (configured or explicit or "").rstrip("/")
     if not base:
-        raise BitbucketError("chưa có BITBUCKET_URL (thêm vào ~/.dev-cli/.env hoặc đưa link PR đầy đủ)", 3)
+        raise BitbucketError("BITBUCKET_URL is not set (add it to ~/.dev-cli/.env or give the full PR link)", 3)
     parsed = urllib.parse.urlparse(base)
     if parsed.scheme not in ("http", "https") or not parsed.hostname:
-        raise BitbucketError(f"BITBUCKET_URL không hợp lệ: {base}", 3)
+        raise BitbucketError(f"invalid BITBUCKET_URL: {base}", 3)
     return base
 
 
@@ -110,8 +110,8 @@ def auth_header():
     password, _ = setting("BITBUCKET_PASSWORD")
     if user and password:
         return "Basic " + base64.b64encode(f"{user}:{password}".encode()).decode()
-    raise BitbucketError("chưa cấu hình BITBUCKET_TOKEN (hoặc BITBUCKET_USER + BITBUCKET_PASSWORD) "
-                         "trong ~/.dev-cli/.env", 3)
+    raise BitbucketError("BITBUCKET_TOKEN (or BITBUCKET_USER + BITBUCKET_PASSWORD) is not configured "
+                         "in ~/.dev-cli/.env", 3)
 
 
 def ssl_context():
@@ -119,7 +119,7 @@ def ssl_context():
     if ca:
         path = os.path.expanduser(ca)
         if not os.path.isfile(path):
-            raise BitbucketError(f"BITBUCKET_CA_BUNDLE không tồn tại: {path}", 3)
+            raise BitbucketError(f"BITBUCKET_CA_BUNDLE does not exist: {path}", 3)
         return ssl.create_default_context(cafile=path)
     return ssl.create_default_context()
 
@@ -140,23 +140,24 @@ class Client:
                 return json.loads(resp.read().decode("utf-8") or "null")
         except urllib.error.HTTPError as exc:
             if exc.code in (401, 403):
-                raise BitbucketError(f"Bitbucket từ chối ({exc.code}) {path}: token sai, hết hạn hoặc thiếu quyền đọc", 3)
+                raise BitbucketError(f"Bitbucket refused ({exc.code}) {path}: the token is wrong, expired or lacks "
+                                     "read permission", 3)
             if exc.code == 404:
-                raise BitbucketError(f"không tìm thấy (404) {path}", 4)
-            raise BitbucketError(f"Bitbucket trả lỗi {exc.code} cho {path}", 5)
+                raise BitbucketError(f"not found (404) {path}", 4)
+            raise BitbucketError(f"Bitbucket returned error {exc.code} for {path}", 5)
         except ssl.SSLError as exc:
-            raise BitbucketError(f"lỗi TLS: {exc.reason or exc}; nếu Bitbucket dùng CA nội bộ, khai "
-                                 "BITBUCKET_CA_BUNDLE (không tắt kiểm tra chứng chỉ)", 5)
+            raise BitbucketError(f"TLS error: {exc.reason or exc}; if Bitbucket uses an internal CA, set "
+                                 "BITBUCKET_CA_BUNDLE (do not turn certificate checking off)", 5)
         except urllib.error.URLError as exc:
             reason = exc.reason
             if isinstance(reason, ssl.SSLError):
-                raise BitbucketError(f"lỗi TLS: {reason.reason or reason}; nếu Bitbucket dùng CA nội bộ, khai "
-                                     "BITBUCKET_CA_BUNDLE (không tắt kiểm tra chứng chỉ)", 5)
-            raise BitbucketError(f"không kết nối được Bitbucket: {reason}", 5)
+                raise BitbucketError(f"TLS error: {reason.reason or reason}; if Bitbucket uses an internal CA, set "
+                                     "BITBUCKET_CA_BUNDLE (do not turn certificate checking off)", 5)
+            raise BitbucketError(f"cannot connect to Bitbucket: {reason}", 5)
         except (TimeoutError, OSError) as exc:
-            raise BitbucketError(f"không kết nối được Bitbucket: {exc}", 5)
+            raise BitbucketError(f"cannot connect to Bitbucket: {exc}", 5)
         except ValueError:
-            raise BitbucketError(f"Bitbucket trả về dữ liệu không phải JSON cho {path}", 5)
+            raise BitbucketError(f"Bitbucket returned data that is not JSON for {path}", 5)
 
 
 def date_of(ms):
@@ -174,12 +175,12 @@ def locate(args):
     if getattr(args, "url", None):
         info = parse_pr_url(args.url)
         if not info:
-            raise BitbucketError("link PR không đúng dạng .../projects/<P>/repos/<R>/pull-requests/<số>", 2)
+            raise BitbucketError("the PR link is not of the form .../projects/<P>/repos/<R>/pull-requests/<number>", 2)
         return base_url(info["base"]), info["project"], info["repo"], info["id"]
     remote = git_remote(args.repo)
     info = parse_remote(remote) if remote else None
     if not info:
-        raise BitbucketError("không đọc được project/repo từ git remote origin; đưa link PR đầy đủ", 2)
+        raise BitbucketError("cannot read project/repo from the git remote origin; give the full PR link", 2)
     return base_url(info.get("base")), info["project"], info["repo"], getattr(args, "pr", None)
 
 
@@ -199,13 +200,13 @@ def build_summary(values):
     counts = {}
     for v in values:
         counts[v.get("state", "?")] = counts.get(v.get("state", "?"), 0) + 1
-    return ", ".join(f"{k} {n}" for k, n in sorted(counts.items())) or "không có build status nào"
+    return ", ".join(f"{k} {n}" for k, n in sorted(counts.items())) or "no build status"
 
 
 def cmd_info(args):
     base, project, repo, pr_id = locate(args)
     if not pr_id:
-        raise BitbucketError("thiếu số PR (--pr) hoặc link PR", 2)
+        raise BitbucketError("missing the PR number (--pr) or the PR link", 2)
     client = Client(base)
     rp = repo_path(project, repo)
     pr = client.get(f"{rp}/pull-requests/{pr_id}")
@@ -284,7 +285,7 @@ def cmd_doctor(args):
         report[key] = f"set ({source})" if value else "not set"
     remote = git_remote(args.repo) if args.repo else ""
     info = parse_remote(remote) if remote else None
-    report["remote"] = f"{info['project']}/{info['repo']}" if info else "không đọc được"
+    report["remote"] = f"{info['project']}/{info['repo']}" if info else "cannot read"
     try:
         base = base_url(info.get("base") if info else None)
         report["base_url"] = base

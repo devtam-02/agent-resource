@@ -137,31 +137,32 @@ def _rx(pattern):
 #: after quoted strings and comments are removed. Output names the rule, never the statement.
 COMMON_SQL_RULES = [
     ("high", "sql-drop", _rx(r"\bdrop\s+(table|column|schema|database|view|sequence|primary\s+key)\b"),
-     "DROP bảng/cột: mất dữ liệu; xác nhận không còn code đọc", None),
+     "DROP table/column: data is lost; confirm no code still reads it", None),
     ("medium", "sql-drop-index", _rx(r"\bdrop\s+(index|constraint|key|foreign\s+key)\b"),
-     "bỏ index/ràng buộc: kiểm tra ràng buộc thay thế đã có (cùng điều kiện DB) và hiệu năng truy vấn", None),
-    ("high", "sql-truncate", _rx(r"\btruncate\b"), "TRUNCATE: xóa toàn bộ dữ liệu bảng", None),
+     "drops an index/constraint: check the replacement constraint exists (same DB condition) and query performance", None),
+    ("high", "sql-truncate", _rx(r"\btruncate\b"), "TRUNCATE: deletes all data of the table", None),
     ("high", "sql-rename", _rx(r"\brename\s+(to|column|table)\b"),
-     "RENAME: code bản cũ đang chạy song song sẽ lỗi trong lúc deploy", None),
+     "RENAME: old code still running in parallel fails during the deploy", None),
     ("high", "sql-type-change",
      _rx(r"\bset\s+data\s+type\b|\balter\s+column\s+\S+\s+type\b"
          r"|\bmodify\s+(column\s+)?\(?[`\"\w.]+\s+\w+"
          r"|\bchange\s+(column\s+)?[`\"\w.]+\s+[`\"\w.]+\s+\w+"),
-     "đổi kiểu hoặc định nghĩa cột (ALTER COLUMN TYPE / MODIFY / CHANGE): có thể mất dữ liệu, dựng lại bảng", None),
+     "changes a column type or definition (ALTER COLUMN TYPE / MODIFY / CHANGE): may lose data, rebuild the table",
+     None),
     ("medium", "sql-not-null", _rx(r"\bset\s+not\s+null\b"),
-     "NOT NULL trên cột đã có: lỗi nếu còn dòng NULL", None),
+     "NOT NULL on an existing column: fails if NULL rows remain", None),
     ("medium", "sql-add-not-null",
      _rx(r"\badd\s+(column\s+)?(if\s+not\s+exists\s+)?[`\"\w.]+\s+[^,;]*\bnot\s+null\b(?![^,;]*\bdefault\b)"),
-     "cột NOT NULL mới không có DEFAULT: lỗi nếu bảng đã có dữ liệu", _rx(r"\bdefault\b")),
+     "new NOT NULL column without DEFAULT: fails if the table already has data", _rx(r"\bdefault\b")),
     ("medium", "sql-drop-not-null", _rx(r"\bdrop\s+not\s+null\b"),
-     "bỏ NOT NULL: code đọc cột phải chịu được NULL", None),
+     "drops NOT NULL: code reading the column must handle NULL", None),
     ("medium", "sql-unique",
      _rx(r"\bcreate\s+unique\s+index\b|\badd\s+(constraint\s+\S+\s+)?unique\b"),
-     "ràng buộc UNIQUE mới: migration gãy nếu dữ liệu đang trùng; chạy câu kiểm trùng trước", None),
+     "new UNIQUE constraint: the migration breaks if the data has duplicates; run the duplicate query first", None),
     ("medium", "sql-delete-no-where", _rx(r"\bdelete\s+from\b(?![^;]*\bwhere\b)"),
-     "DELETE không thấy WHERE trên dòng này: kiểm tra phạm vi", None),
+     "DELETE with no WHERE seen on this line: check the scope", None),
     ("medium", "sql-update-no-where", _rx(r"\bupdate\s+\S+\s+set\b(?![^;]*\bwhere\b)"),
-     "UPDATE không thấy WHERE trên dòng này: kiểm tra phạm vi", None),
+     "UPDATE with no WHERE seen on this line: check the scope", None),
 ]
 
 INDEX_RX = _rx(r"\bcreate\s+(unique\s+)?index\b|\badd\s+(unique\s+|fulltext\s+|spatial\s+)?(index|key)\b")
@@ -169,17 +170,19 @@ INDEX_RX = _rx(r"\bcreate\s+(unique\s+)?index\b|\badd\s+(unique\s+|fulltext\s+|s
 DIALECT_SQL_RULES = {
     "postgresql": [
         ("medium", "sql-index-lock", _rx(r"\bcreate\s+(unique\s+)?index\b"),
-         "CREATE INDEX không CONCURRENTLY: khóa ghi bảng trong lúc tạo (PostgreSQL)", _rx(r"\bconcurrently\b")),
+         "CREATE INDEX without CONCURRENTLY: locks table writes while it builds (PostgreSQL)",
+         _rx(r"\bconcurrently\b")),
     ],
     "mariadb": [
         ("medium", "sql-generated-column", _rx(r"\bas\s*\(.*\)\s*(persistent|stored)\b"),
-         "cột sinh PERSISTENT/STORED: MariaDB/MySQL dựng lại toàn bộ bảng; cần cửa sổ bảo trì", None),
+         "PERSISTENT/STORED generated column: MariaDB/MySQL rebuild the whole table; needs a maintenance window",
+         None),
         ("info", "sql-index-lock", INDEX_RX,
-         "tạo index trên bảng lớn: chạy lâu và chờ metadata lock (MariaDB/MySQL); chạy ngoài giờ cao điểm",
+         "index on a large table: runs long and waits for the metadata lock (MariaDB/MySQL); run off peak",
          _rx(r"\balgorithm\s*=|\block\s*=")),
     ],
     "unknown": [
-        ("info", "sql-index-lock", INDEX_RX, "tạo index trên bảng lớn có thể khóa hoặc chạy lâu: kiểm tra theo DB",
+        ("info", "sql-index-lock", INDEX_RX, "index on a large table may lock or run long: check for this DB",
          _rx(r"\bconcurrently\b|\balgorithm\s*=")),
     ],
 }
@@ -199,34 +202,35 @@ SQL_STATEMENTS = [
 
 #: Liquibase change types (YAML key, XML element or JSON key) -> (severity, kind, detail).
 LIQUIBASE_RULES = {
-    "dropTable": ("high", "lb-drop", "dropTable: mất bảng và dữ liệu; xác nhận không còn code đọc"),
-    "dropColumn": ("high", "lb-drop", "dropColumn: mất cột và dữ liệu; code bản cũ đang chạy sẽ lỗi"),
-    "dropView": ("high", "lb-drop", "dropView: kiểm tra còn ai đọc view"),
-    "dropSequence": ("high", "lb-drop", "dropSequence: kiểm tra còn ai dùng sequence"),
-    "dropPrimaryKey": ("high", "lb-drop", "dropPrimaryKey: mất khóa chính"),
-    "renameTable": ("high", "lb-rename", "renameTable: code bản cũ đang chạy song song sẽ lỗi trong lúc deploy"),
-    "renameColumn": ("high", "lb-rename", "renameColumn: code bản cũ đang chạy song song sẽ lỗi trong lúc deploy"),
-    "renameView": ("high", "lb-rename", "renameView: code bản cũ sẽ lỗi"),
+    "dropTable": ("high", "lb-drop", "dropTable: the table and its data are lost; confirm no code still reads it"),
+    "dropColumn": ("high", "lb-drop", "dropColumn: the column and its data are lost; old code still running fails"),
+    "dropView": ("high", "lb-drop", "dropView: check whether anyone still reads the view"),
+    "dropSequence": ("high", "lb-drop", "dropSequence: check whether anyone still uses the sequence"),
+    "dropPrimaryKey": ("high", "lb-drop", "dropPrimaryKey: the primary key is lost"),
+    "renameTable": ("high", "lb-rename", "renameTable: old code still running in parallel fails during the deploy"),
+    "renameColumn": ("high", "lb-rename", "renameColumn: old code still running in parallel fails during the deploy"),
+    "renameView": ("high", "lb-rename", "renameView: old code fails"),
     "modifyDataType": ("high", "lb-type-change",
-                       "modifyDataType: thu hẹp kiểu có thể mất dữ liệu, nới rộng thường an toàn; có thể dựng lại bảng"),
+                       "modifyDataType: narrowing a type may lose data, widening is usually safe; may rebuild the table"),
     "addNotNullConstraint": ("medium", "lb-not-null",
-                             "addNotNullConstraint: lỗi nếu còn dòng NULL (cần defaultNullValue hoặc backfill)"),
-    "dropNotNullConstraint": ("medium", "lb-drop-not-null", "dropNotNullConstraint: code đọc cột phải chịu được NULL"),
-    "addUniqueConstraint": ("medium", "lb-unique", "addUniqueConstraint: migration gãy nếu dữ liệu đang trùng"),
+                             "addNotNullConstraint: fails if NULL rows remain (needs defaultNullValue or a backfill)"),
+    "dropNotNullConstraint": ("medium", "lb-drop-not-null",
+                              "dropNotNullConstraint: code reading the column must handle NULL"),
+    "addUniqueConstraint": ("medium", "lb-unique", "addUniqueConstraint: the migration breaks if the data has duplicates"),
     "dropUniqueConstraint": ("medium", "lb-drop-unique",
-                             "dropUniqueConstraint: kiểm tra ràng buộc thay thế được tạo trên mọi DB (cùng dbms)"),
-    "dropForeignKeyConstraint": ("medium", "lb-drop-fk", "dropForeignKeyConstraint: mất toàn vẹn tham chiếu"),
-    "delete": ("medium", "lb-delete", "delete: xóa dữ liệu; kiểm tra điều kiện where"),
-    "update": ("medium", "lb-update", "update: sửa dữ liệu hàng loạt; kiểm tra điều kiện where"),
-    "createIndex": ("info", "lb-index", "createIndex: bảng lớn chạy lâu hoặc khóa"),
-    "addForeignKeyConstraint": ("info", "lb-fk", "khóa ngoại mới: dữ liệu mồ côi làm migration gãy"),
-    "addColumn": ("info", "lb-add-column", "addColumn: kiểm tra nullable/defaultValue"),
+                             "dropUniqueConstraint: check the replacement constraint is created on every DB (same dbms)"),
+    "dropForeignKeyConstraint": ("medium", "lb-drop-fk", "dropForeignKeyConstraint: referential integrity is lost"),
+    "delete": ("medium", "lb-delete", "delete: deletes data; check the where condition"),
+    "update": ("medium", "lb-update", "update: changes data in bulk; check the where condition"),
+    "createIndex": ("info", "lb-index", "createIndex: runs long or locks on a large table"),
+    "addForeignKeyConstraint": ("info", "lb-fk", "new foreign key: orphan data breaks the migration"),
+    "addColumn": ("info", "lb-add-column", "addColumn: check nullable/defaultValue"),
     "createTable": ("info", "lb-create-table", "createTable"),
-    "sql": ("info", "lb-raw-sql", "SQL thuần trong changeset: đọc câu lệnh"),
-    "sqlFile": ("info", "lb-raw-sql", "sqlFile: đọc file SQL được gọi"),
-    "loadData": ("info", "lb-load-data", "loadData: nạp dữ liệu từ file"),
-    "loadUpdateData": ("info", "lb-load-data", "loadUpdateData: nạp/ghi đè dữ liệu từ file"),
-    "customChange": ("info", "lb-custom", "customChange: logic Java trong migration"),
+    "sql": ("info", "lb-raw-sql", "raw SQL in the changeset: read the statement"),
+    "sqlFile": ("info", "lb-raw-sql", "sqlFile: read the SQL file it calls"),
+    "loadData": ("info", "lb-load-data", "loadData: loads data from a file"),
+    "loadUpdateData": ("info", "lb-load-data", "loadUpdateData: loads/overwrites data from a file"),
+    "customChange": ("info", "lb-custom", "customChange: Java logic in a migration"),
 }
 #: Change types Liquibase cannot roll back by itself.
 LIQUIBASE_NO_AUTO_ROLLBACK = {"dropTable", "dropColumn", "dropView", "dropSequence", "dropPrimaryKey",
@@ -257,32 +261,32 @@ BLOCK_SCALARS = {"|", ">", "|-", ">-", "|+", ">+"}
 JAVA_RULES = [
     ("medium", "jpa-mapping",
      re.compile(r"@(Entity|Table|Column|JoinColumn|JoinTable|OneToOne|OneToMany|ManyToOne|ManyToMany|Id)\b"),
-     "mapping JPA đổi: đối chiếu với migration"),
+     "JPA mapping changed: cross-check with the migration"),
     ("medium", "transactional", re.compile(r"@Transactional\b"),
-     "@Transactional: kiểm tra phạm vi transaction và gọi nội bộ"),
+     "@Transactional: check the transaction scope and internal calls"),
     ("medium", "api-mapping", re.compile(r"@(Get|Post|Put|Patch|Delete|Request)Mapping\b"),
-     "mapping endpoint: kiểm tra tương thích với client"),
+     "endpoint mapping: check compatibility with clients"),
     ("medium", "eager-fetch", re.compile(r"FetchType\.EAGER\b"),
-     "FetchType.EAGER: nguy cơ tải thừa hoặc N+1"),
+     "FetchType.EAGER: risk of over-fetching or N+1"),
     ("medium", "security-open", re.compile(r"permitAll\(\)|csrf\(\)\s*\.\s*disable\(\)|csrf\(\s*\w+\s*->\s*\w+\.disable\(\)\s*\)"),
-     "mở quyền truy cập hoặc tắt CSRF: kiểm tra có chủ đích"),
+     "opens access or disables CSRF: check it is intended"),
     ("medium", "kafka-group-changed", re.compile(r"\bgroupId\s*=\s*\""),
-     "groupId trong code: group mới chưa có offset sẽ đọc theo auto-offset-reset của môi trường"),
+     "groupId in code: a new group with no offset reads according to the environment's auto-offset-reset"),
     ("info", "kafka-listener", re.compile(r"@KafkaListener\b"),
-     "consumer Kafka: kiểm tra group, auto-offset-reset, concurrency và idempotent"),
+     "Kafka consumer: check group, auto-offset-reset, concurrency and idempotency"),
     ("info", "async-entry",
      re.compile(r"@(Scheduled|Async|RabbitListener|JmsListener|EventListener|TransactionalEventListener)\b"),
-     "điểm vào chạy nền hoặc bất đồng bộ: kiểm tra chạy nhiều instance"),
+     "background or asynchronous entry point: check behaviour with several instances"),
     ("info", "topic-hardcoded", re.compile(r"\b[A-Z_]*TOPIC[A-Z_]*\s*=\s*\"[^\"$]+\""),
-     "tên topic hardcode trong code: không đổi được theo môi trường"),
+     "topic name hardcoded: cannot differ per environment"),
     ("info", "soft-delete-filter", re.compile(r"@(SQLRestriction|Where|SQLDelete|FilterDef)\b"),
-     "lọc/xóa mềm ở entity: native query không tự lọc, phải tự thêm điều kiện"),
+     "soft-delete/filter on the entity: a native query does not filter by itself, add the condition"),
     ("info", "native-query", re.compile(r"nativeQuery\s*=\s*true"),
-     "native query: kiểm tra SQL, index, điều kiện xóa mềm"),
+     "native query: check the SQL, indexes and the soft-delete condition"),
     ("info", "client-no-timeout", re.compile(r"new\s+RestTemplate\s*\(\s*\)|WebClient\.create\s*\(\s*\)"),
-     "HTTP client không cấu hình timeout tường minh"),
+     "HTTP client with no explicit timeout"),
     ("info", "broad-catch", re.compile(r"catch\s*\(\s*(final\s+)?(Exception|Throwable)\b"),
-     "catch rộng"),
+     "broad catch"),
 ]
 JAVA_REMOVED_KINDS = {"jpa-mapping", "transactional", "api-mapping", "async-entry", "kafka-listener"}
 
@@ -290,27 +294,27 @@ FRONTEND_RULES = [
     ("high", "fe-xss-html",
      re.compile(r"dangerouslySetInnerHTML|\bv-html\b|\[innerHTML\]|\.(inner|outer)HTML\s*=|document\.write\s*\("
                 r"|bypassSecurityTrust\w*\s*\(|\{@html\b"),
-     "chèn HTML thô vào DOM: nguy cơ XSS, kiểm tra dữ liệu đã được làm sạch"),
+     "raw HTML into the DOM: XSS risk, check the data is sanitized"),
     ("high", "fe-eval", re.compile(r"\beval\s*\(|\bnew\s+Function\s*\(|set(Timeout|Interval)\s*\(\s*['\"`]"),
-     "chạy chuỗi như code: nguy cơ chèn mã"),
+     "runs a string as code: code injection risk"),
     ("high", "fe-public-secret",
      re.compile(r"\b(NEXT_PUBLIC|VITE|REACT_APP|NUXT_PUBLIC|PUBLIC|EXPO_PUBLIC)_\w*(SECRET|PASSWORD|PRIVATE|TOKEN|API_?KEY)"),
-     "biến môi trường public (đóng gói vào bundle) mang tên secret: giá trị lộ ra trình duyệt"),
+     "public environment variable (packaged into the bundle) named like a secret: its value reaches the browser"),
     ("medium", "fe-token-storage",
      re.compile(r"(localStorage|sessionStorage)\.setItem\s*\([^)]*(token|jwt|auth|session|password|secret)", re.I),
-     "lưu token/thông tin đăng nhập ở web storage: lộ khi có XSS"),
+     "token/credentials kept in web storage: exposed by any XSS"),
     ("medium", "fe-auth-guard",
      re.compile(r"\b(canActivate|beforeEach|ProtectedRoute|RequireAuth|withAuth|getServerSession|useSession|authGuard"
                 r"|requireAuth|isAuthenticated|hasRole|hasPermission)\b"),
-     "điểm kiểm tra đăng nhập/quyền ở route hoặc màn hình: kiểm tra trang nào còn được bảo vệ"),
+     "sign-in/permission check on a route or screen: check which pages are still protected"),
     ("medium", "fe-hardcoded-url",
      re.compile(r"""["'`]https?://(?!localhost|127\.0\.0\.1|0\.0\.0\.0|www\.w3\.org|schemas\.)[\w.-]+"""),
-     "URL viết cứng trong code front-end: không đổi theo môi trường"),
+     "URL hardcoded in front-end code: does not differ per environment"),
     ("medium", "fe-blank-target", re.compile(r"""target=["'{]?_blank["'}]?(?![^>]*\brel=)"""),
-     "target=_blank thiếu rel=\"noopener noreferrer\""),
+     "target=_blank without rel=\"noopener noreferrer\""),
     ("info", "fe-type-escape", re.compile(r"@ts-ignore|@ts-nocheck|eslint-disable|:\s*any\b|\bas\s+any\b"),
-     "tắt kiểm tra kiểu hoặc lint"),
-    ("info", "fe-console", re.compile(r"\bconsole\.(log|debug)\s*\("), "console.log/debug còn trong code"),
+     "type checking or lint turned off"),
+    ("info", "fe-console", re.compile(r"\bconsole\.(log|debug)\s*\("), "console.log/debug left in the code"),
 ]
 FE_REMOVED_KINDS = {"fe-auth-guard"}
 FE_ENV_RE = re.compile(r"\b(?:process\.env|import\.meta\.env)\.([A-Z][A-Z0-9_]+)|\b(?:process\.env|import\.meta\.env)"
@@ -345,14 +349,14 @@ def run_git(repo, args, check=True):
     )
     if check and proc.returncode != 0:
         first = (proc.stderr or "").strip().splitlines()[:1]
-        raise ScanError(f"git {args[0]} lỗi: {first[0] if first else 'exit ' + str(proc.returncode)}")
+        raise ScanError(f"git {args[0]} failed: {first[0] if first else 'exit ' + str(proc.returncode)}")
     return proc.stdout
 
 
 def resolve(repo, ref):
     out = run_git(repo, ["rev-parse", "--verify", "--quiet", f"{ref}^{{commit}}"], check=False).strip()
     if not out:
-        raise ScanError(f"không tìm thấy ref: {ref} (thử git fetch trước)")
+        raise ScanError(f"ref not found: {ref} (try git fetch first)")
     return out
 
 
@@ -525,22 +529,22 @@ def migration_findings(path, added, ctx):
     for item in findings:
         if item.pop("_changeset", None) in guarded and item["kind"] == "lb-drop":
             item.update(severity="medium", kind="lb-drop-guarded",
-                        detail="drop có preConditions kiểm dữ liệu (sqlCheck/rowCount/tableIsEmpty): "
-                               "xác nhận điều kiện và onFail (MARK_RAN giữ lại dữ liệu)")
+                        detail="drop guarded by data preConditions (sqlCheck/rowCount/tableIsEmpty): "
+                               "confirm the condition and onFail (MARK_RAN keeps the data)")
     joined = "\n".join(added_text)
     if "addColumn" in lb_seen and re.search(r"nullable\s*[:=]\s*[\"']?false", joined, re.I) \
             and not re.search(r"defaultValue", joined):
         findings.append(finding("medium", "lb-add-not-null", path, None,
-                                "addColumn với nullable=false không có defaultValue: lỗi nếu bảng đã có dữ liệu"))
+                                "addColumn with nullable=false and no defaultValue: fails if the table already has data"))
     if changesets and not rollbacks and lb_seen & LIQUIBASE_NO_AUTO_ROLLBACK:
         findings.append(finding("info", "lb-no-rollback", path, None,
-                                "changeset không tự đảo được ("
+                                "changeset that cannot be reversed automatically ("
                                 + ", ".join(sorted(lb_seen & LIQUIBASE_NO_AUTO_ROLLBACK))
-                                + ") mà không khai báo rollback"))
+                                + ") and declares no rollback"))
     if changesets and 0 < dbms < changesets:
         findings.append(finding("info", "lb-dbms-partial", path, None,
-                                f"{dbms}/{changesets} changeset có điều kiện dbms: changeset không có dbms vẫn chạy "
-                                "trên DB khác, có thể mất ràng buộc trong im lặng"))
+                                f"{dbms}/{changesets} changesets have a dbms condition: a changeset without dbms still "
+                                "runs on other DBs, a constraint may be lost silently"))
     return findings, dict(kinds)
 
 
@@ -574,10 +578,11 @@ def config_keys(path, added, removed):
 
     changes = []
     for key, (line_no, _) in added_keys.items():
-        changes.append({"file": path, "change": "sửa" if key in removed_keys else "thêm", "key": key, "line": line_no})
+        changes.append({"file": path, "change": "changed" if key in removed_keys else "added", "key": key,
+                        "line": line_no})
     for key in removed_keys:
         if key not in added_keys:
-            changes.append({"file": path, "change": "bỏ", "key": key, "line": None})
+            changes.append({"file": path, "change": "removed", "key": key, "line": None})
     return changes, added_keys
 
 
@@ -597,42 +602,46 @@ def config_findings(path, changes, added_keys):
             value = added_keys[key][1].split(" #")[0].strip().strip("'\"")
         v = value.lower()
 
-        if what == "bỏ":
+        if what == "removed":
             add("info", "config-key-removed", None,
-                f"`{key}` bị bỏ khỏi config đóng gói: kiểm tra code còn đọc không, môi trường có ghi đè không")
+                f"`{key}` removed from the packaged config: check whether code still reads it and whether an "
+                "environment overrides it")
             continue
         if k.endswith("ddl-auto") and v in ("create", "create-drop"):
-            add("high", "ddl-auto", line_no, f"`{key}` = {value}: Hibernate sẽ tạo lại schema")
+            add("high", "ddl-auto", line_no, f"`{key}` = {value}: Hibernate will recreate the schema")
         elif k.endswith("ddl-auto") and v == "update":
-            add("medium", "ddl-auto", line_no, f"`{key}` = update: schema bị sửa ngầm, không qua migration")
+            add("medium", "ddl-auto", line_no, f"`{key}` = update: the schema is changed silently, not by a migration")
         if k.endswith("include") and "exposure" in k and "*" in value:
-            add("high", "actuator-exposed", line_no, f"`{key}` chứa '*': endpoint actuator lộ ra ngoài")
+            add("high", "actuator-exposed", line_no, f"`{key}` contains '*': actuator endpoints are exposed")
         if re.search(r"auto[-_.]?offset[-_.]?reset", k) and v == "earliest":
             add("medium", "kafka-offset-earliest", line_no,
-                f"`{key}` = earliest: group chưa có offset sẽ đọc lại toàn bộ lịch sử topic")
+                f"`{key}` = earliest: a group with no offset reads the whole topic history again")
         if re.search(r"group[-_.]?id$", k):
             add("medium", "kafka-group-changed", line_no,
-                f"`{key}` {what}: group mới chưa có offset sẽ đọc theo auto-offset-reset của môi trường")
+                f"`{key}` {what}: a new group with no offset reads according to the environment's auto-offset-reset")
         if "topic" in k:
-            if what == "sửa":
+            if what == "changed":
                 add("medium", "kafka-topic-changed", line_no,
-                    f"`{key}` đổi: topic mới phải tồn tại trên từng cụm; producer/consumer khác và giá trị ghi đè "
-                    "trên môi trường phải khớp")
+                    f"`{key}` changed: the new topic must exist on every cluster; other producers/consumers and the "
+                    "environment override values must match")
             else:
-                add("info", "kafka-topic-added", line_no, f"`{key}` mới: topic phải tồn tại trên từng cụm")
+                add("info", "kafka-topic-added", line_no, f"`{key}` new: the topic must exist on every cluster")
         if "concurrency" in k:
-            add("info", "kafka-concurrency", line_no, f"`{key}` {what}: số luồng consumer, kiểm tra số partition")
+            add("info", "kafka-concurrency", line_no,
+                f"`{key}` {what}: number of consumer threads, check the partition count")
         if "timeout" in k:
-            add("info", "config-timeout", line_no, f"`{key}` {what}: đối chiếu giá trị ghi đè trên từng môi trường")
+            add("info", "config-timeout", line_no,
+                f"`{key}` {what}: cross-check the override value on each environment")
         if k.endswith("profiles.active") or k.endswith("profiles.include"):
-            add("medium", "config-profile", line_no, f"`{key}` {what}: đổi profile đổi toàn bộ cấu hình được nạp")
+            add("medium", "config-profile", line_no,
+                f"`{key}` {what}: changing the profile changes the whole configuration loaded")
         if k.endswith("open-in-view") and v == "true":
-            add("info", "open-in-view", line_no, "open-in-view = true: lazy load ngoài transaction")
+            add("info", "open-in-view", line_no, "open-in-view = true: lazy loading outside the transaction")
         leaf = re.split(r"[.\[]", key.rstrip("]"))[-1]   # auth.system-token.enabled is a switch, not a secret
         if SECRET_KEY_RE.search(leaf) and value and not value.startswith("${") and value not in BLOCK_SCALARS \
                 and not value.startswith("ENC(") and not NOT_SECRET_VALUE_RE.match(value):
             add("medium", "config-secret-value", line_no,
-                f"`{key}` có giá trị viết thẳng: kiểm tra có phải secret (giá trị không in ra)")
+                f"`{key}` has a literal value: check whether it is a secret (the value is not printed)")
     return findings
 
 
@@ -645,7 +654,7 @@ def java_findings(path, added, removed):
         if kind in JAVA_REMOVED_KINDS:
             for text in removed:
                 if rx.search(text):
-                    findings.append(finding(sev, kind + "-removed", path, None, "bỏ: " + detail))
+                    findings.append(finding(sev, kind + "-removed", path, None, "removed: " + detail))
     return findings
 
 
@@ -659,7 +668,7 @@ def frontend_findings(path, added, removed):
         if kind in FE_REMOVED_KINDS:
             for text in removed:
                 if rx.search(text):
-                    findings.append(finding(sev, kind + "-removed", path, None, "bỏ: " + detail))
+                    findings.append(finding(sev, kind + "-removed", path, None, "removed: " + detail))
     removed_text = "\n".join(removed)
     env = []
     for line_no, text in added:
@@ -669,11 +678,11 @@ def frontend_findings(path, added, removed):
                 env.append({"key": name, "file": path, "line": line_no})
     old = {m.group(1) for t in removed for m in FE_API_PATH_RE.finditer(t)}
     new = {m.group(1): n for n, t in added for m in FE_API_PATH_RE.finditer(t)}
-    api = [{"file": path, "change": "thêm", "path": p, "line": n} for p, n in sorted(new.items()) if p not in old]
-    api += [{"file": path, "change": "bỏ", "path": p, "line": None} for p in sorted(old - set(new))]
-    if any(a["change"] == "bỏ" for a in api):
+    api = [{"file": path, "change": "added", "path": p, "line": n} for p, n in sorted(new.items()) if p not in old]
+    api += [{"file": path, "change": "removed", "path": p, "line": None} for p in sorted(old - set(new))]
+    if any(a["change"] == "removed" for a in api):
         findings.append(finding("medium", "fe-api-call-changed", path, None,
-                                "đường dẫn API được gọi bị bỏ/đổi: đối chiếu với backend đang chạy"))
+                                "a called API path was removed/changed: cross-check with the running backend"))
     return findings, env, api
 
 
@@ -686,13 +695,13 @@ def npm_dependency_changes(path, added, removed):
         a, b = old.get(name), new.get(name)
         if a == b:
             continue
-        change = "thêm" if a is None else "bỏ" if b is None else "sửa"
+        change = "added" if a is None else "removed" if b is None else "changed"
         deps.append({"file": path, "change": change, "artifact": name, "old": a, "new": b})
         major = lambda v: (re.search(r"\d+", v or "") or [None])[0]  # noqa: E731
         if a and b and major(a) and major(b) and major(a) != major(b):
             line = next((n for n, t in added if f'"{name}"' in t), None)
             findings.append(finding("medium", "fe-dependency-major", path, line,
-                                    f"`{name}` nâng major {a} → {b}: đọc changelog, kiểm tra breaking change"))
+                                    f"`{name}` major upgrade {a} → {b}: read the changelog, check for breaking changes"))
     return deps, findings
 
 
@@ -701,7 +710,7 @@ def dependency_changes(path, added, removed):
     is_pom = path.endswith("pom.xml")
     rx = MAVEN_DEP_RE if is_pom else GRADLE_DEP_RE
     group = 1 if is_pom else 2
-    for change, lines in (("thêm", [text for _, text in added]), ("bỏ", removed)):
+    for change, lines in (("added", [text for _, text in added]), ("removed", removed)):
         for text in lines:
             m = rx.search(text) if is_pom else rx.match(text)
             if m:
@@ -746,7 +755,7 @@ def analyze_content(path, added, removed, ctx):
             deps = dependency_changes(path, added, removed)
         if deps:
             findings.append(finding("info", "dependency-changed", path, None,
-                                    f"{len(deps)} dòng dependency đổi: kiểm tra version và xung đột"))
+                                    f"{len(deps)} dependency line(s) changed: check versions and conflicts"))
 
     return {"categories": cats, "findings": findings, "statements": statements,
             "config_keys": keys, "dependencies": deps, "changelog_index": index,
@@ -784,12 +793,12 @@ def flyway_findings(repo, base_sha, head_sha, files):
         label = ".".join(str(x) for x in v)
         if head_versions[v] > 1:
             findings.append(finding("high", "flyway-duplicate-version", f["path"], None,
-                                    f"phiên bản Flyway V{label} bị trùng: Flyway dừng khi khởi động"))
+                                    f"duplicate Flyway version V{label}: Flyway stops at startup"))
         elif top is not None and v < top:
             findings.append(finding("medium", "flyway-out-of-order", f["path"], None,
-                                    f"V{label} nhỏ hơn bản lớn nhất trên nhánh đích "
-                                    f"(V{'.'.join(str(x) for x in top)}): Flyway bỏ qua hoặc từ chối nếu không bật "
-                                    "outOfOrder"))
+                                    f"V{label} is lower than the highest version on the target branch "
+                                    f"(V{'.'.join(str(x) for x in top)}): Flyway skips or rejects it unless "
+                                    "outOfOrder is on"))
     return findings
 
 
@@ -813,11 +822,11 @@ def changelog_index_findings(repo, head_sha, f, patch):
     if f["status"] in ("M", "D") and removed_inc:
         if any(t.strip() not in added_norm for t in removed_inc):
             findings.append(finding("high", "lb-include-changed", path, None,
-                                    "include đã có bị bỏ hoặc đổi đường dẫn: Liquibase nhận diện changeset theo "
-                                    "đường dẫn file, đổi đường dẫn làm changeset chạy lại hoặc bị bỏ sót"))
+                                    "an existing include was removed or its path changed: Liquibase identifies a "
+                                    "changeset by file path, so a new path reruns the changeset or misses it"))
         else:
             findings.append(finding("medium", "lb-include-moved", path, None,
-                                    "include đã có bị đổi thứ tự: thứ tự chạy đổi với môi trường mới"))
+                                    "an existing include was reordered: the run order changes for new environments"))
 
     new_paths = set(include_paths("\n".join(added)))
     if new_paths and f["status"] != "D":
@@ -831,8 +840,9 @@ def changelog_index_findings(repo, head_sha, f, patch):
             top = highest.get(folder)
             if p in new_paths and top is not None and n < top[0]:
                 findings.append(finding("info", "lb-include-order", path, None,
-                                        f"`{os.path.basename(p)}` khai báo sau `{os.path.basename(top[1])}`: "
-                                        "Liquibase chạy theo thứ tự khai báo, không theo số; dễ nhầm khi thêm file sau"))
+                                        f"`{os.path.basename(p)}` declared after `{os.path.basename(top[1])}`: "
+                                        "Liquibase runs in declaration order, not by number; easy to get wrong when "
+                                        "a later file is added"))
             if top is None or n > top[0]:
                 highest[folder] = (n, p)
     return findings
@@ -860,7 +870,7 @@ def not_included_findings(repo, head_sha, files):
         name = os.path.basename(f["path"])
         if not any(name in t for p, t in texts.items() if p != f["path"]):
             findings.append(finding("medium", "lb-not-included", f["path"], None,
-                                    "file migration mới không được include trong changelog nào: sẽ không chạy"))
+                                    "new migration file is not included by any changelog: it will not run"))
     return findings
 
 
@@ -874,7 +884,7 @@ def git_version(repo):
 
 def merge_check(repo, base_sha, head_sha):
     if git_version(repo) < (2, 38):
-        return {"status": "unknown", "conflicts": [], "reason": "git < 2.38 không có merge-tree --write-tree"}
+        return {"status": "unknown", "conflicts": [], "reason": "git < 2.38 has no merge-tree --write-tree"}
     proc = subprocess.run(
         ["git", "-C", repo, "merge-tree", "--write-tree", "--name-only", "--no-messages", base_sha, head_sha],
         capture_output=True, text=True, encoding="utf-8", errors="replace",
@@ -997,7 +1007,7 @@ def scan(repo, base, head, dialect_flag="auto", pr=None, merge=True, today=None)
     head_sha = resolve(repo, head)
     merge_base = run_git(repo, ["merge-base", base_sha, head_sha], check=False).strip()
     if not merge_base:
-        raise ScanError("hai ref không có commit chung")
+        raise ScanError("the two refs have no common commit")
     dialect, dialect_source = resolve_dialect(repo, head_sha, dialect_flag)
     ctx = {"dialect": dialect}
 
@@ -1038,16 +1048,17 @@ def scan(repo, base, head, dialect_flag="auto", pr=None, merge=True, today=None)
             findings.extend(changelog_index_findings(repo, head_sha, f, range_patch[f["path"]]))
         elif f["status"] in ("M", "D"):
             findings.append(finding("high", "migration-existing-changed", f["path"], None,
-                                    "migration đã có trên nhánh đích bị sửa hoặc xóa: đổi checksum, môi trường "
-                                    "đã chạy sẽ lỗi khi khởi động; tạo migration mới thay vì sửa"))
+                                    "a migration already on the target branch was edited or deleted: the checksum "
+                                    "changes and environments that ran it fail at startup; add a new migration "
+                                    "instead of editing"))
     findings.extend(flyway_findings(repo, base_sha, head_sha, files))
     findings.extend(not_included_findings(repo, head_sha, files))
 
     kinds = {x["kind"] for x in findings}
     if "kafka-offset-earliest" in kinds and kinds & {"kafka-group-changed", "kafka-listener"}:
         findings.append(finding("high", "kafka-replay-risk", "-", None,
-                                "consumer/group mới cùng auto-offset-reset=earliest: lần chạy đầu đọc lại toàn bộ "
-                                "lịch sử topic còn trong retention; chốt offset trước khi deploy"))
+                                "new consumer/group together with auto-offset-reset=earliest: the first run reads "
+                                "again all topic history still in retention; fix the offsets before deploying"))
 
     findings.sort(key=lambda x: (SEVERITY_ORDER[x["severity"]], x["file"], x["line"] or 0))
     findings = collapse(findings)
@@ -1202,7 +1213,7 @@ def main(argv=None):
         print(f"pr_scan: {exc}", file=sys.stderr)
         return 2
     except OSError as exc:
-        print(f"pr_scan: không ghi được {args.patch_file}: {exc.strerror or exc}", file=sys.stderr)
+        print(f"pr_scan: cannot write {args.patch_file}: {exc.strerror or exc}", file=sys.stderr)
         return 2
 
     if args.format == "text":

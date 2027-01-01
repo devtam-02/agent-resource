@@ -186,7 +186,7 @@ class ChangesCase(unittest.TestCase):
         r.write(f"{J}/web/OrderController.java", CONTROLLER_V2)
         r.write(f"{J}/dto/CreateOrderRequest.java", REQUEST_V2)
         r.write(f"{J}/dto/PriceCalcResult.java", INTERNAL_V2)
-        r.commit("ORD-12 serviceCode bắt buộc khi tạo đơn")
+        r.commit("ORD-12 serviceCode required when creating an order")
         r.write(f"{J}/entity/OrderEntity.java", ENTITY_V2)
         r.write(f"{J}/entity/OrderStatus.java", "package x;\npublic enum OrderStatus { NEW, PAID }\n")
         r.write(f"{LB}/changes/002-service-code.xml", MIG_002)
@@ -194,7 +194,7 @@ class ChangesCase(unittest.TestCase):
                 MASTER.replace("</databaseChangeLog>",
                                '  <include file="changes/002-service-code.xml" relativeToChangelogFile="true"/>\n'
                                "</databaseChangeLog>"))
-        r.commit("ORD-13 bỏ group_type")
+        r.commit("ORD-13 remove group_type")
         r.write(f"{J}/job/CleanupJob.java",
                 "package x;\npublic class CleanupJob {\n  @Scheduled(cron = \"0 0 2 * * *\")\n  public void run() {}\n}\n")
         r.write(f"{RES}/application.yml", YAML_V2)
@@ -221,7 +221,7 @@ class RangeTest(ChangesCase):
         self.assertEqual(g["counts"]["commits"], 4)
         self.assertEqual(g["report_name"], "changes-v1.0.0-to-v1.1.0-order-service-20260101.md")
         self.assertEqual({t["ticket"] for t in self.report["tickets"]},
-                         {"ORD-12", "ORD-13", "ORD-14", "(không ticket)"})
+                         {"ORD-12", "ORD-13", "ORD-14", "(no ticket)"})
 
     def test_auto_from_is_the_previous_tag(self):
         r = rc.changes(self.repo.path, "auto", "v1.1.0", today="20260101")
@@ -309,8 +309,8 @@ class ConfigTest(ChangesCase):
         snip = self.report["config"]["snippet"]
         self.assertIn("# ===== src/main/resources/application.yml =====", snip)
         self.assertIn("app.topics.archived=order_archived", snip)
-        self.assertIn("app.topics.created=order_created_v2    # cũ: order_created", snip)
-        self.assertIn("app.name=order-uat2    # profile uat; cũ: order-uat", snip)
+        self.assertIn("app.topics.created=order_created_v2    # old: order_created", snip)
+        self.assertIn("app.name=order-uat2    # profile uat; old: order-uat", snip)
         self.assertIn("# app.allowed[1]", snip)
         self.assertNotIn("other-secret", snip)
 
@@ -399,7 +399,7 @@ class CrossTest(unittest.TestCase):
     def test_changed_endpoint_called_by_another_service_and_shared_topic(self):
         provider = {"range": {"repo": "redemption"},
                     "api": {"endpoints": [{"kind": "http", "change": "changed", "method": "POST",
-                                           "path": "/${ctx}/v1/session/{id}/confirm", "breaking": ["body đổi"],
+                                           "path": "/${ctx}/v1/session/{id}/confirm", "breaking": ["body changed"],
                                            "differences": [{"field": "body"}]}], "feign_now": []},
                     "config": {"packaged": [{"key": "app.topics.done", "change": "added", "old": None,
                                              "new": "session_done"}]},
@@ -479,7 +479,7 @@ class SqlOpsTest(unittest.TestCase):
         """)
         self.assertEqual([o["op"] for o in ops], ["create_table", "drop_constraint", "add_column", "modify_column",
                                                   "update_data", "delete_data", "rename_table"])
-        self.assertEqual(ops[4]["detail"], "không có WHERE")
+        self.assertEqual(ops[4]["detail"], "no WHERE")
         self.assertNotIn("detail", ops[5])
 
     def test_yaml_changelog_with_an_sql_block(self):

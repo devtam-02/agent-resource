@@ -5,58 +5,59 @@ description: >
   subfolder per environment: staging, uat, production, ...): list services, list the environments of
   a service, show a service's config for one environment with secrets masked, locate its files.
   Read-only. Use when the user asks what a service's config is, which value a key has on an
-  environment, which services/environments exist, or says "xem cấu hình", "đọc config", "config
-  staging của service X", "key này trên uat là gì", "service nào có cấu hình production".
+  environment, which services/environments exist, or says "show the config", "read the config",
+  "staging config of service X", "what is this key on uat", "which services have a production config".
 argument-hint: "<service> [--env staging|uat|production|...] | list [--env ENV] [text] | envs <service>"
 ---
 
-# Đọc cấu hình từ repo cấu hình
+# Read configuration from the config repositories
 
-Chỉ đọc. Không sửa, không commit, không push repo cấu hình.
+Read only. Never edit, commit or push the config repository.
 
-## Nguồn
+## Sources
 
-Hai repo Git, cùng nhánh (mặc định `master`), cấu trúc `<service>/<môi trường>/<file>`:
+Two Git repositories, the same branch (default `master`), laid out as `<service>/<environment>/<file>`:
 
-| Môi trường | Repo (khóa trong `~/.dev-cli/.env`) |
+| Environment | Repository (key in `~/.dev-cli/.env`) |
 |---|---|
 | `staging` | `APP_CONFIG_STAGING_REPO` |
-| mọi môi trường khác (`uat`, `production`, ...) | `APP_CONFIG_REPO` |
+| every other environment (`uat`, `production`, ...) | `APP_CONFIG_REPO` |
 
-Địa chỉ repo nằm trong file cấu hình của dev-cli `~/.dev-cli/.env`, **không** nằm trong plugin; biến
-môi trường cùng tên (nếu có) được ưu tiên. `APP_CONFIG_BRANCH` đổi nhánh, `APP_CONFIG_CACHE` đổi chỗ
-lưu bản clone.
+The repository addresses live in dev-cli's configuration file `~/.dev-cli/.env`, **not** in the plugin; an
+environment variable of the same name (if set) takes precedence. `APP_CONFIG_BRANCH` changes the branch,
+`APP_CONFIG_CACHE` changes where the clone is stored.
 
-## Lệnh
+## Commands
 
-Script `scripts/app_config.py` (cạnh file SKILL.md này):
+Script `scripts/app_config.py` (next to this SKILL.md file):
 
 ```bash
-A="<thư mục skill>/scripts/app_config.py"
-python3 "$A" doctor                                   # cấu hình + quyền truy cập 2 repo
-python3 "$A" list [--env uat] [--filter text]          # service (có thư mục môi trường đó)
-python3 "$A" envs <service>                            # môi trường của service, nằm ở repo nào
+A="<skill folder>/scripts/app_config.py"
+python3 "$A" doctor                                   # configuration + access to the 2 repositories
+python3 "$A" list [--env uat] [--filter text]          # services (that have that environment folder)
+python3 "$A" envs <service>                            # environments of the service, in which repository
 python3 "$A" show <service> --env <env> [--file application.properties] [--keys-only] [--json]
-python3 "$A" path <service> --env <env>                # thư mục trong bản clone cache
+python3 "$A" path <service> --env <env>                # folder in the cached clone
 ```
 
-Mọi lệnh tự `fetch` bản clone; thêm `--no-fetch` để dùng bản đã có. Exit: 0 ổn, 2 tham số sai,
-3 chưa cấu hình, 4 không có service/môi trường, 5 lỗi git/mạng.
+Every command `fetch`es the clone by itself; add `--no-fetch` to use what is already there. Exit: 0 ok,
+2 bad arguments, 3 not configured, 4 no such service/environment, 5 git/network error.
 
-## Quy trình
+## Workflow
 
-1. Chưa chắc đã cấu hình → `doctor`. Thiếu khóa hoặc không truy cập được → dừng, nói thiếu khóa nào trong
-   `~/.dev-cli/.env` và chỉ tới mục *Setup* trong README của plugin. Không tự đặt URL, không xin hay ghi
-   mật khẩu/token. Chỉ sửa `~/.dev-cli/.env` khi người dùng đưa giá trị và yêu cầu rõ.
-2. Tên service không chắc chắn → `list --filter <phần tên>` rồi hỏi người dùng chọn; không đoán.
-3. Dùng `show` để đọc (giá trị bí mật hiện `<secret>`, user/mật khẩu trong URL bị che). Chỉ mở file thật
-   trong thư mục `path` khi cần thứ `show` không có (comment, thứ tự dòng, file không phải properties/yaml).
-4. Trả lời đúng câu hỏi: giá trị của key, khác biệt giữa hai môi trường (chạy `show` hai lần và so),
-   danh sách service/môi trường. Ghi rõ commit của repo cấu hình đã đọc.
+1. Not sure it is configured → `doctor`. A key is missing or there is no access → stop, say which key is missing in
+   `~/.dev-cli/.env` and point to the *Setup* section of the plugin's README. Never make up a URL, never ask for or
+   write a password/token. Edit `~/.dev-cli/.env` only when the user gives the value and clearly asks for it.
+2. Service name uncertain → `list --filter <part of the name>`, then ask the user to choose; do not guess.
+3. Read with `show` (secret values appear as `<secret>`, user/password in a URL is masked). Open the real file
+   in the `path` folder only when you need something `show` does not have (comments, line order, a file that is not
+   properties/yaml).
+4. Answer exactly the question: the value of a key, the difference between two environments (run `show` twice and
+   compare), the list of services/environments. State the commit of the config repository that was read.
 
-## Không làm
+## Do not
 
-- **Không in giá trị bí mật**, kể cả khi đọc file thật: nêu `file:line` và tên key.
-- Không đưa nội dung cấu hình lên dịch vụ ngoài (Canva, Telegram, ...) khi người dùng không yêu cầu, và
-  không bao giờ kèm giá trị bí mật.
-- Không sửa, commit hay push repo cấu hình; không `git reset` ngoài thư mục cache của script.
+- **Never print a secret value**, even when reading the real file: give `file:line` and the key name.
+- Never send configuration content to an outside service (Canva, Telegram, ...) when the user did not ask, and
+  never with secret values.
+- Never edit, commit or push the config repository; no `git reset` outside the script's cache folder.

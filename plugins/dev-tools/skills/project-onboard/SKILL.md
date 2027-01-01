@@ -5,140 +5,140 @@ description: >
   coding conventions, how to build/test/run, configuration, integrations, pitfalls — into the project
   ledger (`dev-cli --ledger knowledge`: the Obsidian vault's `dev-ledger/<project>/<repo>/project-onboard/
   knowledge.md`, or `<repo>/.dev-cli/ledger/` without a vault), each point with its source files, then syncs the vault. Every later coding task reads it first (rule project-ledger). When only some source files changed since, it rewrites those points alone.
-  People's Notes in that file are kept across runs. Use when the user says "đọc hiểu project", "onboard
-  project", "tìm hiểu kiến trúc repo", "quy tắc viết code của repo này", "cập nhật knowledge", "học
-  project này", "onboard this repo", or when the ledger brief says there is no knowledge or it is stale
+  People's Notes in that file are kept across runs. Use when the user says "understand this project", "onboard
+  the project", "learn the repo architecture", "coding rules of this repo", "update the knowledge", "study this
+  project", "onboard this repo", or when the ledger brief says there is no knowledge or it is stale
   and the user agrees.
-argument-hint: "[đường dẫn repo] [--project <slug>] [--area <thư mục,...>]"
+argument-hint: "[repo path] [--project <slug>] [--area <folder,...>]"
 ---
 
-# Đọc hiểu project và ghi vào ledger
+# Understand a project and write it into the ledger
 
-Kết quả là `knowledge.md` của repo: 8 mục cố định, mỗi ý kết thúc bằng nguồn của nó,
-`(src: đường/dẫn[:dòng][, đường/dẫn])`. Nhờ nguồn, dev-cli biết ý nào đã cũ khi file đổi. Mọi việc viết
-code sau này đọc file đó qua `dev-cli --ledger brief` (rule `project-ledger`). Spec:
-`dev-cli/instructions/LEDGER_INSTRUCTIONS.md` (mục 4.0: ledger trong vault).
+The result is the repo's `knowledge.md`: 8 fixed sections, each point ending with its source,
+`(src: path/to/file[:line][, path/to/file])`. Thanks to the sources, dev-cli knows which point is stale when a file changes. Every later
+coding task reads that file through `dev-cli --ledger brief` (rule `project-ledger`). Spec:
+`dev-cli/instructions/LEDGER_INSTRUCTIONS.md` (section 4.0: ledger in the vault).
 
-**Nơi lưu.** Có vault Obsidian thì ledger nằm ở `<vault>/dev-ledger/<project>/<repo>/`. Repo chưa thuộc project
-nào nằm ở `dev-ledger/_repos/<repo>/`. dev-cli tự chọn thư mục, không tự ghép đường dẫn.
+**Where it is stored.** With an Obsidian vault the ledger sits in `<vault>/dev-ledger/<project>/<repo>/`. A repo that belongs to no project
+yet sits in `dev-ledger/_repos/<repo>/`. dev-cli picks the folder itself; do not build the path yourself.
 
-## 1. Kiểm tra
+## 1. Check
 
 ```bash
 dev-cli --ledger status --project "<repo>"
 ```
 
-- **Không nằm trong kho git**: dừng, nói với người dùng.
-- **Đã có knowledge**: chạy `dev-cli --ledger knowledge --stale --project "<repo>"` (chỉ đọc). Dòng đầu cho biết
+- **Not inside a git repository**: stop, tell the user.
+- **Knowledge already exists**: run `dev-cli --ledger knowledge --stale --project "<repo>"` (read-only). The first line says
   `X of Y points need a recheck, Z have no source`.
-  - X = 0, knowledge dưới 20 commit và không đổi file build: hỏi người dùng có chạy lại không. Không thì dừng.
-  - X > 0, X không quá nửa Y, và Z không quá nửa Y: **chỉ viết lại ý cũ** (mục 3b), trừ khi người dùng muốn
-    đọc lại cả repo.
-  - Còn lại (phần lớn ý đã cũ, hoặc phần lớn ý không ghi nguồn vì viết theo dạng cũ): chạy đầy đủ, mục 2 trở đi.
-- **Không có `dev-cli`**: dừng, nói người dùng cài dev-cli.
-- **Dòng đầu cho biết ledger nằm trong vault.** Xem repo thuộc project nào:
-  - dòng `belongs to no project yet` mà người dùng đã nêu project (`--project <slug>`, hoặc "repo này của
-    project shop"): mọi lệnh ghi bên dưới thêm `--in-project <slug>`;
-  - chưa nêu project: hỏi một câu "repo này thuộc project nào (slug), hay để chưa thuộc project?". Không đoán.
-- **Dòng `still in .dev-cli/ledger, not migrated`**: chưa ghi được vào vault.
-  1. Chạy `dev-cli --ledger migrate --project "<repo>"` (không có `--confirm`) và cho người dùng xem kế hoạch
-     cùng mã.
-  2. Chỉ khi chính tin nhắn của người dùng có mã đó mới chạy lại với `--confirm <mã>`.
-  3. Người dùng không muốn chuyển: dừng.
+  - X = 0, knowledge less than 20 commits old and no build file changed: ask the user whether to run again. If not, stop.
+  - X > 0, X not more than half of Y, and Z not more than half of Y: **rewrite the stale points only** (section 3b), unless the user wants
+    the whole repo read again.
+  - Otherwise (most points are stale, or most points name no source because they were written in the old form): run in full, section 2 onwards.
+- **No `dev-cli`**: stop, tell the user to install dev-cli.
+- **The first line says the ledger is in the vault.** See which project the repo belongs to:
+  - the line `belongs to no project yet` and the user has named a project (`--project <slug>`, or "this repo is in
+    project shop"): add `--in-project <slug>` to every write command below;
+  - no project named: ask one question, "which project (slug) does this repo belong to, or should it stay without a project?". Do not guess.
+- **The line `still in .dev-cli/ledger, not migrated`**: nothing can be written to the vault yet.
+  1. Run `dev-cli --ledger migrate --project "<repo>"` (without `--confirm`) and show the user the plan
+     and the code.
+  2. Only when the user's own message contains that code, run it again with `--confirm <code>`.
+  3. The user does not want to migrate: stop.
 
-## 2. Chia vùng
+## 2. Split into areas
 
-- Đếm file nguồn: `git -C "<repo>" ls-files | grep -cE '\.(java|kt|ts|tsx|js|vue|py|go|cs)$'`.
-- **Dưới khoảng 1.500 file, một module**: một vùng `all`.
-- **Lớn hơn, hoặc nhiều module Maven/Gradle/workspace**: chia theo module hoặc thư mục cấp một, tối đa 4 vùng.
-  Thêm một vùng `root` cho file build, cấu hình và tài liệu chung.
+- Count the source files: `git -C "<repo>" ls-files | grep -cE '\.(java|kt|ts|tsx|js|vue|py|go|cs)$'`.
+- **Under about 1,500 files, one module**: one area `all`.
+- **Larger, or several Maven/Gradle modules/workspaces**: split by module or first-level folder, at most 4 areas.
+  Add one area `root` for build files, configuration and shared documents.
 
-## 3. Giao `dev-tools:project-scout`
+## 3. Hand to `dev-tools:project-scout`
 
-Mỗi vùng một agent, giao **trong cùng một tin nhắn** để chạy song song, mỗi agent ghi ra một file tạm:
+One agent per area, all sent **in the same message** so they run in parallel, each agent writing to one temporary file:
 
 ```text
-REPO=<đường dẫn tuyệt đối>
-AREA=<all | thư mục/module, ...>
-OUT=<thư mục tạm>/scout-<n>.md
+REPO=<absolute path>
+AREA=<all | folder/module, ...>
+OUT=<temporary folder>/scout-<n>.md
 ```
 
-Không tự đọc lại các vùng đó trong lúc agent đang chạy.
+Do not read those areas again yourself while the agents are running.
 
-## 3b. Chỉ viết lại ý cũ
+## 3b. Rewrite the stale points only
 
-Dùng khi mục 1 chọn cách này. Không chia vùng, không đọc lại cả repo.
+Used when section 1 chose this way. No splitting into areas, no rereading the whole repo.
 
-1. Ghi danh sách ra file tạm: `dev-cli --ledger knowledge --stale --project "<repo>" > <thư mục tạm>/points.md`.
-2. Giao **một** `dev-tools:project-scout` (trên 25 ý thì chia đôi danh sách, hai agent song song):
+1. Write the list to a temporary file: `dev-cli --ledger knowledge --stale --project "<repo>" > <temporary folder>/points.md`.
+2. Hand it to **one** `dev-tools:project-scout` (over 25 points, split the list in two, two agents in parallel):
 
    ```text
-   REPO=<đường dẫn tuyệt đối>
+   REPO=<absolute path>
    AREA=all
-   POINTS=<thư mục tạm>/points.md
-   OUT=<thư mục tạm>/recheck.md
+   POINTS=<temporary folder>/points.md
+   OUT=<temporary folder>/recheck.md
    ```
 
-3. Đọc bản hiện có: file `project-onboard/knowledge.md` trong thư mục mà `dev-cli --ledger status` in ở dòng
-   `project ledger of ...` (chỉ đọc). Chép 8 mục ra file tạm, **không** chép dòng `<!-- ledger: ... -->`, tiêu đề
-   `# Knowledge` và mục `Notes`.
-4. Áp từng khối của `OUT` vào bản chép: `REPLACE` thay ý cũ bằng dòng `NEW`; `DROP` bỏ ý; `KEEP` giữ nguyên chữ
-   (đổi nguồn nếu agent ghi `NEW`); các ý ở `## New` thêm vào đúng mục. **Mọi ý khác giữ nguyên từng chữ.**
-5. Ghi bằng lệnh ở mục 4. Sau khi ghi, mọi ý lại được tính là mới (mốc là commit hiện tại), nên ý nào agent báo
-   chưa kiểm được thì nói rõ với người dùng, không lặng lẽ giữ.
+3. Read the current version: the file `project-onboard/knowledge.md` in the folder that `dev-cli --ledger status` prints on the line
+   `project ledger of ...` (read-only). Copy the 8 sections to a temporary file, **not** the line `<!-- ledger: ... -->`, the title
+   `# Knowledge` or the `Notes` section.
+4. Apply each block of `OUT` to the copy: `REPLACE` swaps the old point for the `NEW` line; `DROP` removes the point; `KEEP` keeps the wording
+   (change the source if the agent wrote `NEW`); the points under `## New` are added to their section. **Every other point stays word for word.**
+5. Write with the command in section 4. After the write every point counts as new again (the reference is the current commit), so tell the user
+   plainly which points the agent reported it could not check; do not keep them silently.
 
-## 4. Gộp thành knowledge
+## 4. Merge into the knowledge
 
-- Đọc các file `OUT`, gộp thành đúng 8 mục theo thứ tự:
+- Read the `OUT` files and merge them into exactly 8 sections in this order:
   `Overview`, `Architecture`, `Layout`, `Conventions`, `Build, test, run`, `Configuration`,
   `Integrations`, `Pitfalls`.
-- **Giữ nguồn của từng ý** đúng dạng `(src: đường/dẫn[:dòng][, đường/dẫn])`, ở cuối một dòng của ý, đường dẫn
-  tính từ gốc repo; thư mục kết thúc bằng `/`. Gộp hai ý thì gộp cả nguồn. Mỗi ý một gạch đầu dòng cấp ngoài
-  cùng: dev-cli tính "một ý" theo gạch đầu dòng đó.
-- Bỏ trùng lặp. Hai vùng mâu thuẫn thì ghi cả hai, mỗi ý với nguồn của nó.
-- **Viết ngắn, viết cho người sắp sửa code**: lệnh chạy được ngay, quy tắc rõ ràng, điểm dễ sai. Không chép lại
-  README.
-- **Giới hạn độ dài**: mỗi mục tối đa 4.000 ký tự, cả file tối đa 16.000 ký tự. Mục trống ghi `—`.
-- **Không viết `## Notes`**: mục đó là của người.
-- **Không đưa vào**: giá trị secret, dữ liệu khách hàng, mật khẩu. Chỉ ghi tên key.
+- **Keep the source of each point** in the form `(src: path/to/file[:line][, path/to/file])`, at the end of one line of the point, paths
+  from the repo root; a folder ends with `/`. Merging two points merges their sources. Each point is one top-level
+  bullet: dev-cli counts "one point" by that bullet.
+- Remove duplicates. When two areas contradict each other, write both, each point with its source.
+- **Write short, write for someone about to change the code**: commands that run as they are, clear rules, easy mistakes. Do not copy
+  the README.
+- **Length limits**: each section at most 4,000 characters, the whole file at most 16,000 characters. An empty section gets `—`.
+- **Do not write `## Notes`**: that section belongs to people.
+- **Leave out**: secret values, customer data, passwords. Write key names only.
 
 ```bash
-dev-cli --ledger knowledge --project "<repo>" --path <file đã gộp> [--in-project <slug>]
+dev-cli --ledger knowledge --project "<repo>" --path <merged file> [--in-project <slug>]
 ```
 
-Lệnh báo lỗi định dạng (thiếu mục, quá dài, giống bí mật): sửa đúng chỗ đó rồi chạy lại.
+The command reports a format error (missing section, too long, looks like a secret): fix exactly that and run again.
 
-Lệnh vẫn ghi nhưng có thể cảnh báo về nguồn:
+The command still writes but may warn about sources:
 
-- `warning: N of M points name no source`: xem lại các ý đó. Ý nào đọc ra từ file thì thêm nguồn rồi ghi lại;
-  ý không có file để chỉ (suy ra từ git log) thì để vậy.
-- `warning: sources not found in the repository: ...`: đường dẫn sai (thường là tính từ thư mục vùng chứ không
-  từ gốc repo): sửa rồi ghi lại.
+- `warning: N of M points name no source`: look at those points again. A point read from a file gets its source and is written again;
+  a point with no file to point to (inferred from the git log) stays as it is.
+- `warning: sources not found in the repository: ...`: wrong path (usually counted from the area's folder instead of
+  the repo root): fix it and write again.
 
-## 5. Báo lại và hỏi về luật
+## 5. Report and ask about rules
 
-- Báo người dùng 5–8 dòng: kiến trúc, lệnh build/test, những quy tắc và điểm dễ sai quan trọng nhất.
-- Hỏi: **"Có quy tắc nào trong đây nên thành luật không?"** Luật được đưa vào brief ở mọi lần viết code.
-- Người dùng chọn thì đi theo rule `project-ledger`:
-  1. `dev-cli --ledger promote --skill code --text-only --text "<luật>"`, không có `--confirm`, để lấy kế hoạch và mã.
-  2. Người dùng tự gõ lại mã trong tin nhắn của họ.
-  3. Chạy lại với `--confirm <mã>`.
-- Người dùng muốn ghi chú riêng (ví dụ "hỏi DBA trước khi đổi bảng X"): `dev-cli --ledger knowledge --note -`
-  (đọc từ stdin), **chỉ khi họ yêu cầu**.
-- Luật chung cho mọi repo của project: thêm `--shared` vào lệnh `promote`. Thói quen riêng của người dùng:
-  thêm `--personal`.
+- Tell the user in 5–8 lines: the architecture, the build/test commands, the most important rules and easy mistakes.
+- Ask: **"Should any rule in here become a lesson?"** Lessons go into the brief of every coding task.
+- When the user picks one, follow the rule `project-ledger`:
+  1. `dev-cli --ledger promote --skill code --text-only --text "<lesson>"`, without `--confirm`, to get the plan and the code.
+  2. The user types the code back in their own message.
+  3. Run again with `--confirm <code>`.
+- The user wants a private note (for example "ask the DBA before changing table X"): `dev-cli --ledger knowledge --note -`
+  (reads stdin), **only when they ask**.
+- A lesson for every repo of the project: add `--shared` to the `promote` command. The user's own habit:
+  add `--personal`.
 
-## 6. Đồng bộ vault
+## 6. Sync the vault
 
-Ledger nằm trong vault thì cuối cùng giao agent `dev-workflow:vault-sync` chạy nền (Git Vault Sync, không được
-thì git commit + push; luôn kéo remote về trước). Không có agent đó thì dùng `obsidian-vault:vault-syncer`. Báo
-lại đúng dòng agent trả về. Agent báo conflict (exit 7, chưa đổi gì): hỏi người dùng chọn một trong các lựa chọn
-agent trả về, theo mục "Conflict: người dùng quyết" của skill `obsidian-vault:sync`; không tự chọn. Ledger nằm
-trong repo thì bỏ qua bước này.
+When the ledger is in the vault, finally hand the agent `dev-workflow:vault-sync` the job in the background (Git Vault Sync, when that
+fails git commit + push; the remote is always pulled first). Without that agent use `obsidian-vault:vault-syncer`. Report
+exactly the line the agent returns. The agent reports a conflict (exit 7, nothing changed yet): ask the user to choose one of the options
+the agent returned, following the conflict section (the user decides) of the skill `obsidian-vault:sync`; do not choose yourself. When the ledger is
+in the repo, skip this step.
 
-## Không làm
+## Do not
 
-- Không sửa code hay cấu hình của repo, không commit, không tạo branch.
-- Không sửa tay file ledger (`dev-ledger/` trong vault, hay `.dev-cli/ledger/`), không ghi bằng obsidian-vault:
-  chỉ đi qua `dev-cli --ledger` (hook chặn).
-- Không ghi vào ledger toàn cục (`--global`) từ skill này: knowledge luôn là của project.
+- Do not change the repo's code or configuration, do not commit, do not create a branch.
+- Do not edit ledger files by hand (`dev-ledger/` in the vault, or `.dev-cli/ledger/`), do not write them with obsidian-vault:
+  only through `dev-cli --ledger` (a hook blocks it).
+- Do not write to the global ledger (`--global`) from this skill: knowledge always belongs to the project.

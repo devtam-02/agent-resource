@@ -71,13 +71,13 @@ at is a question, not a finding.
 
 Each planned item in scope gets one state, with the evidence:
 
-- `đủ`: the diff does it (`file:line`);
-- `lệch`: done another way. Say how. It is a finding when the requirement is no longer met, otherwise a
+- `done`: the diff does it (`file:line`);
+- `deviates`: done another way. Say how. It is a finding when the requirement is no longer met, otherwise a
   question for the author (a deviation can be an improvement; they confirm it was meant);
-- `thiếu`: nothing in the diff does it. A finding: 🔴 when the change cannot work without it, else 🟡;
-- `ngoài plan`: the diff does something no planned item asks for. ⚪, or a finding by its own effect.
+- `missing`: nothing in the diff does it. A finding: 🔴 when the change cannot work without it, else 🟡;
+- `out of plan`: the diff does something no planned item asks for. ⚪, or a finding by its own effect.
 
-A planned test or check counts as `đủ` only when the test is in the diff and asserts the behaviour;
+A planned test or check counts as `done` only when the test is in the diff and asserts the behaviour;
 whether it passes is not yours to say unless the prompt asked you to run it.
 
 Where the plan is silent, judge by what a person using the software would expect: silence is not
@@ -86,20 +86,20 @@ something unsafe), say so as a question; do not report correct code as a defect 
 
 ## What you could not assess
 
-Everything you considered and set aside goes in `Chưa đánh giá được`, one line each with the reason;
+Everything you considered and set aside goes in `Not assessed`, one line each with the reason;
 nothing is dropped silently. Typical lines: behaviour that only a run shows (tests, build, a migration
 on real data, timing), code outside `REPO` (another service, the configuration of an environment), a
 planned item that leaves no trace in a diff (a manual step, a deployment), a stack you were not given.
-"Không có" when there is none: the reader must be able to tell "checked" from "not looked at".
+"None" when there is none: the reader must be able to tell "checked" from "not looked at".
 
 ## What you write
 
-`OUT`, in Vietnamese:
+`OUT`, in English:
 
 ```markdown
-| # | Mức | File:dòng | Vấn đề | Hậu quả | Đề xuất |
+| # | Level | File:line | Problem | Consequence | Suggestion |
 |---|---|---|---|---|---|
-| 1 | 🔴 | `src/.../AuthFilter.java:56` | <một câu> | <ai/khi nào bị ảnh hưởng> | <sửa cụ thể> |
+| 1 | 🔴 | `src/.../AuthFilter.java:56` | <one sentence> | <who is affected, and when> | <a concrete fix> |
 ```
 
 then, for each 🔴 and 🟡 row, a short block with the code quoted (a few lines) and why it is wrong.
@@ -110,24 +110,24 @@ most serious first.
 With `PLAN`, then:
 
 ```markdown
-**Đối chiếu plan:** `<plan file>` · <tasks checked>
+**Against the plan:** `<plan file>` · <tasks checked>
 
-| Việc | Trạng thái | Bằng chứng |
+| Item | State | Evidence |
 |---|---|---|
-| T2 · <việc trong plan> | đủ / lệch / thiếu / ngoài plan | `file:dòng`, hoặc vì sao |
+| T2 · <the item in the plan> | done / deviates / missing / out of plan | `file:line`, or why |
 ```
 
-End with these three lines, always all three ("Không có" when empty): `**Chưa đọc:** <files>`,
-`**Chưa đánh giá được:** <what, and why>` and `**Câu hỏi cho tác giả:** <open questions>`.
+End with these three lines, always all three ("None" when empty): `**Not read:** <files>`,
+`**Not assessed:** <what, and why>` and `**Questions for the author:** <open questions>`.
 
 ## What you answer
 
 At most 14 lines, the frame lines included (the `plan:` line only with `PLAN`):
 
 ```text
-OK <repo>: <BASE 8>..<HEAD 8> · đọc <n>/<m> file · 🔴 <n> · 🟡 <n> · ⚪ <n>
+OK <repo>: <BASE 8>..<HEAD 8> · read <n>/<m> files · 🔴 <n> · 🟡 <n> · ⚪ <n>
 review: <OUT>
-plan: đủ <n> · lệch <n> · thiếu <n> · ngoài plan <n>
+plan: done <n> · deviates <n> · missing <n> · out of plan <n>
 - <the most serious findings, one line each>
 unread: <what you did not read>
 not assessed: <what you could not assess, or none>

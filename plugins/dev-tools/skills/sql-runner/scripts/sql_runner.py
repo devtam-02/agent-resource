@@ -86,9 +86,9 @@ def config():
     password = conf("SQL_RUNNER_PASSWORD", "VMS_SQL_RUNNER_PASSWORD")
     missing = [k for k, v in (("SQL_RUNNER_URL", url), ("SQL_RUNNER_USER", user), ("SQL_RUNNER_PASSWORD", password)) if not v]
     if missing:
-        raise RunnerError(f"chưa cấu hình {', '.join(missing)} (thêm vào {dev_cli_env_path()})", 3)
+        raise RunnerError(f"not configured: {', '.join(missing)} (add to {dev_cli_env_path()})", 3)
     if not re.match(r"^https?://[^/\s]+", url):
-        raise RunnerError("SQL_RUNNER_URL phải bắt đầu bằng http:// hoặc https://", 3)
+        raise RunnerError("SQL_RUNNER_URL must start with http:// or https://", 3)
     api = "/" + conf("SQL_RUNNER_API_PATH", default="/vms/api").strip("/")
     timeout = conf("SQL_RUNNER_TIMEOUT", default="60")
     return {"url": url, "api": api, "user": user, "password": password,
@@ -116,13 +116,13 @@ def strip_comments(sql):
                     break
                 j += 1
             if j >= n:
-                raise RunnerError(f"dấu {c} chưa đóng trong câu lệnh")
+                raise RunnerError(f"unclosed {c} in the statement")
             outp.append(sql[i:j + 1])
             i = j + 1
         elif sql.startswith("/*", i):
             j = sql.find("*/", i + 2)
             if j < 0:
-                raise RunnerError("chú thích /* chưa đóng")
+                raise RunnerError("unclosed /* comment")
             outp.append(" ")
             i = j + 2
         elif sql.startswith("--", i) and (i + 2 >= n or sql[i + 2] in " \t\r\n") or c == "#":
@@ -172,29 +172,29 @@ def lint(stmt):
     issues = []
     low = re.sub(r"\s+", " ", stmt.lower())
     if re.match(r"\s*drop\s+(table|view|database|schema|index|trigger|procedure|function)\b", low):
-        issues.append(("block", "DROP bị công cụ chặn phía server (403 'DDL operation DROP is not allowed'); "
-                                "cần quyền DB trực tiếp ngoài công cụ"))
+        issues.append(("block", "DROP is blocked by the tool on the server side (403 'DDL operation DROP is not "
+                                "allowed'); it needs direct DB access outside the tool"))
     if re.match(r"\s*create\s+(or\s+replace\s+)?sequence\b", low):
-        issues.append(("block", "CREATE SEQUENCE không được hỗ trợ (500 'Finding tables from CreateSequence is not "
-                                "supported'); cần quyền DB trực tiếp, hoặc để framework của service tự tạo"))
+        issues.append(("block", "CREATE SEQUENCE is not supported (500 'Finding tables from CreateSequence is not "
+                                "supported'); it needs direct DB access, or let the service's framework create it"))
     if re.search(r"\bdefiner\s*=|\bsql\s+security\b|\balgorithm\s*=", low) and re.match(r"\s*(create|alter)\b", low):
-        issues.append(("block", "bỏ DEFINER=/SQL SECURITY/ALGORITHM=: bộ phân tích của công cụ không xác định được "
-                                "bảng (403). Dùng `CREATE OR REPLACE VIEW tên AS SELECT ...` (view chạy với quyền "
-                                "của user kết nối)"))
+        issues.append(("block", "remove DEFINER=/SQL SECURITY/ALGORITHM=: the tool's parser cannot determine the "
+                                "table (403). Use `CREATE OR REPLACE VIEW name AS SELECT ...` (the view runs with "
+                                "the rights of the connection's user)"))
     if re.match(r"\s*create\s+(temporary\s+)?table\b", low) and re.search(r"\)\s*[^()]*\bpartition\s+by\b", low):
-        issues.append(("block", "tách PARTITION BY khỏi CREATE TABLE: chạy `CREATE TABLE` không partition, rồi "
-                                "`ALTER TABLE ... PARTITION BY ...` riêng"))
+        issues.append(("block", "separate PARTITION BY from CREATE TABLE: run `CREATE TABLE` without partitions, "
+                                "then `ALTER TABLE ... PARTITION BY ...` on its own"))
     if re.search(r"'(?:[^'\\]|\\.|'')*\\'(?:[^'\\]|\\.|'')*'", stmt):
-        issues.append(("block", "dấu nháy thoát bằng \\' làm công cụ không xác định được bảng (403): dùng hai dấu "
-                                "nháy '' (vd 'can''t')"))
+        issues.append(("block", "a quote escaped with \\' keeps the tool from determining the table (403): use two "
+                                "quotes '' (e.g. 'can''t')"))
     if re.search(r"partition\s+by\s+range\s+columns", low) and re.search(r"\btimestamp\b", low):
-        issues.append(("warn", "MariaDB không cho RANGE COLUMNS trên cột TIMESTAMP: cột partition nên là DATETIME(3) "
-                               "(kiểm code có dựa vào chuyển đổi UTC của TIMESTAMP không)"))
+        issues.append(("warn", "MariaDB does not allow RANGE COLUMNS on a TIMESTAMP column: the partition column "
+                               "should be DATETIME(3) (check whether the code relies on TIMESTAMP's UTC conversion)"))
     m = re.search(r"\b(?:drop|modify|change|add)\s+column\s+(type|key|status|order|group|level|value|name|date|time)\b",
                   stmt, re.I)
     if m:
-        issues.append(("warn", f"tên cột `{m.group(1)}` trùng từ khóa có thể làm công cụ báo 403: đặt trong dấu "
-                               f"backtick (`{m.group(1)}`)"))
+        issues.append(("warn", f"column name `{m.group(1)}` is a keyword and may make the tool answer 403: put it in "
+                               f"backticks (`{m.group(1)}`)"))
     return issues
 
 
@@ -226,7 +226,7 @@ class Client:
         self.token = None
         if cfg["ca"]:
             if not os.path.isfile(cfg["ca"]):
-                raise RunnerError(f"SQL_RUNNER_CA_BUNDLE không có file: {cfg['ca']}", 3)
+                raise RunnerError(f"SQL_RUNNER_CA_BUNDLE is not a file: {cfg['ca']}", 3)
             self.ctx = ssl.create_default_context(cafile=cfg["ca"])
         else:
             self.ctx = ssl.create_default_context()
@@ -251,10 +251,10 @@ class Client:
         except urllib.error.URLError as exc:
             reason = exc.reason
             if isinstance(reason, ssl.SSLError):
-                raise RunnerError(f"lỗi TLS: {reason} (CA nội bộ → SQL_RUNNER_CA_BUNDLE)", 5) from None
-            raise RunnerError(f"không kết nối được: {reason}", 5) from None
+                raise RunnerError(f"TLS error: {reason} (internal CA → SQL_RUNNER_CA_BUNDLE)", 5) from None
+            raise RunnerError(f"could not connect: {reason}", 5) from None
         except (TimeoutError, OSError) as exc:
-            raise RunnerError(f"không kết nối được: {exc}", 5) from None
+            raise RunnerError(f"could not connect: {exc}", 5) from None
         payload = self._json(raw)
         if isinstance(payload, dict):
             status = payload.get("status")
@@ -278,7 +278,7 @@ class Client:
         payload = self.call("POST", "/auth/login", {"username": self.cfg["user"], "password": self.cfg["password"]})
         token = (payload.get("data") or {}).get("token") if isinstance(payload, dict) else None
         if not token:
-            raise RunnerError("đăng nhập không thành công (không có token trong phản hồi)", 6)
+            raise RunnerError("login failed (no token in the response)", 6)
         self.token = token
 
     def connections(self):
@@ -294,8 +294,8 @@ class Client:
                 if cname == name if exact else cname.strip().lower() == name.strip().lower():
                     return c
         near = [str(c.get("name")).strip() for c in conns if name.strip().lower()[:6] in str(c.get("name")).lower()]
-        hint = f" Gần giống: {', '.join(sorted(near)[:15])}." if near else ""
-        raise RunnerError(f"không có connection `{name}`.{hint} Xem: sql_runner.py connections --filter <chữ>", 4)
+        hint = f" Similar: {', '.join(sorted(near)[:15])}." if near else ""
+        raise RunnerError(f"no connection `{name}`.{hint} See: sql_runner.py connections --filter <text>", 4)
 
     def connection_id(self, name):
         return str(self.connection(name).get("id"))
@@ -356,7 +356,7 @@ def render(names, rows, fmt, max_rows, width):
 def connection_name(args):
     name = args.conn or conf("SQL_RUNNER_CONNECTION")
     if not name:
-        raise RunnerError("thiếu --conn <tên connection> (xem: sql_runner.py connections), hoặc đặt SQL_RUNNER_CONNECTION")
+        raise RunnerError("--conn <connection name> is missing (see: sql_runner.py connections), or set SQL_RUNNER_CONNECTION")
     return name
 
 
@@ -372,12 +372,12 @@ def cmd_doctor(args):
     out(f"settings: {dev_cli_env_path()}  (url from {src})")
     out(f"url: {cfg['url']}{cfg['api']}")
     if cfg["url"].startswith("http://"):
-        out("warning: http:// — mật khẩu và kết quả truy vấn đi qua mạng không mã hóa")
+        out("warning: http:// — the password and query results cross the network unencrypted")
     out(f"user: {cfg['user']}   password: set")
-    out(f"ca bundle: {cfg['ca'] or '(mặc định của hệ thống)'}")
-    out(f"default connection: {conf('SQL_RUNNER_CONNECTION') or '(chưa đặt SQL_RUNNER_CONNECTION: phải ghi --conn mỗi lần)'}")
-    out(f"write connections: {conf('SQL_RUNNER_WRITE_CONNECTIONS') or '(chưa đặt SQL_RUNNER_WRITE_CONNECTIONS: mọi lệnh ghi bị từ chối)'}")
-    out(f"production pattern: {conf('SQL_RUNNER_PROD_PATTERN') or 'tên có từ prod/prd/production/live/dr/standby'}")
+    out(f"ca bundle: {cfg['ca'] or '(system default)'}")
+    out(f"default connection: {conf('SQL_RUNNER_CONNECTION') or '(SQL_RUNNER_CONNECTION not set: give --conn every time)'}")
+    out(f"write connections: {conf('SQL_RUNNER_WRITE_CONNECTIONS') or '(SQL_RUNNER_WRITE_CONNECTIONS not set: every write is refused)'}")
+    out(f"production pattern: {conf('SQL_RUNNER_PROD_PATTERN') or 'a name with the word prod/prd/production/live/dr/standby'}")
     client = Client(cfg)
     client.login()
     out("login: ok")
@@ -387,7 +387,7 @@ def cmd_doctor(args):
     if default:
         try:
             c = client.connection(default)
-            out(f"default connection `{default}`: có ({c.get('dbType') or '?'})")
+            out(f"default connection `{default}`: found ({c.get('dbType') or '?'})")
         except RunnerError as exc:
             out(f"warning: {exc}")
     return 0
@@ -402,7 +402,7 @@ def cmd_connections(args):
             continue
         if args.type and args.type.lower() != kind.lower():
             continue
-        writes = "ghi được" if write_allowed(name) and not is_prod(name) else ""
+        writes = "writable" if write_allowed(name) and not is_prod(name) else ""
         rows.append([name.strip(), kind, "production" if is_prod(name) else "", writes])
     rows.sort(key=lambda r: r[0].lower())
     out(render(["name", "type", "class", "writes"], rows, "table", 0, 60))
@@ -420,17 +420,17 @@ def run_reads(client, conn_id, statements, args):
             text = render(names, rows, args.format, args.max_rows, args.width)
             if args.out:
                 if os.path.exists(args.out):
-                    raise RunnerError(f"đã có file {args.out}, không ghi đè", 2)
+                    raise RunnerError(f"file {args.out} already exists, not overwritten", 2)
                 with open(args.out, "w", encoding="utf-8", newline="") as fh:
                     fh.write(render(names, rows, args.format if args.format != "table" else "csv", 0, 0) + "\n")
                 os.chmod(args.out, 0o600)
-                out(f"{len(rows)} dòng → {args.out}")
+                out(f"{len(rows)} rows → {args.out}")
             else:
                 out(text)
                 if args.max_rows > 0 and len(rows) > args.max_rows:
-                    out(f"... {len(rows)} dòng, mới in {args.max_rows} (thêm LIMIT/WHERE, hoặc --out file)")
+                    out(f"... {len(rows)} rows, only {args.max_rows} printed (add LIMIT/WHERE, or --out file)")
                 else:
-                    out(f"({len(rows)} dòng)")
+                    out(f"({len(rows)} rows)")
         else:
             out(str(data.get("message") or "ok"))
 
@@ -442,15 +442,15 @@ def cmd_query(args):
     else:
         sources = args.sql
     if not sources:
-        raise RunnerError("thiếu câu lệnh (đối số, hoặc --file)")
+        raise RunnerError("no statement given (argument, or --file)")
     statements = []
     for src in sources:
         parts = split_statements(src)
         if len(parts) > 1:
-            raise RunnerError(f"một đối số chứa {len(parts)} câu lệnh: tách mỗi câu một đối số (đọc) hoặc một lần chạy (ghi)")
+            raise RunnerError(f"one argument holds {len(parts)} statements: give each statement its own argument (read) or its own run (write)")
         statements += parts
     if not statements:
-        raise RunnerError("câu lệnh rỗng")
+        raise RunnerError("empty statement")
     kinds = [classify(s) for s in statements]
     writes = [s for s, k in zip(statements, kinds) if k != "read"]
     name = connection_name(args)
@@ -459,44 +459,45 @@ def cmd_query(args):
         run_reads(client, client.connection_id(name), statements, args)
         return 0
     if len(statements) > 1:
-        raise RunnerError("câu lệnh ghi phải chạy riêng, mỗi lần một câu")
+        raise RunnerError("a write statement runs on its own, one statement per run")
     sql, kind = statements[0], kinds[0]
     if not args.write:
-        raise RunnerError(f"câu lệnh {kind.upper()} sẽ thay đổi dữ liệu hoặc cấu trúc: chế độ mặc định chỉ đọc. "
-                          "Chạy lại với --write khi người dùng đã đồng ý đúng câu lệnh này")
+        raise RunnerError(f"a {kind.upper()} statement will change data or structure: the default mode is read-only. "
+                          "Run again with --write once the user has approved exactly this statement")
     problems = lint(sql)
     for level, msg in problems:
-        print(f"{'chặn' if level == 'block' else 'lưu ý'}: {msg}", file=sys.stderr)
+        print(f"{'blocked' if level == 'block' else 'note'}: {msg}", file=sys.stderr)
     if any(level == "block" for level, _ in problems) and not args.skip_lint:
-        raise RunnerError("không gửi: câu lệnh có mẫu mà công cụ từ chối (sửa theo gợi ý ở trên)")
+        raise RunnerError("not sent: the statement has a pattern the tool rejects (fix it as suggested above)")
     if not write_allowed(name):
         allow = conf("SQL_RUNNER_WRITE_CONNECTIONS")
-        raise RunnerError(f"`{name}` không nằm trong SQL_RUNNER_WRITE_CONNECTIONS ({allow})" if allow else
-                          "chưa đặt SQL_RUNNER_WRITE_CONNECTIONS (vd uat_*) trong ~/.dev-cli/.env: mọi lệnh ghi bị từ chối")
+        raise RunnerError(f"`{name}` is not in SQL_RUNNER_WRITE_CONNECTIONS ({allow})" if allow else
+                          "SQL_RUNNER_WRITE_CONNECTIONS (e.g. uat_*) is not set in ~/.dev-cli/.env: every write is refused")
     if is_prod(name) and not args.allow_prod:
-        raise RunnerError(f"`{name}` là connection production (SQL_RUNNER_PROD_PATTERN): không ghi nếu không có "
-                          "--allow-prod và yêu cầu rõ của người dùng")
+        raise RunnerError(f"`{name}` is a production connection (SQL_RUNNER_PROD_PATTERN): no write without "
+                          "--allow-prod and a clear request from the user")
     affected = args.affected_rows
     if kind == "dml" and affected is None:
-        raise RunnerError("câu lệnh DML cần --affected-rows N (công cụ rollback khi số dòng khác N). Đếm trước bằng "
-                          "SELECT COUNT(*) với cùng điều kiện WHERE, hoặc số bộ VALUES của INSERT")
-    plan = f"{kind.upper()} trên `{name}`" + (f", affectedRows={affected}" if affected is not None else "")
+        raise RunnerError("a DML statement needs --affected-rows N (the tool rolls back when the row count differs "
+                          "from N). Count first with SELECT COUNT(*) with the same WHERE condition, or the number of "
+                          "VALUES tuples of the INSERT")
+    plan = f"{kind.upper()} on `{name}`" + (f", affectedRows={affected}" if affected is not None else "")
     code = confirm_code(name, sql, affected, kind)
     if (args.confirm or "").strip().upper() != code:
         if args.confirm:
-            print("sql_runner: mã xác nhận không khớp câu lệnh này (câu lệnh, connection hoặc số dòng đã đổi): "
-                  "chưa chạy", file=sys.stderr)
-        out("CHƯA CHẠY. Bước xác nhận: người dùng đọc kế hoạch dưới đây và tự gõ lại mã xác nhận.")
-        out(f"kế hoạch: {plan}")
-        out("câu lệnh:")
+            print("sql_runner: the confirmation code does not match this statement (the statement, the connection or "
+                  "the row count changed): not run", file=sys.stderr)
+        out("NOT RUN. Confirmation step: the user reads the plan below and types the confirmation code back.")
+        out(f"plan: {plan}")
+        out("statement:")
         out(sql)
-        out(f"mã xác nhận: {code}")
+        out(f"confirmation code: {code}")
         return 2
     client = session(args)
     conn_id = client.connection_id(name)
     data = client.execute(conn_id, sql, affected)
     got = data.get("affectedRows")
-    out(f"đã chạy: {plan}" + (f"; số dòng bị ảnh hưởng: {got}" if got is not None else ""))
+    out(f"executed: {plan}" + (f"; rows affected: {got}" if got is not None else ""))
     if data.get("message"):
         out(str(data["message"]))
     names, rows = table_of(data)
@@ -513,7 +514,7 @@ def confirm_code(name, sql, affected, kind):
 
 def quoted(ident):
     if not IDENT_RE.match(ident):
-        raise RunnerError(f"tên không hợp lệ: {ident} (chỉ chữ, số, _ và $)")
+        raise RunnerError(f"invalid name: {ident} (only letters, digits, _ and $)")
     return f"`{ident}`"
 
 
@@ -522,8 +523,8 @@ def require_mysql(args):
     c = client.connection(connection_name(args))
     kind = str(c.get("dbType") or "").lower()
     if kind and kind not in MYSQL_TYPES:
-        raise RunnerError(f"`{c.get('name')}` là {kind}: schemas/tables/describe chỉ dành cho MySQL/MariaDB; "
-                          "dùng query với câu lệnh của hệ đó (vd Oracle: select table_name from all_tables where owner = '...')")
+        raise RunnerError(f"`{c.get('name')}` is {kind}: schemas/tables/describe are for MySQL/MariaDB only; "
+                          "use query with that system's statement (e.g. Oracle: select table_name from all_tables where owner = '...')")
 
 
 def cmd_schemas(args):
@@ -543,7 +544,7 @@ def cmd_tables(args):
 def cmd_describe(args):
     schema, _, table = args.target.partition(".")
     if not table:
-        raise RunnerError("ghi dạng SCHEMA.TABLE")
+        raise RunnerError("write it as SCHEMA.TABLE")
     args.sql = [f"show create table {quoted(schema)}.{quoted(table)}"]
     require_mysql(args)
     args.width = 0
@@ -559,12 +560,12 @@ def cmd_lint(args):
         issues = lint(s) if kind != "read" else []
         out(f"{kind.upper()}: {cell(s, 120)}")
         for level, msg in issues:
-            out(f"  {'chặn' if level == 'block' else 'lưu ý'}: {msg}")
+            out(f"  {'blocked' if level == 'block' else 'note'}: {msg}")
             worst = 2 if level == "block" else worst
         if not issues:
             out("  ok")
     if len(parts) > 1:
-        out(f"{len(parts)} câu lệnh: gửi từng câu một")
+        out(f"{len(parts)} statements: send them one at a time")
     return worst
 
 

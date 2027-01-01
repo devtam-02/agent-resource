@@ -6,94 +6,97 @@ description: >
   knowledge drafts for it, show the plan (`dev-cli --workflow onboard knowledge`), run it with `--yes` only when
   the user says so (folder `02-Projects/<project>/`, its configuration, a draft of its overview), then fill the
   overview draft with the user and put it in review. The user publishes. Use when the user says "onboard
-  knowledge cho project X", "tạo knowledge cho project", "bật knowledge base cho project", "thêm project vào
-  knowledge base", or when another workflow reports that the project has no folder in the knowledge base yet.
-argument-hint: "<slug project> [--vault work|personal]"
+  knowledge for project X", "create knowledge for the project", "turn on the knowledge base for the project", "add the
+  project to the knowledge base", or when another workflow reports that the project has no folder in the knowledge base
+  yet.
+argument-hint: "<project slug> [--vault work|personal]"
 ---
 
-# Knowledge: onboard một project
+# Knowledge: onboard a project
 
-Tạo thư mục project trong knowledge base là **quyết định của người dùng**. Chỉ một lệnh làm việc đó, và chỉ chạy
-với `--yes` khi người dùng đã đồng ý với kế hoạch. Rule: `knowledge-safety`.
+Creating a project folder in the knowledge base is **the user's decision**. Only one command does that, and it runs
+with `--yes` only when the user has agreed to the plan. Rule: `knowledge-safety`.
 
-## 1. Máy có chạy được không
+## 1. Can this machine run it
 
 ```bash
 dev-cli --workflow doctor knowledge
 ```
 
-- `FAIL vault ...: layout folders missing`: vault chưa sắp theo bố cục knowledge base. Việc đó do
-  `dev-cli --kb init-vaults` làm (in kế hoạch và mã; chỉ chạy `--confirm <mã>` khi **người dùng tự gõ mã**). Nói
-  với người dùng, dừng.
-- `FAIL knowledge files`: `dev-cli --agent-resource init` (người dùng chạy trong terminal), dừng.
-- `warn templates of ...`: gợi ý `dev-cli --kb sync-templates --vault <vault>` (cũng có mã), không bắt buộc.
+- `FAIL vault ...: layout folders missing`: the vault is not laid out as a knowledge base yet. That is done by
+  `dev-cli --kb init-vaults` (prints a plan and a code; run `--confirm <code>` only when **the user types the code**).
+  Tell the user, stop.
+- `FAIL knowledge files`: `dev-cli --agent-resource init` (the user runs it in a terminal), stop.
+- `warn templates of ...`: suggest `dev-cli --kb sync-templates --vault <vault>` (it has a code too), not required.
 
-## 2. Thống nhất với người dùng
+## 2. Agree with the user
 
-- **Slug** của project: dùng đúng slug các workflow khác đang dùng cho project này (`dev-cli --workflow list`,
-  `dev-cli --kb project`). Chưa có thì hỏi: `[a-z0-9-]`, tối đa 24 ký tự.
-- **Vault**: việc công ty vào `work`, việc riêng vào `personal`. Không rõ thì hỏi, không đoán.
-- **Công tắc capture**: onboard **là bật**. Đưa project vào knowledge base nghĩa là các workflow được tự chuẩn
-  bị nháp tri thức cho project đó; nói rõ điều này với người dùng, không hỏi thêm một câu riêng. Mọi nháp vẫn
-  chờ duyệt. Chỉ thêm `--capture off` khi người dùng nói họ muốn có thư mục project mà không muốn workflow tự
-  viết nháp. Lựa chọn đã ghi từ trước (bật hay tắt) được giữ.
+- **Slug** of the project: use exactly the slug other workflows already use for this project
+  (`dev-cli --workflow list`, `dev-cli --kb project`). If there is none, ask: `[a-z0-9-]`, at most 24 characters.
+- **Vault**: company work goes into `work`, private matters into `personal`. When unclear, ask, do not guess.
+- **The switch capture**: onboarding **turns it on**. Bringing a project into the knowledge base means that workflows
+  may prepare knowledge drafts for that project on their own; say this clearly to the user, do not ask a separate
+  question. Every draft still waits for approval. Add `--capture off` only when the user says they want the project
+  folder without workflows writing drafts on their own. A choice recorded earlier (on or off) is kept.
 
-## 3. Kế hoạch, chưa ghi gì
+## 3. The plan, nothing written yet
 
 ```bash
 dev-cli --workflow onboard knowledge --project <slug> --vault <vault> [--capture off] \
-  [--name "<tên hiển thị>"] [--repo <tên repo>]...
+  [--name "<display name>"] [--repo <repository name>]...
 ```
 
-Tên và danh sách repo được lấy từ project cùng slug của các workflow khác khi không nêu. Đọc kế hoạch cho người
-dùng: thư mục, file cấu hình, công tắc (dòng `capture: on|off` và vì sao), bản nháp overview. `Nothing to do`: project đã onboard, sang bước 5 nếu
-overview còn là nháp.
+The name and the list of repositories are taken from the project with the same slug in other workflows when not given.
+Read the plan to the user: folders, configuration files, the switch (the line `capture: on|off` and why), the overview
+draft. `Nothing to do`: the project is already onboarded, go to step 5 if the overview is still a draft.
 
 ## 4. Onboard
 
-Người dùng đồng ý thì chạy lại đúng lệnh đó với `--yes`. Claude Code hỏi lại một lần (hook). Kết quả:
+When the user agrees, run exactly that command again with `--yes`. Claude Code asks once more (hook). The result:
 
-- `02-Projects/<slug>/` và `kb-project.json`;
-- một bản nháp `07-AI-Workspace/Pending-Review/<tên>-overview.md` (loại `project`). Overview chính thức
-  (`02-Projects/<slug>/Overview.md`) chỉ có khi người dùng xuất bản bản nháp.
+- `02-Projects/<slug>/` and `kb-project.json`;
+- a draft `07-AI-Workspace/Pending-Review/<name>-overview.md` (type `project`). The official overview
+  (`02-Projects/<slug>/Overview.md`) exists only when the user publishes the draft.
 
-## 5. Điền bản nháp overview cùng người dùng
+## 5. Fill the overview draft together with the user
 
-Overview là ghi chú đầu tiên một agent đọc về project. Viết ngắn, đúng, có nguồn.
+The overview is the first note an agent reads about the project. Write it short, correct, with sources.
 
-- **Nguồn**: `_project.md` và các report / plan của project trong các workflow khác; ledger knowledge của từng
-  repo (`dev-cli --ledger brief --skill code --sections conventions,build,pitfalls --project <repo>`); ghi chú đã
-  có (`dev-cli --kb search <tên project, tên service>`). Đọc nhiều thì giao subagent chỉ đọc, nhận về tóm tắt.
-- **Các mục** theo template: mục tiêu, miền nghiệp vụ, kiến trúc tổng thể, các service chính (bảng), quyết định
-  quan trọng, vấn đề đang tồn tại, tài liệu chi tiết, tham khảo. Mục chưa có thông tin: hỏi người dùng, hoặc ghi
-  rõ "chưa rõ" thay vì bịa.
-- **Link** `[[...]]` chỉ tới ghi chú đang có (`validate` báo link gãy). Service, bảng, topic đáng có ghi chú
-  riêng: đề nghị viết nháp loại `entity` sau, không viết hàng loạt.
-- **Không đưa vào**: mật khẩu, token, chuỗi kết nối, dữ liệu khách hàng, URL / host / IP nội bộ. Gọi tên hệ
-  thống, không ghi địa chỉ.
-- Sửa bằng Edit trên file nháp (cuộc trò chuyện chính được sửa nháp), hoặc
-  `dev-cli --kb update-draft <nháp> --vault <vault> --body <file>`; thuộc tính bằng `update-draft --domain ... --tag ...`.
+- **Sources**: `_project.md` and the reports / plans of the project in other workflows; the ledger knowledge of each
+  repository (`dev-cli --ledger brief --skill code --sections conventions,build,pitfalls --project <repo>`); existing
+  notes (`dev-cli --kb search <project name, service name>`). With a lot to read, give it to a read-only subagent and
+  get a summary back.
+- **Sections** following the template: goals, business domain, overall architecture, main services (table), key
+  decisions, open problems, detailed documents, references. A section without information: ask the user, or write
+  "unknown" plainly instead of inventing.
+- **Links** `[[...]]` only to notes that exist (`validate` reports a broken link). A service, table or topic that
+  deserves a note of its own: propose writing an `entity` draft later, do not write them in bulk.
+- **Do not put in**: passwords, tokens, connection strings, customer data, internal URLs / hosts / IPs. Name the
+  system, do not write its address.
+- Edit with Edit on the draft file (the main conversation may edit a draft), or
+  `dev-cli --kb update-draft <draft> --vault <vault> --body <file>`; properties with
+  `update-draft --domain ... --tag ...`.
 
-## 6. Đưa vào review, rồi dừng
+## 6. Put it in review, then stop
 
 ```bash
-dev-cli --kb validate <nháp> --vault <vault>            # sửa đến khi không còn lỗi
-dev-cli --kb move-to-review <nháp> --vault <vault>
+dev-cli --kb validate <draft> --vault <vault>            # fix until there is no error
+dev-cli --kb move-to-review <draft> --vault <vault>
 ```
 
-Báo người dùng đường dẫn bản nháp và hai ba dòng nội dung chính. **Dừng.** Xuất bản là việc của người dùng:
-`dev-cli --kb publish <nháp> --vault <vault>` in kế hoạch và mã; chỉ chạy `--confirm <mã>` khi tin nhắn của chính
-người dùng có mã đó (xem skill `knowledge:review`).
+Tell the user the path of the draft and two or three lines of its main content. **Stop.** Publishing is the user's
+task: `dev-cli --kb publish <draft> --vault <vault>` prints the plan and a code; run `--confirm <code>` only when the
+user's own message contains that code (see the skill `knowledge:review`).
 
-## 7. Đồng bộ vault
+## 7. Sync the vault
 
-Khi người dùng muốn đẩy: agent `obsidian-vault:vault-syncer` (hoặc `dev-workflow:vault-sync` khi đang trong một
-task dev-workflow), chạy nền, một lần. Conflict thì người dùng chọn.
-Mỗi vault là một repo git riêng: vault không phải vault mặc định thì nêu thư mục vault cho `vault-syncer`
-(`--vault`); `dev-workflow:vault-sync` đồng bộ mọi vault.
+When the user wants to push: the agent `obsidian-vault:vault-syncer` (or `dev-workflow:vault-sync` while in a
+dev-workflow task), in the background, once. On a conflict the user chooses.
+Each vault is its own git repository: for a vault that is not the default one, give the vault folder to `vault-syncer`
+(`--vault`); `dev-workflow:vault-sync` syncs every vault.
 
-## Không làm
+## Do not
 
-- Không chạy `onboard knowledge --yes`, `--capture on|off`, `publish`, `reject` khi người dùng chưa nói.
-- Không tự tạo thư mục trong `02-Projects/`, không Write / Edit `kb-project.json`, `kb.json`, `Overview.md`.
-- Không lấy mã xác nhận từ kết quả lệnh; không giao việc ghi cho subagent.
+- Do not run `onboard knowledge --yes`, `--capture on|off`, `publish`, `reject` when the user has not said so.
+- Do not create a folder in `02-Projects/` yourself, do not Write / Edit `kb-project.json`, `kb.json`, `Overview.md`.
+- Do not take the confirmation code from command output; do not delegate a write to a subagent.

@@ -1,70 +1,70 @@
 # Canva flow
 
-Canva MCP server chính thức: `https://mcp.canva.com/mcp` (HTTP, OAuth). Plugin này khai báo nó
-trong `.mcp.json` với tên `canva`. Danh sách công cụ do Canva quyết định và có thể đổi; tên dưới
-đây là tên đang thấy, luôn đối chiếu với công cụ thực có trong phiên.
+Official Canva MCP server: `https://mcp.canva.com/mcp` (HTTP, OAuth). This plugin declares it
+in `.mcp.json` under the name `canva`. The list of tools is decided by Canva and can change; the names below
+are the ones seen now, always compare them with the tools that really exist in the session.
 
-## 1. Tìm công cụ Canva trong phiên
+## 1. Finding the Canva tools in the session
 
-Công cụ Canva có thể đến từ hai nguồn:
+Canva tools can come from two sources:
 
-| Nguồn | Tên công cụ |
+| Source | Tool name |
 |---|---|
-| plugin này | `mcp__plugin_canva-slides_canva__<tool>` |
-| connector Canva của claude.ai | `mcp__claude_ai_Canva__<tool>` |
+| this plugin | `mcp__plugin_canva-slides_canva__<tool>` |
+| the Canva connector of claude.ai | `mcp__claude_ai_Canva__<tool>` |
 
-Khi tài khoản claude.ai có connector Canva, Claude Code ẩn server của plugin vì trùng URL; khi đó
-chỉ có `mcp__claude_ai_Canva__*`. Dùng nguồn nào đang kết nối được; chỉ dùng **một** nguồn cho cả
-deck (hai nguồn có thể đăng nhập hai tài khoản Canva khác nhau).
+When the claude.ai account has a Canva connector, Claude Code hides the plugin's server because the URL is the same; then
+there is only `mcp__claude_ai_Canva__*`. Use whichever source can connect; use **one** source for the whole
+deck (the two sources may be signed in to two different Canva accounts).
 
-Chưa kết nối (chỉ thấy công cụ `authenticate`/`complete_authentication`, hoặc gọi bị lỗi xác thực):
-dừng phần Canva, nói người dùng gõ `/mcp`, chọn server Canva đang hiện (`claude.ai Canva` hoặc
-`plugin:canva-slides:canva`) → Authenticate, đăng nhập Canva trên trình duyệt, rồi chạy lại. Trong
-lúc chờ, outline vẫn dùng được.
+Not connected (only the `authenticate`/`complete_authentication` tools are visible, or a call fails on authentication):
+stop the Canva part, tell the user to type `/mcp`, choose the Canva server that is shown (`claude.ai Canva` or
+`plugin:canva-slides:canva`) → Authenticate, sign in to Canva in the browser, then run again. Meanwhile
+the outline can still be used.
 
-## 2. Sinh deck
+## 2. Generating the deck
 
-1. (Tuỳ chọn) `list-brand-kits` nếu người dùng muốn dùng brand kit. Lỗi hoặc rỗng (brand kit cần
-   gói Enterprise) → bỏ qua, không hỏi lại.
-2. Lấy prompt từ outline:
+1. (Optional) `list-brand-kits` if the user wants to use a brand kit. An error or an empty list (brand kits need
+   the Enterprise plan) → skip, do not ask again.
+2. Get the prompt from the outline:
 
    ```bash
-   python3 "<thư mục skill>/scripts/outline_check.py" --prompt slides/<file>.md
+   python3 "<skill folder>/scripts/outline_check.py" --prompt slides/<file>.md
    ```
 
-   Lệnh từ chối (exit 1) khi outline còn `error`. Prompt gồm tiêu đề, người nghe, mục tiêu, ngôn
-   ngữ, và từng slide (tiêu đề + ý + gợi ý hình). Speaker notes không nằm trong prompt.
-3. `generate-design` với loại `presentation` và prompt trên (thêm `brand_kit_id` nếu có). Công cụ trả
-   về một job và vài candidate có ảnh xem trước/URL.
-   - Nếu phiên có công cụ chuyên cho presentation (ví dụ tên chứa `outline` hoặc `presentation`),
-     đọc mô tả của nó và ưu tiên dùng, vì nó giữ đúng cấu trúc slide hơn.
-   - Prompt bị từ chối vì dài: rút ý (giữ tiêu đề slide), không cắt mất slide.
-4. Cho người dùng xem các candidate (link xem trước) và để họ chọn.
-5. `create-design-from-candidate` với job và candidate đã chọn → design id + link chỉnh sửa.
+   The command refuses (exit 1) while the outline still has an `error`. The prompt holds title, audience, goal,
+   language, and each slide (title + points + visual hint). Speaker notes are not in the prompt.
+3. `generate-design` with the type `presentation` and the prompt above (plus `brand_kit_id` if there is one). The tool returns
+   a job and a few candidates with preview images/URLs.
+   - If the session has a tool made for presentations (for example a name containing `outline` or `presentation`),
+     read its description and prefer it, because it keeps the slide structure better.
+   - The prompt is refused as too long: trim points (keep the slide titles), do not cut slides.
+4. Show the user the candidates (preview links) and let them choose.
+5. `create-design-from-candidate` with the job and the chosen candidate → design id + edit link.
 
-## 3. Đối chiếu và sửa
+## 3. Compare and fix
 
-1. `get-design-pages` (số trang) và `get-design-content` (chữ trên từng trang). So với outline:
-   slide thiếu, tiêu đề bị đổi nghĩa, số liệu sai, chữ tiếng Việt mất dấu.
-2. Có bộ công cụ chỉnh sửa (`start-editing-transaction`, `perform-editing-operations`,
-   `commit-editing-transaction`, `cancel-editing-transaction` hoặc tương tự):
-   - mở transaction, sửa chữ cho khớp outline (và speaker notes nếu công cụ hỗ trợ);
-   - liệt kê thay đổi cho người dùng, **commit** khi họ đồng ý; lỗi giữa chừng → **cancel**, không để
-     transaction treo.
-3. Không có công cụ chỉnh sửa: liệt kê chỗ cần sửa theo số trang để người dùng sửa trong Canva.
-4. `get-presenter-notes` để kiểm tra speaker notes nếu cần.
+1. `get-design-pages` (page count) and `get-design-content` (the text on each page). Compare with the outline:
+   missing slides, titles whose meaning changed, wrong figures, Vietnamese text that lost its diacritics.
+2. With an editing tool set (`start-editing-transaction`, `perform-editing-operations`,
+   `commit-editing-transaction`, `cancel-editing-transaction` or similar):
+   - open a transaction, fix the text to match the outline (and speaker notes if the tool supports it);
+   - list the changes for the user, **commit** when they agree; an error halfway → **cancel**, do not leave a
+     transaction hanging.
+3. Without an editing tool: list what needs fixing by page number so that the user fixes it in Canva.
+4. `get-presenter-notes` to check the speaker notes if needed.
 
-## 4. Xuất
+## 4. Export
 
-`get-export-formats` cho design → `export-design` với định dạng người dùng chọn (`pdf`, `pptx`,
-`png`, ...). Công cụ trả về URL tải có hạn: tải ngay về máy (`curl -fL -o <file> "<url>"`), không
-dán URL đó vào tài liệu hay git. Chi tiết: skill `export`.
+`get-export-formats` for the design → `export-design` with the format the user chooses (`pdf`, `pptx`,
+`png`, ...). The tool returns a download URL that expires: download it to the machine right away (`curl -fL -o <file> "<url>"`), do not
+paste that URL into a document or git. Details: skill `export`.
 
-## Giới hạn đã biết
+## Known limits
 
-- Sinh design có giới hạn tần suất (khoảng 20 lần/phút): không gọi lặp tự động khi lỗi.
-- Resize cần Canva Pro trở lên; brand kit, brand template, autofill cần Enterprise; gói Free xuất
-  chất lượng tiêu chuẩn.
-- `upload-asset-from-url` và `import-design-from-url` cần URL công khai HTTPS; file trên máy không
-  đưa lên trực tiếp được.
-- Canva sinh nội dung theo cách của nó: luôn đối chiếu ở bước 3, đừng giả định nó giữ nguyên chữ.
+- Design generation is rate limited (about 20 per minute): do not retry automatically on errors.
+- Resize needs Canva Pro or higher; brand kits, brand templates, autofill need Enterprise; the Free plan exports
+  at standard quality.
+- `upload-asset-from-url` and `import-design-from-url` need a public HTTPS URL; a file on the machine cannot be
+  uploaded directly.
+- Canva generates content its own way: always compare in step 3, do not assume it keeps the text.

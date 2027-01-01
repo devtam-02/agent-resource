@@ -78,19 +78,19 @@ PLATFORM_VERSION_RE = re.compile(r"(?i)spring[-.]?boot|java|jdk|kotlin")
 # ---------------------------------------------------------------- sensitive areas
 
 AREA_WORDS = (
-    ("tiền/giá", {"payment", "payments", "refund", "wallet", "balance", "settle", "settlement", "invoice",
-                  "billing", "fee", "fees", "pricing", "price", "prices", "charge", "money", "budget", "cashback"}),
-    ("gửi ra ngoài", {"mail", "email", "sms", "otp", "notification", "notifications", "notify", "notifier",
-                      "fcm", "firebase", "zalo"}),
-    ("job định kỳ", {"scheduler", "cron", "job", "jobs", "quartz"}),
+    ("money/price", {"payment", "payments", "refund", "wallet", "balance", "settle", "settlement", "invoice",
+                     "billing", "fee", "fees", "pricing", "price", "prices", "charge", "money", "budget", "cashback"}),
+    ("outbound messages", {"mail", "email", "sms", "otp", "notification", "notifications", "notify", "notifier",
+                           "fcm", "firebase", "zalo"}),
+    ("scheduled job", {"scheduler", "cron", "job", "jobs", "quartz"}),
 )
 AREA_LINE_RULES = (
-    ("phân quyền", re.compile(r"permitAll\s*\(|hasRole|hasAnyRole|hasAuthority|hasAnyAuthority|@PreAuthorize"
-                              r"|@Secured|@RolesAllowed")),
-    ("job định kỳ", re.compile(r"@Scheduled\b|@SchedulerLock\b|\bcron\s*=")),
-    ("xóa dữ liệu", re.compile(r"\.(?:delete|deleteAll|deleteBy\w*|deleteAllBy\w*|deleteInBatch|deleteAllInBatch"
-                               r"|removeBy\w*)\s*\(|(?i:\bdelete\s+from\b|\btruncate\s+table\b)")),
-    ("gửi ra ngoài", re.compile(r"JavaMailSender|\bsend(?:Mail|Email|Sms|Otp|Notification|Push)\w*\s*\(")),
+    ("authorization", re.compile(r"permitAll\s*\(|hasRole|hasAnyRole|hasAuthority|hasAnyAuthority|@PreAuthorize"
+                                 r"|@Secured|@RolesAllowed")),
+    ("scheduled job", re.compile(r"@Scheduled\b|@SchedulerLock\b|\bcron\s*=")),
+    ("data deletion", re.compile(r"\.(?:delete|deleteAll|deleteBy\w*|deleteAllBy\w*|deleteInBatch|deleteAllInBatch"
+                                 r"|removeBy\w*)\s*\(|(?i:\bdelete\s+from\b|\btruncate\s+table\b)")),
+    ("outbound messages", re.compile(r"JavaMailSender|\bsend(?:Mail|Email|Sms|Otp|Notification|Push)\w*\s*\(")),
 )
 DELETE_KINDS = {"sql-drop", "sql-truncate", "sql-delete-no-where", "lb-delete", "lb-drop", "lb-drop-guarded"}
 
@@ -107,13 +107,13 @@ def run(repo, args, check=True):
 
 def check_repo(repo):
     if not run(repo, ["rev-parse", "--git-dir"], check=False).strip():
-        raise ps.ScanError(f"không phải git repository: {os.path.abspath(repo)}")
+        raise ps.ScanError(f"not a git repository: {os.path.abspath(repo)}")
 
 
 def resolve_branch(repo, name):
     name = (name or "").strip()
     if not name:
-        raise ps.ScanError("tên nhánh rỗng")
+        raise ps.ScanError("empty branch name")
     candidates = [name]
     if not name.startswith(("origin/", "refs/")) and name != "HEAD" and not re.fullmatch(r"[0-9a-f]{7,40}", name):
         candidates.insert(0, f"origin/{name}")
@@ -121,7 +121,7 @@ def resolve_branch(repo, name):
         sha = run(repo, ["rev-parse", "--verify", "--quiet", f"{ref}^{{commit}}"], check=False).strip()
         if sha:
             return ref, sha
-    raise ps.ScanError(f"không tìm thấy nhánh {name} (thử: git fetch origin {name})")
+    raise ps.ScanError(f"branch not found: {name} (try: git fetch origin {name})")
 
 
 def parse_log(text):
@@ -211,14 +211,16 @@ def message_findings(path, added, removed):
     out = []
     if gone:
         out.append(ps.finding("medium", "message-field-removed", path, None,
-                              f"lớp message bỏ hoặc đổi tên field ({', '.join(gone[:8])}): producer và consumer "
-                              "deploy lệch thời điểm sẽ lỗi deserialize"))
+                              f"message class removed or renamed a field ({', '.join(gone[:8])}): producer and "
+                              "consumer deployed at different times will fail to deserialize"))
     if changed:
         out.append(ps.finding("medium", "message-field-changed", path, None,
-                              f"lớp message đổi khai báo field ({', '.join(changed[:8])}): kiểm tra đổi kiểu"))
+                              f"message class changed a field declaration ({', '.join(changed[:8])}): check for a "
+                              "type change"))
     if fresh and not gone and not changed:
         out.append(ps.finding("info", "message-field-added", path, None,
-                              f"lớp message thêm field ({', '.join(fresh[:8])}): consumer bản cũ phải bỏ qua field lạ"))
+                              f"message class added a field ({', '.join(fresh[:8])}): old consumers must ignore "
+                              "unknown fields"))
     return out
 
 
@@ -227,8 +229,8 @@ def build_findings(path, added, removed):
     for line_no, text in added:
         if SNAPSHOT_RE.search(text):
             out.append(ps.finding("medium", "dependency-snapshot", path, line_no,
-                                  "phụ thuộc -SNAPSHOT trên nhánh phát hành: build không tái lập; chốt bản release "
-                                  "trước production"))
+                                  "-SNAPSHOT dependency on the release branch: the build is not reproducible; pin a "
+                                  "release before production"))
     if path.endswith("pom.xml"):
         rx, search = POM_VERSION_RE, True
     elif path.endswith(".toml"):
@@ -251,9 +253,9 @@ def build_findings(path, added, removed):
         if before == value:
             continue
         platform = PLATFORM_VERSION_RE.search(name) is not None
-        detail = f"`{name}`: {before} → {value}" if before else f"`{name}` = {value} (mới)"
+        detail = f"`{name}`: {before} → {value}" if before else f"`{name}` = {value} (new)"
         if platform:
-            detail += "; đổi nền tảng: build và chạy lại toàn bộ test"
+            detail += "; platform change: rebuild and rerun all tests"
         out.append(ps.finding("medium" if platform else "info", "version-changed", path, line_no, detail))
     return out
 
@@ -268,11 +270,12 @@ def extra_findings(path, added, removed, cats, target_envs):
         side, env = env_side(path, target_envs)
         if side == "target":
             out.append(ps.finding("medium", "config-target-env-file", path, None,
-                                  f"file cấu hình riêng `{env}` đổi: có hiệu lực trên môi trường đích ngay khi deploy"))
+                                  f"`{env}`-specific config file changed: takes effect on the target environment as "
+                                  "soon as it is deployed"))
         elif side == "source":
             out.append(ps.finding("info", "config-source-env-file", path, None,
-                                  f"file cấu hình riêng `{env}`: không chạy trên môi trường đích; thay đổi tương ứng "
-                                  "cho đích (nếu cần) phải nằm ở file khác hoặc repo cấu hình"))
+                                  f"`{env}`-specific config file: does not run on the target environment; the matching "
+                                  "change for the target (if needed) must be in another file or the config repo"))
         if ps.CONFIG_TEXT_RE.search(path) and side != "source":
             for line_no, text in added:
                 key, value = key_value(path, text)
@@ -282,11 +285,11 @@ def extra_findings(path, added, removed, cats, target_envs):
                     for name in PLACEHOLDER_RE.findall(value):
                         if "${" + name + "}" not in removed_text:
                             required.append({"key": name.strip(), "file": path, "line": line_no,
-                                             "how": f"giá trị của `{key}`"})
+                                             "how": f"value of `{key}`"})
                 if side is None and "${" not in value and STAGING_VALUE_RE.search(value):
                     out.append(ps.finding("medium", "config-staging-value", path, line_no,
-                                          f"`{key}` có giá trị giống staging/dev/localhost trong file dùng chung: "
-                                          "chạy cả trên môi trường đích (giá trị không in ra)"))
+                                          f"`{key}` has a staging/dev/localhost-like value in a shared file: it also "
+                                          "runs on the target environment (the value is not printed)"))
     if path.endswith(".java"):
         for line_no, text in added:
             for name in VALUE_ANNOTATION_RE.findall(text):
@@ -294,13 +297,13 @@ def extra_findings(path, added, removed, cats, target_envs):
                     required.append({"key": name.strip(), "file": path, "line": line_no, "how": "@Value"})
             if TOPIC_DECL_RE.search(text):
                 out.append(ps.finding("info", "kafka-topic-declared", path, line_no,
-                                      "topic khai báo trong code (NewTopic/TopicBuilder): cụm tắt auto-create hoặc "
-                                      "thiếu quyền thì app lỗi khi khởi động"))
+                                      "topic declared in code (NewTopic/TopicBuilder): if the cluster has auto-create "
+                                      "off or permission is missing, the app fails at startup"))
         if MESSAGE_PATH_RE.search(path) and not NOT_MESSAGE_RE.search(path):
             out.extend(message_findings(path, added, removed))
     if SCHEMA_FILE_RE.search(path):
         out.append(ps.finding("medium", "message-schema-changed", path, None,
-                              "schema message đổi: kiểm tra tương thích ngược giữa producer và consumer"))
+                              "message schema changed: check backward compatibility between producer and consumer"))
     if "build" in cats:
         out.extend(build_findings(path, added, removed))
     return out, required
@@ -325,9 +328,9 @@ def areas_of(path, added, removed, cats, kinds):
             if any(rx.search(t) for t in lines):
                 out.add(label)
     if "security" in cats:
-        out.add("phân quyền")
+        out.add("authorization")
     if kinds & DELETE_KINDS:
-        out.add("xóa dữ liệu")
+        out.add("data deletion")
     return out
 
 
@@ -381,7 +384,7 @@ def packaged_keys(repo, rev, target_envs):
 
 def trial_merge(repo, target_sha, source_sha):
     if ps.git_version(repo) < (2, 38):
-        return {"status": "unknown", "tree": None, "conflicts": [], "reason": "git < 2.38 không có merge-tree --write-tree"}
+        return {"status": "unknown", "tree": None, "conflicts": [], "reason": "git < 2.38 has no merge-tree --write-tree"}
     proc = subprocess.run(
         ["git", "-C", repo, "merge-tree", "--write-tree", "--name-only", "--no-messages", target_sha, source_sha],
         capture_output=True, text=True, encoding="utf-8", errors="replace",
@@ -431,8 +434,9 @@ def analyze_change(repo, frm, to, target_sha, merge_base, source_sha, conflicts,
             findings.extend(ps.changelog_index_findings(repo, to, f, patches[f["path"]]))
         elif f["status"] in ("M", "D"):
             findings.append(ps.finding("high", "migration-existing-changed", f["path"], None,
-                                       "migration đã có trên nhánh đích bị sửa hoặc xóa: đổi checksum, môi trường "
-                                       "đã chạy sẽ lỗi khi khởi động; tạo migration mới thay vì sửa"))
+                                       "a migration already on the target branch was edited or deleted: the checksum "
+                                       "changes and environments that ran it fail at startup; add a new migration "
+                                       "instead of editing"))
     findings.extend(ps.flyway_findings(repo, target_sha, to, files))
     findings.extend(ps.not_included_findings(repo, to, files))
 
@@ -446,14 +450,14 @@ def analyze_change(repo, frm, to, target_sha, merge_base, source_sha, conflicts,
         if r["key"] not in uncovered:
             uncovered.append(r["key"])
         findings.append(ps.finding("medium", "config-required-key", r["file"], r["line"],
-                                   f"`{r['key']}` ({r['how']}) không có default và không có trong config đóng gói: "
-                                   "môi trường đích phải khai báo, thiếu thì app không khởi động"))
+                                   f"`{r['key']}` ({r['how']}) has no default and is not in the packaged config: "
+                                   "the target environment must define it, or the app does not start"))
 
     kinds = {x["kind"] for x in findings}
     if "kafka-offset-earliest" in kinds and kinds & {"kafka-group-changed", "kafka-listener"}:
         findings.append(ps.finding("high", "kafka-replay-risk", "-", None,
-                                   "consumer/group mới cùng auto-offset-reset=earliest: lần chạy đầu đọc lại toàn bộ "
-                                   "lịch sử topic còn trong retention; chốt offset trước khi deploy"))
+                                   "new consumer/group together with auto-offset-reset=earliest: the first run reads "
+                                   "again all topic history still in retention; fix the offsets before deploying"))
     findings.sort(key=lambda x: (ps.SEVERITY_ORDER[x["severity"]], x["file"], x["line"] or 0))
     findings = ps.collapse(findings)
 
@@ -537,7 +541,7 @@ def classify(src, tgt, ids=None):
         same = by_subject.get(norm_subject(c["subject"]), [])
         if c["mark"] == "=":
             pair = take(by_patch.get(ids.get(c["sha"]), [])) or take([t for t in same if t["mark"] == "="])
-            already.append({**brief(c), "how": "cùng nội dung", "target": pair["short"] if pair else None})
+            already.append({**brief(c), "how": "same content", "target": pair["short"] if pair else None})
             continue
         pair = take([t for ref, t in picked if c["sha"].startswith(ref)])
         if pair:
@@ -598,7 +602,7 @@ def compare(repo, source="staging", target="release", dialect_flag="auto", merge
     target_ref, target_sha = resolve_branch(repo, target)
     merge_base = run(repo, ["merge-base", target_sha, source_sha], check=False).strip()
     if not merge_base:
-        raise ps.ScanError("hai nhánh không có commit chung")
+        raise ps.ScanError("the two branches have no common commit")
     dialect, dialect_source = ps.resolve_dialect(repo, source_sha, dialect_flag)
     ctx = {"dialect": dialect}
     target_envs = tuple(e.lower() for e in target_envs)
@@ -859,7 +863,7 @@ def main(argv=None):
         print(f"branch_compare: {exc}", file=sys.stderr)
         return 2
     except OSError as exc:
-        print(f"branch_compare: không ghi được {written}: {exc.strerror or exc}", file=sys.stderr)
+        print(f"branch_compare: cannot write {written}: {exc.strerror or exc}", file=sys.stderr)
         return 2
 
     if args.format == "text":

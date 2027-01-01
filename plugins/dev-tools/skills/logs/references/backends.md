@@ -1,111 +1,111 @@
-# Backend log và tên trường
+# Log backends and field names
 
-Mỗi môi trường có thể nằm trên một Kibana/Elasticsearch khác nhau, với **schema log khác nhau**.
-Script không biết trước gì cả: mọi thứ đọc từ `~/.dev-cli/.env` (`DEV_CLI_HOME` đổi thư mục).
+Each environment may sit on a different Kibana/Elasticsearch, with a **different log schema**.
+The script knows nothing in advance: everything is read from `~/.dev-cli/.env` (`DEV_CLI_HOME` changes the folder).
 
-## Chọn backend theo môi trường
+## Choosing the backend by environment
 
-`APP_LOGS_BACKENDS` ánh xạ môi trường → tiền tố khối cấu hình. Mặc định `staging:staging`:
+`APP_LOGS_BACKENDS` maps environment → configuration block prefix. Default `staging:staging`:
 
-| Môi trường | Khối cấu hình |
+| Environment | Configuration block |
 |---|---|
 | `staging` | `APP_LOGS_STAGING_*` |
-| mọi môi trường khác (`uat`, `production`, ...) | `APP_LOGS_*` |
+| every other environment (`uat`, `production`, ...) | `APP_LOGS_*` |
 
-Thiếu khóa nào trong khối riêng thì lấy từ khối `APP_LOGS_*`, rồi mới tới giá trị mặc định. Muốn
-tách thêm một backend nữa: `APP_LOGS_BACKENDS=staging:staging,production:prod` → production đọc
+A key missing in its own block is taken from the `APP_LOGS_*` block, and only then the default value. To
+split off one more backend: `APP_LOGS_BACKENDS=staging:staging,production:prod` → production reads
 `APP_LOGS_PROD_*`.
 
-`APP_LOGS_ENV_ALIASES` (mặc định `prod:production,stg:staging,uat:uat`) đổi tên người dùng gõ
-thành tên môi trường thật.
+`APP_LOGS_ENV_ALIASES` (default `prod:production,stg:staging,uat:uat`) turns the name the user types
+into the real environment name.
 
-## Khóa của một backend
+## Keys of a backend
 
-| Khóa | Mặc định | Ý nghĩa |
+| Key | Default | Meaning |
 |---|---|---|
-| `URL` | — | gốc của Kibana (chế độ `kibana`) hoặc của Elasticsearch (chế độ `elasticsearch`) |
-| `INDEX` | — | index pattern, ví dụ `app-logs-*`, `staging-*` |
-| `USER`, `PASSWORD` | — | HTTP Basic; bỏ trống nếu backend mở |
-| `CA_BUNDLE` | — | file PEM của CA nội bộ, khi host dùng chứng chỉ tự ký |
-| `MODE` | `kibana` | `kibana` = gọi qua `/api/console/proxy`; `elasticsearch` = gọi thẳng `_search` |
-| `INSTANCE_TEMPLATE` | `{env}-{service}` | cách ghép giá trị instance |
-| `INSTANCE_MATCH` | `phrase` | `phrase` khi trường instance là `text`, `term` khi là `keyword` |
-| `FIELD_INSTANCE` | `kubernetes.labels.app_kubernetes_io/instance` | trường lọc service |
-| `FIELD_LEVEL` | `level` | mức log (`log.level` ở schema ECS) |
-| `FIELD_POD` | `kubernetes.pod_name` | tên pod |
-| `FIELD_MESSAGE` | `message` | nội dung |
-| `FIELD_LOGGER` | `class` | tên logger/class (`log.logger` ở schema ECS) |
-| `FIELD_IMAGE` | `kubernetes.container_image` | image đang chạy |
-| `FIELD_TIME` | `@timestamp` | trường thời gian |
-| `NOISE` | `actuator` | các cụm từ bị loại khỏi message, cách nhau bằng dấu phẩy |
+| `URL` | — | the root of Kibana (mode `kibana`) or of Elasticsearch (mode `elasticsearch`) |
+| `INDEX` | — | index pattern, e.g. `app-logs-*`, `staging-*` |
+| `USER`, `PASSWORD` | — | HTTP Basic; leave empty when the backend is open |
+| `CA_BUNDLE` | — | PEM file of the internal CA, when the host uses a self-signed certificate |
+| `MODE` | `kibana` | `kibana` = call through `/api/console/proxy`; `elasticsearch` = call `_search` directly |
+| `INSTANCE_TEMPLATE` | `{env}-{service}` | how the instance value is built |
+| `INSTANCE_MATCH` | `phrase` | `phrase` when the instance field is `text`, `term` when it is `keyword` |
+| `FIELD_INSTANCE` | `kubernetes.labels.app_kubernetes_io/instance` | field that filters the service |
+| `FIELD_LEVEL` | `level` | log level (`log.level` in the ECS schema) |
+| `FIELD_POD` | `kubernetes.pod_name` | pod name |
+| `FIELD_MESSAGE` | `message` | content |
+| `FIELD_LOGGER` | `class` | logger/class name (`log.logger` in the ECS schema) |
+| `FIELD_IMAGE` | `kubernetes.container_image` | running image |
+| `FIELD_TIME` | `@timestamp` | time field |
+| `NOISE` | `actuator` | phrases excluded from the message, separated by commas |
 
-Tên đầy đủ là tiền tố + khóa: `APP_LOGS_INDEX`, `APP_LOGS_STAGING_FIELD_LEVEL`... Biến môi trường
-cùng tên thắng giá trị trong file, dùng cho một lần chạy.
+The full name is prefix + key: `APP_LOGS_INDEX`, `APP_LOGS_STAGING_FIELD_LEVEL`... An environment variable
+with the same name wins over the value in the file, for one run.
 
-## Tìm đúng tên trường
+## Finding the right field names
 
 ```bash
 python3 scripts/app_logs.py fields <service> --env <env>
 ```
 
-In ra một document thật của index cùng toàn bộ tên trường. Đối chiếu với các khóa `FIELD_*`.
+Prints one real document of the index with all its field names. Compare them with the `FIELD_*` keys.
 
-Hai cái bẫy:
+Two traps:
 
-- **Trường `text` không gom nhóm được.** Elasticsearch không báo lỗi, chỉ trả về **0 nhóm**. Khi
-  `summary`/`pods` in cảnh báo `field '...' grouped nothing although there are lines`, phải đổi
-  sang trường con `.keyword` (ví dụ `kubernetes.pod_name.keyword`).
-- **Trường `keyword` không khớp bằng `match_phrase` nếu giá trị có dấu gạch nối.** Ngược lại,
-  `term` trên trường `text` cũng trả về 0 kết quả mà không báo lỗi. Đó là ý nghĩa của
-  `INSTANCE_MATCH`: `phrase` cho `text`, `term` cho `keyword`.
+- **A `text` field cannot be grouped.** Elasticsearch raises no error, it just returns **0 groups**. When
+  `summary`/`pods` print the warning `field '...' grouped nothing although there are lines`, switch
+  to the `.keyword` sub-field (e.g. `kubernetes.pod_name.keyword`).
+- **A `keyword` field does not match with `match_phrase` when the value has hyphens.** The other way round,
+  `term` on a `text` field also returns 0 results without an error. That is what
+  `INSTANCE_MATCH` is for: `phrase` for `text`, `term` for `keyword`.
 
-Hai trường hợp đã gặp:
+Two cases met so far:
 
 | | Backend A | Backend B |
 |---|---|---|
-| instance | `...app_kubernetes_io/instance` là `text` → `INSTANCE_MATCH=phrase` | `...app_kubernetes_io/instance.keyword` → `INSTANCE_MATCH=term` |
+| instance | `...app_kubernetes_io/instance` is `text` → `INSTANCE_MATCH=phrase` | `...app_kubernetes_io/instance.keyword` → `INSTANCE_MATCH=term` |
 | level | `level` | `log.level` |
 | logger | `class` | `log.logger` |
 
-## Chứng chỉ nội bộ
+## Internal certificates
 
-Host HTTPS dùng chứng chỉ do CA nội bộ cấp sẽ lỗi TLS (exit 5). Lấy chuỗi chứng chỉ của CA đó rồi
-khai đường dẫn:
+An HTTPS host using a certificate issued by an internal CA fails TLS (exit 5). Get that CA's certificate chain
+and declare its path:
 
 ```bash
 APP_LOGS_STAGING_CA_BUNDLE=~/.dev-cli/ca/internal-ca.pem
 ```
 
-**Không** dùng `curl -k` hay tắt xác thực chứng chỉ: log đi qua mạng nội bộ vẫn là dữ liệu sản xuất.
+**Do not** use `curl -k` or turn certificate verification off: logs crossing an internal network are still production data.
 
-## Tổng số dòng
+## Total line count
 
-`hits.total` của Elasticsearch dừng ở 10000 trừ khi `track_total_hits` bật — script đã bật, nhưng
-khoảng thời gian rộng vẫn làm query nặng. Thu hẹp bằng `--since` trước khi tăng `--scan`.
+Elasticsearch's `hits.total` stops at 10000 unless `track_total_hits` is on — the script turns it on, but
+a wide time range still makes the query heavy. Narrow with `--since` before raising `--scan`.
 
-## Gom nhóm lỗi
+## Grouping errors
 
-`errors` và `summary` thay các phần biến thiên trong message (UUID, số, thời gian, chuỗi trong
-nháy kép, chuỗi hex dài) bằng ký hiệu rồi gom theo kết quả đó. Hai hệ quả:
+`errors` and `summary` replace the variable parts of a message (UUIDs, numbers, times, strings in
+double quotes, long hex strings) with placeholders and group by the result. Two consequences:
 
-- Cùng một lỗi với id khác nhau → **một nhóm**: cột `Count` là số lần lặp, không phải số lỗi khác nhau.
-- Message dựng hoàn toàn từ biến thì gom nhầm. Nhìn cột `Message` (một mẫu thật) trước khi kết luận.
+- The same error with different ids → **one group**: the `Count` column is the number of repeats, not the number of different errors.
+- A message built entirely from variables is grouped wrongly. Look at the `Message` column (a real sample) before concluding.
 
-Chỉ `--scan` dòng mới nhất (mặc định 500) được gom; dòng cuối phần in nói rõ khi số dòng thật lớn hơn.
+Only the newest `--scan` lines (default 500) are grouped; the last line of the output says so when the real line count is larger.
 
-## HTTP thường và CA nội bộ
+## Plain HTTP and internal CA
 
-- URL `http://...` được chấp nhận nguyên trạng: không có TLS thì không cần `CA_BUNDLE`.
-- URL `https://...` với chứng chỉ do CA nội bộ cấp (lỗi `CERTIFICATE_VERIFY_FAILED ... self-signed
-  certificate in certificate chain`, exit 5): khai `APP_LOGS_<BLOCK>_CA_BUNDLE` trỏ tới file PEM của
-  CA đó. Không bao giờ tắt kiểm tra chứng chỉ.
+- A URL `http://...` is accepted as it is: without TLS no `CA_BUNDLE` is needed.
+- A URL `https://...` with a certificate issued by an internal CA (error `CERTIFICATE_VERIFY_FAILED ... self-signed
+  certificate in certificate chain`, exit 5): declare `APP_LOGS_<BLOCK>_CA_BUNDLE` pointing to that CA's
+  PEM file. Never turn certificate checking off.
 
-## Gộp cấu hình từ script riêng
+## Merging configuration from your own script
 
-Cấu hình kiểu `KIBANA_URL` / `KIBANA_USER` / `KIBANA_PASSWORD` / `INDEX_PATTERN` của một script đọc
-log khác tương ứng thẳng với một block ở đây: `APP_LOGS_<BLOCK>_URL` (bỏ dấu `/` cuối),
-`_USER`, `_PASSWORD`, `_INDEX`, `MODE=kibana` nếu script đó gọi `/api/console/proxy`. Môi trường nào
-dùng block nào thì khai trong `APP_LOGS_BACKENDS` (trang Cài đặt của `dev-cli web` tự làm việc này).
-- Python 3.13+ bật `VERIFY_X509_STRICT` mặc định và từ chối CA nội bộ không có `keyUsage`
-  (`CA cert does not include key usage extension`). Với CA khai trong `CA_BUNDLE`, script bỏ riêng
-  cờ đó; chuỗi chứng chỉ và tên host vẫn được kiểm tra.
+A configuration like `KIBANA_URL` / `KIBANA_USER` / `KIBANA_PASSWORD` / `INDEX_PATTERN` of another
+log-reading script maps directly onto one block here: `APP_LOGS_<BLOCK>_URL` (drop the trailing `/`),
+`_USER`, `_PASSWORD`, `_INDEX`, `MODE=kibana` if that script calls `/api/console/proxy`. Which environment
+uses which block is declared in `APP_LOGS_BACKENDS` (the Settings page of `dev-cli web` does this itself).
+- Python 3.13+ turns `VERIFY_X509_STRICT` on by default and rejects an internal CA without `keyUsage`
+  (`CA cert does not include key usage extension`). For a CA declared in `CA_BUNDLE`, the script drops just
+  that flag; the certificate chain and the host name are still checked.

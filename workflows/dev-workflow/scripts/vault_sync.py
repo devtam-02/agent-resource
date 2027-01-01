@@ -48,6 +48,8 @@ NEVER_STAGE_PARTS = (".git/", ".obsidian/plugins/git-vault-sync/")
 NEVER_STAGE_PATTERNS = ("*/.obsidian/plugins/*/data.json",)
 LOCK_WAIT = 15
 VAULT_INFO_TIMEOUT = 60
+#: Start of vault.py's pull line when commits came in; the installed obsidian-vault may be the older one.
+PULLED = ("pull: pulled", "pull: đã kéo")
 
 
 def find_vault_py():
@@ -137,19 +139,20 @@ def fallback(v, root, reason):
     """Commit and push with git. ``root``: the top of the vault's repository. -> (exit code, one line)."""
     os.environ["GIT_TERMINAL_PROMPT"] = "0"
     if not v.is_git(root):
-        return 6, f"chưa đồng bộ ({reason}); vault không phải git repo nên không tự commit được"
+        return 6, f"not synced ({reason}); the vault is not a git repository, so it cannot be committed here"
     if not wait_for_lock(root):
-        return 6, f"chưa đồng bộ ({reason}); git của vault đang bận (index.lock) sau {LOCK_WAIT} giây"
+        return 6, f"not synced ({reason}); the vault's git is still busy (index.lock) after {LOCK_WAIT} seconds"
     bad = v.conflicts(root)
     if bad:
         options = v.conflict_message(bad, "remote") if hasattr(v, "conflict_message") else ""
-        return 7, "vault có conflict, không tự commit: " + ", ".join(bad) + ("\n" + options if options else "")
+        return 7, "the vault has a conflict, nothing committed: " + ", ".join(bad) + \
+            ("\n" + options if options else "")
     pulled = ""
     if hasattr(v, "pull"):
         try:
             pulled = v.pull(root)
         except v.VaultError as exc:
-            return exc.code, f"chưa đồng bộ ({reason}): {exc}"
+            return exc.code, f"not synced ({reason}): {exc}"
 
     paths, skipped = [], []
     for _, path in v.pending(root):
@@ -162,17 +165,17 @@ def fallback(v, root, reason):
         for i in range(0, len(paths), 100):
             code, _ = v.git(root, "add", "-A", "--", *paths[i:i + 100])
             if code:
-                return 6, f"chưa đồng bộ ({reason}); git add lỗi"
+                return 6, f"not synced ({reason}); git add failed"
         stamp = datetime.datetime.now().strftime("%Y-%m-%d %H:%M:%S")
         code, _ = v.git(root, "commit", "-q", "-m", f"vault sync {stamp} (dev-workflow fallback)")
         if code:
-            return 6, f"chưa đồng bộ ({reason}); git commit lỗi"
+            return 6, f"not synced ({reason}); git commit failed"
         committed = v.git(root, "log", "-1", "--format=%h")[1]
 
     ahead, behind, upstream = v.ahead_behind(root)
     if upstream is None:
-        note = f"đã commit {committed} ({len(paths)} file)" if committed else "không có gì để commit"
-        return 6, f"{note} nhưng vault không có nhánh remote để đẩy ({reason})"
+        note = f"committed {committed} ({len(paths)} file)" if committed else "nothing to commit"
+        return 6, f"{note}, but the vault has no remote branch to push to ({reason})"
     v.git(root, "fetch", "-q", timeout=60)
     ahead, behind, upstream = v.ahead_behind(root)
     if behind and hasattr(v, "pull"):
@@ -180,19 +183,21 @@ def fallback(v, root, reason):
         try:
             v.pull(root)
         except v.VaultError as exc:
-            where = f"commit {committed} chỉ ở máy, chưa đẩy" if committed else "chưa đẩy"
+            where = f"commit {committed} is only on this machine, not pushed" if committed else "not pushed"
             return exc.code, f"{where}: {exc}"
         ahead, behind, upstream = v.ahead_behind(root)
     elif behind:
         code, _ = v.git(root, "pull", "-q", "--rebase", "--autostash", timeout=120)
         if code or v.conflicts(root):
             v.git(root, "rebase", "--abort")
-            where = f"commit {committed} chỉ ở máy" if committed else "các commit chỉ ở máy"
-            return 7, f"remote có thay đổi không gộp tự động được: {where}, chưa đẩy; mở Obsidian để Git Vault Sync gộp"
+            where = f"commit {committed} is only on this machine" if committed else \
+                "the commits are only on this machine"
+            return 7, (f"the remote has changes that cannot be merged automatically: {where}, not pushed; "
+                       "open Obsidian so that Git Vault Sync merges them")
         ahead, behind, upstream = v.ahead_behind(root)
     if not ahead:
-        tail = f"; bỏ qua {len(skipped)} file: {', '.join(skipped[:5])}" if skipped else ""
-        return 0, f"fallback: không có gì để đẩy ({reason}){tail}"
+        tail = f"; skipped {len(skipped)} file: {', '.join(skipped[:5])}" if skipped else ""
+        return 0, f"fallback: nothing to push ({reason}){tail}"
     # A repository made by an Obsidian sync plugin tracks nothing: name the remote branch then.
     target = ()
     if upstream != "@{u}" and "/" in upstream:
@@ -200,12 +205,12 @@ def fallback(v, root, reason):
         target = (remote, f"HEAD:refs/heads/{branch}")
     code, _ = v.git(root, "push", "-q", *target, timeout=120)
     if code:
-        return 6, f"đã commit {committed or 'local'} nhưng git push lỗi ({reason}); thử lại sau hoặc mở Obsidian"
+        return 6, f"committed {committed or 'local'}, but git push failed ({reason}); try again later or open Obsidian"
     head = v.git(root, "log", "-1", "--format=%h %s")[1]
-    tail = f"; bỏ qua {len(skipped)} file: {', '.join(skipped[:5])}" if skipped else ""
-    files = f"{len(paths)} file" if paths else "commit có sẵn"
-    got = f"; {pulled.split(': ', 1)[1]}" if pulled.startswith("pull: đã kéo") else ""
-    return 0, f"fallback: git commit + push ({files}), HEAD {head}, đã đẩy lên {upstream} (vì {reason}){got}{tail}"
+    tail = f"; skipped {len(skipped)} file: {', '.join(skipped[:5])}" if skipped else ""
+    files = f"{len(paths)} file" if paths else "existing commits"
+    got = f"; {pulled.split(': ', 1)[1]}" if pulled.startswith(PULLED) else ""
+    return 0, f"fallback: git commit + push ({files}), HEAD {head}, pushed to {upstream} (because {reason}){got}{tail}"
 
 
 def sync_one(v, top, vault, timeout, no_fallback):
@@ -218,9 +223,9 @@ def sync_one(v, top, vault, timeout, no_fallback):
                 return exc.code, str(exc)
             reason = str(exc).split(":")[0][:80]
     elif no_fallback:
-        return 6, "chưa đồng bộ: vault không phải gốc repo git của nó, plugin đồng bộ của Obsidian không được gọi"
+        return 6, "not synced: the vault is not the root of its git repository, Obsidian's sync plugin is not called"
     else:
-        reason = "vault không phải gốc repo git của nó"
+        reason = "the vault is not the root of its git repository"
     return fallback(v, top, reason)
 
 
@@ -240,7 +245,8 @@ def main(argv=None):
 
     path = find_vault_py()
     if not path:
-        print("không thấy obsidian-vault (scripts/vault.py): cài plugin obsidian-vault (dev-cli --agent-resource init)")
+        print("obsidian-vault (scripts/vault.py) not found: install the obsidian-vault plugin "
+              "(dev-cli --agent-resource init)")
         return 3
     v = load_vault_module(path)
     try:

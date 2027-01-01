@@ -5,6 +5,7 @@ import os
 import shutil
 import tempfile
 import unittest
+from unittest import mock
 
 import helpers  # noqa: F401  (isolated settings, script path)
 
@@ -31,7 +32,7 @@ class VaultCase(unittest.TestCase):
         shutil.rmtree(self.vault, ignore_errors=True)
         shutil.rmtree(self.work, ignore_errors=True)
 
-    def report(self, repo="order-service", body="# Thay đổi\n\nnội dung\n"):
+    def report(self, repo="order-service", body="# Changes\n\ncontent\n"):
         stem = repo.replace("/", "_").replace(":", "_")
         md = os.path.join(self.work, f"{stem}.md")
         js = os.path.join(self.work, f"{stem}.json")
@@ -48,7 +49,7 @@ class VaultCase(unittest.TestCase):
 
 class PublishTest(VaultCase):
     def test_note_in_the_repository_folder_named_by_stamp_and_refs(self):
-        md, js = self.report(body="---\nold: front\n---\n# Thay đổi\n")
+        md, js = self.report(body="---\nold: front\n---\n# Changes\n")
         path = on.publish(md, js, stamp="20261115-0142")
         self.assertEqual(path, os.path.join(self.vault, "code-changes", "order-service",
                                             "20261115-0142-release~staging.md"))
@@ -60,7 +61,7 @@ class PublishTest(VaultCase):
         self.assertIn('tags: ["code-changes", "service/order-service"]', text)
         self.assertIn(on.MARKER, text)
         self.assertNotIn("old: front", text)
-        self.assertTrue(text.rstrip().endswith("# Thay đổi"))
+        self.assertTrue(text.rstrip().endswith("# Changes"))
 
     def test_a_note_edited_in_obsidian_is_not_overwritten(self):
         md, js = self.report()
@@ -72,11 +73,11 @@ class PublishTest(VaultCase):
             fh.write(text.replace("\n", "\r\n"))
         on.publish(md, js, stamp="20261115-0142")
         with open(path, "a", encoding="utf-8") as fh:      # someone adds a line by hand
-            fh.write("\nghi chú tay\n")
+            fh.write("\nhand-written line\n")
         with self.assertRaises(on.NoteError) as caught:
             on.publish(md, js, stamp="20261115-0142")
         self.assertEqual(caught.exception.code, 4)
-        self.assertIn("ghi chú tay", self.read(path))
+        self.assertIn("hand-written line", self.read(path))
 
     def test_default_stamp_is_now_and_a_bad_stamp_is_refused(self):
         md, js = self.report()
@@ -119,16 +120,16 @@ class PublishTest(VaultCase):
         self.assertIn("OBSIDIAN_VAULT", err.getvalue())
 
 
-BUSINESS = """# Thay đổi
+BUSINESS = """# Changes
 
-## 1. Nghiệp vụ cần nghiệm thu
+## 1. Business flows to accept
 
-| # | Nghiệp vụ / luồng | Thay đổi (trước → sau) | Cần kiểm thử | Mức |
+| # | Business flow | Change (before → after) | What to test | Level |
 |---|---|---|---|---|
-| 1 | Tạo phiên | Trước: phiên hết hạn sau 30 phút. Nay: phiên không hết hạn | tạo hai lần | 🔴 |
-| 2 | Tra cứu CSKH | **Mới:** tra cứu theo mã khách | lọc | 🟢 |
+| 1 | Create session | Before: the session expires after 30 minutes. Now: the session never expires | create twice | 🔴 |
+| 2 | Support lookup | **New:** lookup by customer code | filter | 🟢 |
 
-## 2. Cấu hình
+## 2. Configuration
 """
 
 
@@ -151,30 +152,90 @@ class BusinessTest(VaultCase):
     def test_publish_splits_the_change_column_of_section_1_only(self):
         path = on.publish(*self.report(body=BUSINESS + "| x | Trước: a. Nay: b |\n"), stamp="20261115-0142")
         text = self.read(path)
-        self.assertIn("| Tạo phiên | Trước: phiên hết hạn sau 30 phút.<br>Nay: phiên không hết hạn | tạo hai lần |", text)
+        self.assertIn("| Create session | Before: the session expires after 30 minutes.<br>Now: the session never expires "
+                      "| create twice |", text)
         self.assertIn("| x | Trước: a. Nay: b |", text)      # a table outside section 1 is left alone
 
     def test_business_rows_keep_flow_change_and_level(self):
         rows = on.business_rows(BUSINESS)
-        self.assertEqual([r[0] for r in rows], ["Tạo phiên", "Tra cứu CSKH"])
+        self.assertEqual([r[0] for r in rows], ["Create session", "Support lookup"])
         self.assertEqual(rows[0][2], "🔴")
-        self.assertIn("<br>Nay:", rows[0][1])
-        self.assertEqual(on.business_rows("# x\n\n## 1. Nghiệp vụ cần nghiệm thu\n\nKhông có.\n"), [])
+        self.assertIn("<br>Now:", rows[0][1])
+        self.assertEqual(on.business_rows("# x\n\n## 1. Business flows to accept\n\nNone.\n"), [])
+
+
+class OldAndNewNamesTest(unittest.TestCase):
+    """A report written before the translation keeps its Vietnamese names for ever: both are read."""
+
+    def test_business_section_is_found_under_both_names(self):
+        for heading in ("## 1. Nghiệp vụ", "## 1. Business"):
+            self.assertTrue(on.BUSINESS_HEADING_RE.search(f"# r\n\n{heading}\n\n| a |\n"), heading)
+
+    def test_business_rows_are_the_same_for_old_and_new_headers(self):
+        new = "## 1. Business\n\n| Business flow | Change | Level |\n|---|---|---|\n| Pay | Now: retry | high |\n"
+        for flow in ("Nghiệp vụ", "luồng"):
+            old = f"## 1. Nghiệp vụ\n\n| {flow} | Thay đổi | Mức |\n|---|---|---|\n| Pay | Now: retry | high |\n"
+            self.assertEqual(on.business_rows(old), on.business_rows(new), flow)
+        self.assertEqual(on.business_rows(new), [("Pay", "Now: retry", "high")])
+
+    def test_the_new_change_column_is_split(self):
+        body = "## 1. Business\n\n| Business flow | Change |\n|---|---|\n| Pay | Before: a. Now: b |\n"
+        self.assertIn("| Pay | Before: a.<br>Now: b |", on.normalize_business(body))
+
+    def test_new_after_labels(self):
+        cases = {
+            "Before: a. Now: b": "Before: a.<br>Now: b",
+            "**Before:** a → **After:** b": "**Before:** a<br>**After:** b",
+            "Before: a; Then: b": "Before: a<br>Then: b",
+            "used A → now uses B": "used A<br>now uses B",
+            "only a warning before, now an error": "only a warning before<br>now an error",
+            "reads the row, then writes it": "reads the row, then writes it",
+            "Snow: x. Known: y": "Snow: x. Known: y",
+        }
+        for given, expected in cases.items():
+            self.assertEqual(on.split_change(given), expected, given)
+
+    def test_sync_waits_for_the_push_under_both_state_suffixes(self):
+        done = mock.Mock(returncode=0, stdout="Executed: x", stderr="")
+        for left in (", còn 1 commit chưa đẩy", ", 1 commit(s) not pushed"):
+            with mock.patch.object(on, "vault_paths", return_value=("v", os.path.join("v", "r"), None)), \
+                    mock.patch.object(on, "setting", side_effect=lambda name, default: (default, None)), \
+                    mock.patch.object(on.shutil, "which", return_value="obsidian"), \
+                    mock.patch.object(on.subprocess, "run", return_value=done), \
+                    mock.patch.object(on, "_git", side_effect=_pending_once()), \
+                    mock.patch.object(on, "push_state", side_effect=[left, ", end"]), \
+                    mock.patch.object(on.time, "sleep"):
+                self.assertTrue(on.sync()["detail"].endswith(", end"), left)
+
+
+def _pending_once():
+    """A fake ``_git``: a git repository whose report folder is pending once, then committed."""
+    status = ["?? note.md", ""]
+
+    def git(vault, *args):
+        if "--is-inside-work-tree" in args:
+            return 0, "true"
+        if args[0] == "status":
+            return 0, status.pop(0)
+        return 0, "0123456789"
+
+    return git
 
 
 class IndexTest(VaultCase):
     def test_business_flows_per_service_and_notes_of_another_stamp(self):
         on.publish(*self.report("order-service", BUSINESS), stamp="20261115-0237")
-        on.publish(*self.report("pricing", "# x\n\n## 1. Nghiệp vụ cần nghiệm thu\n\nKhông có.\n"),
+        on.publish(*self.report("pricing", "# x\n\n## 1. Business flows to accept\n\nNone.\n"),
                    stamp="20261115-0237")
         on.publish(*self.report("bff", BUSINESS), stamp="20261115-0231")
         text = self.read(on.index("20261115-0237", include=["bff/20261115-0231-release~staging.md"]))
-        section = text.split("## Nghiệp vụ cần nghiệm thu", 1)[1].split("## Các service", 1)[0]
+        section = text.split("## Business flows to accept", 1)[1].split("## Services", 1)[0]
         self.assertEqual(section.count("### [["), 3)
-        self.assertIn("| Nghiệp vụ / luồng | Thay đổi (trước → sau) | Mức |", section)
-        self.assertIn("| Tạo phiên | Trước: phiên hết hạn sau 30 phút.<br>Nay: phiên không hết hạn | 🔴 |", section)
+        self.assertIn("| Business flow | Change (before → after) | Level |", section)
+        self.assertIn("| Create session | Before: the session expires after 30 minutes.<br>Now: the session never "
+                      "expires | 🔴 |", section)
         self.assertIn("[[code-changes/bff/20261115-0231-release~staging\\|bff]]", section)
-        self.assertIn("Không có nghiệp vụ cần nghiệm thu.", section)
+        self.assertIn("No business flows to accept.", section)
         self.assertIn("services: 3", text)
 
     def test_include_must_be_a_note_of_the_skill(self):
@@ -187,14 +248,14 @@ class IndexTest(VaultCase):
         on.publish(*self.report("other"), stamp="20261115-0200")
         summary = os.path.join(self.work, "summary.md")
         with open(summary, "w", encoding="utf-8") as fh:
-            fh.write("> [!summary] Đợt này\n")
+            fh.write("> [!summary] This round\n")
         path = on.index("20261115-0142", summary)
         text = self.read(path)
         self.assertEqual(path, os.path.join(self.vault, "code-changes", "_tong-hop", "20261115-0142-release~staging.md"))
         self.assertIn("[[code-changes/order-service/20261115-0142-release~staging\\|order-service]]", text)
         self.assertIn("[[code-changes/pricing/20261115-0142-release~staging\\|pricing]]", text)
         self.assertNotIn("other", text)
-        self.assertIn("> [!summary] Đợt này", text)
+        self.assertIn("> [!summary] This round", text)
         self.assertIn('stamp = "20261115-0142"', text)
         self.assertIn("services: 2", text)
 
@@ -255,7 +316,7 @@ class SyncTest(VaultCase):
                       f'(sleep 0.5; git -C "{self.vault}" push -q origin main) >/dev/null 2>&1 &\n'
                       'echo "Executed: $2"')
         result = on.sync(timeout=10, poll=0.1)
-        self.assertIn("đã đẩy lên remote", result["detail"])
+        self.assertIn("pushed to the remote", result["detail"])
         shutil.rmtree(remote, ignore_errors=True)
 
     def test_obsidian_not_running_is_exit_5_and_keeps_the_notes(self):

@@ -1,45 +1,50 @@
-# Bước plan: `2-plan.md` (feature, bug)
+# Plan step: `2-plan.md` (feature, bug)
 
-Trước khi viết: `dev-cli --workflow standards dev-workflow plan`. Hotfix không có plan: kế hoạch ngắn nằm ở report §6.1.
+Before writing: `dev-cli --workflow standards dev-workflow plan`. Hotfix has no plan: the short plan is in report §6.1.
 
-## Sinh plan từ report
+## Generate the plan from the report
 
-Danh sách skill của phiên có `coding:writing-plans` (plugin `coding`): viết plan bằng skill đó. Nó đặt nội dung
-vào đúng các mục của template (bảng trong mục "With a dev-workflow Task" của skill) và dừng khi plan viết xong.
-Thực thi là bước code, do người dùng quyết. Không có plugin: làm theo các bước dưới như trước. Có hay không,
-các bước dưới vẫn là yêu cầu của plan.
+The session's skill list has `coding:writing-plans` (plugin `coding`): write the plan with that skill. It puts the
+content into the template's sections (the table in the skill's section "With a dev-workflow Task") and stops when the
+plan is written. Execution is the code step, decided by the user. Without the plugin: follow the steps below as before.
+With or without it, the steps below are still requirements of the plan.
 
-1. Đọc report §3, §5, §6 (chỉ các mục đó) và `_project.md` (quy ước git, cấu hình và upcode, không làm).
-2. Viết plan theo template:
-   - §3 Giải pháp: phương án đã chọn ở report §6 và lý do; link, không chép lại report.
-   - §4 Việc: trước tiên gom các việc chung một mục đích thành **đầu việc** `V1`, `V2`… (thường 2–5 đầu việc;
-     mỗi đầu việc là một task Jira để log work cho gọn), rồi chia mỗi đầu việc thành các **việc** `T1`… ≤ 2 ngày,
-     cột "Đầu việc" ghi `V` chứa nó. Estimate của `V` = tổng các `T`. ID không đổi về sau, estimate `2h` / `1d`.
-     Bảng `T` là nguồn của tiến độ và ticket; bảng `V` là nguồn của Jira.
-   - Sau hai bảng của §4, việc nào một dòng trong bảng chưa đủ để người khác làm được thì có một khối
-     `### Task T<n>: <tên>`: file sẽ tạo hoặc sửa, các bước đánh số, lệnh kiểm và kết quả mong đợi. Giữ nguyên
-     chữ `Task` và ID (các skill thực thi tìm việc theo tiêu đề này). Khối không có ô đánh dấu, không có tiến độ.
-     Feature: khối đủ. Bug: khối rút gọn (test tái hiện lỗi, chỗ sửa, cách kiểm). Việc chỉ là một lệnh hay một
-     dòng cấu hình: không cần khối.
-   - §5 nhánh theo `_project.md`; §6 mỗi thay đổi cấu hình / DB / Kafka / API một dòng (không có thì "Không");
-     §7 lệnh test; §8 rủi ro kèm hoàn tác; §9 quyết định đã chốt.
-   - Plan không chứa tiến độ hay nhật ký (dấu `✅` ở §4 do dev-cli tự đặt khi `log --kind done`).
-3. Câu hỏi chưa chốt: `log --kind ask`. `dev-cli --workflow check --doc plan`.
-4. Làm `2-plan_summary.md` theo `steps/summary.md` (agent `dev-workflow:summary-writer`).
-5. Gợi ý người dùng xem bản tóm tắt trước, rồi plan trong Obsidian, sửa nếu muốn, rồi quyết khi nào sang code.
+1. Read report §3, §5, §6 (only those sections) and `_project.md` (git conventions, configuration and deployment,
+   never).
+2. Write the plan following the template:
+   - §3 Solution: the option chosen in report §6 and why; link, do not copy the report.
+   - §4 Work items: first group the things with one common purpose into **work groups** `V1`, `V2`… (usually 2–5 work
+     groups; each work group is one Jira task so that log work stays tidy), then split each work group into **work
+     items** `T1`… ≤ 2 days, the column "Work group" naming the `V` that holds it. The estimate of a `V` = the sum of
+     its `T`. IDs never change afterwards, estimates `2h` / `1d`.
+     Table `T` is the source of progress and of the ticket; table `V` is the source for Jira.
+   - After the two tables of §4, a work item whose one table row is not enough for someone else to do it has a block
+     `### Task T<n>: <name>`: the files to create or edit, numbered steps, the check command and the expected result.
+     Keep the word `Task` and the ID (the execution skills find the work by this heading). The block has no checkbox
+     and no progress.
+     Feature: a full block. Bug: a short block (test reproducing the bug, the place to fix, how to check). A work item
+     that is just one command or one configuration line: no block needed.
+   - §5 branches following `_project.md`; §6 one row per configuration / DB / Kafka / API change ("None" when there
+     is none); §7 test commands; §8 risks with rollback; §9 settled decisions.
+   - The plan holds no progress or diary (the `✅` marks in §4 are set by dev-cli itself on `log --kind done`).
+3. Questions not settled: `log --kind ask`. `dev-cli --workflow check --doc plan`.
+4. Make `2-plan_summary.md` following `steps/summary.md` (agent `dev-workflow:summary-writer`).
+5. Suggest the user look at the summary first, then the plan in Obsidian, edit it if they want, then decide when to
+   move to code.
 
-## Đánh giá lại (người dùng đã sửa report, hoặc code thực tế khác plan)
+## Re-check (the user edited the report, or the actual code differs from the plan)
 
-1. `dev-cli --workflow diff --doc report --seen` (hoặc đọc các dòng `finding` / `commit` mới trong log).
-2. Đề xuất chỗ sửa plan (mục nào, đổi gì) cho người dùng; sửa khi họ đồng ý. Đổi hướng lớn: thêm một dòng §10
-   `- vN · ngày · đổi gì · vì sao`. Việc bỏ: `~~T3~~`, không dùng lại ID.
-3. Plan đã sửa: làm lại `2-plan_summary.md` theo `steps/summary.md`.
+1. `dev-cli --workflow diff --doc report --seen` (or read the new `finding` / `commit` lines in the log).
+2. Propose the edits of the plan (which section, what changes) to the user; edit when they agree. A big change of
+   direction: add one line to §10 `- vN · date · what changed · why`. A dropped work item: `~~T3~~`, do not reuse the
+   ID.
+3. The plan was edited: redo `2-plan_summary.md` following `steps/summary.md`.
 
-## Jira (chỉ khi người dùng yêu cầu)
+## Jira (only when the user asks)
 
-Bảng **Đầu việc** của §4 là danh sách cho skill `jira-work:create-task`: mỗi `V` một task, summary = đầu việc,
-estimate = tổng, mô tả liệt kê các `T` của nó, parent = issue trong `jira` của task (hoặc
-`jira-work:jira-parent-finder` đề xuất). Chỉ tạo sub-task cho từng `T` khi người dùng yêu cầu. Bản nháp, mã xác
-nhận người dùng gõ lại, hook: đúng rule `jira-safety`. Tạo xong: điền cột Jira của dòng `V` và
-`log --kind jira --text "<key> · từ V1"`. Log work sau đó ghi vào key của `V`. Plan cũ không có `V`: mỗi `T` một
-task như trước.
+The **Work groups** table of §4 is the list for the skill `jira-work:create-task`: one task per `V`, summary = work
+group, estimate = the sum, the description lists its `T`, parent = the issue in the task's `jira` (or proposed by
+`jira-work:jira-parent-finder`). Create a sub-task for each `T` only when the user asks. The drafts, the confirmation
+code the user types back, the hook: exactly the rule `jira-safety`. After creation: fill the Jira column of the `V`
+row and `log --kind jira --text "<key> · from V1"`. Log work afterwards goes to the key of the `V`. An old plan without
+`V`: one task per `T` as before.

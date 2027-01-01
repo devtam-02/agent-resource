@@ -110,7 +110,7 @@ class InfoTest(ServerCase):
         self.assertNotIn("SuperSecret99", out)
         self.assertNotIn("abcdefghijkl", out)
         self.assertEqual(data["merge"]["vetoes"], ["Needs 1 approval"])
-        self.assertEqual(data["builds"]["summary"], "không có build status nào")
+        self.assertEqual(data["builds"]["summary"], "no build status")
         self.assertTrue(all(a == f"Bearer {TOKEN}" for a in Stub.seen_auth))
 
     def test_info_from_remote_and_local_check(self):

@@ -51,7 +51,7 @@ class FrontendScanTest(unittest.TestCase):
         r.write("package.json", PACKAGE_V1)
         r.write("src/pages/login.tsx", LOGIN_V1)
         r.write("src/services/orderApi.ts", "export const list = () => http.get('/api/v1/orders');\n")
-        r.write("public/locales/vi/common.json", '{"hello": "Xin chào"}\n')
+        r.write("public/locales/vi/common.json", '{"hello": "Hello"}\n')
         r.commit("base")
         r.branch("feature/x")
         r.write("package.json", PACKAGE_V2)
@@ -59,7 +59,7 @@ class FrontendScanTest(unittest.TestCase):
         r.write("src/pages/login.tsx", LOGIN_V2)
         r.write("src/services/orderApi.ts", "export const list = () => http.get('/api/v1/orders?page=1');\n")
         r.write("src/pages/__tests__/login.test.tsx", "it('x', () => { eval('1'); });\n")
-        r.write("public/locales/vi/common.json", '{"hello": "Xin chào", "bye": "Tạm biệt"}\n')
+        r.write("public/locales/vi/common.json", '{"hello": "Hello", "bye": "Goodbye"}\n')
         r.write("next.config.js", "module.exports = { output: 'standalone' };\n")
         r.commit("FE-1 login page")
         cls.report = pr_scan.scan(r.path, "main", "feature/x", today="20260101", merge=False)
@@ -93,13 +93,13 @@ class FrontendScanTest(unittest.TestCase):
         fe = self.report["frontend"]
         self.assertEqual({e["key"] for e in fe["env_keys"]}, {"NEXT_PUBLIC_API_SECRET", "VITE_BASE_URL"})
         calls = {(a["change"], a["path"]) for a in fe["api_calls"]}
-        self.assertIn(("bỏ", "/api/v1/session/old"), calls)
-        self.assertIn(("thêm", "/api/v2/session/${id}"), calls)
+        self.assertIn(("removed", "/api/v1/session/old"), calls)
+        self.assertIn(("added", "/api/v2/session/${id}"), calls)
         self.assertEqual(fe["routes"], ["src/pages/login.tsx"])
         deps = {d["artifact"]: (d["change"], d.get("old"), d.get("new")) for d in self.report["dependencies"]}
-        self.assertEqual(deps["next"], ("sửa", "14.2.3", "15.0.1"))
-        self.assertEqual(deps["zod"][0], "thêm")
-        self.assertEqual(deps["lodash"][0], "bỏ")
+        self.assertEqual(deps["next"], ("changed", "14.2.3", "15.0.1"))
+        self.assertEqual(deps["zod"][0], "added")
+        self.assertEqual(deps["lodash"][0], "removed")
         self.assertNotIn("axios", deps)
 
     def test_review_files_are_sources_largest_first_without_tests(self):

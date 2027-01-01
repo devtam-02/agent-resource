@@ -5,72 +5,77 @@ description: >
   reads the repositories, the ledger knowledge and the project's notes (decisions, research, architecture, daily
   notes), compares them with the overview as it stands, and a revising draft of the overview is prepared, with
   the sections that change and why. Only for a project already onboarded into the knowledge base. Never
-  publishes: the user approves. Use when the user says "cập nhật Overview của project X", "cập nhật ngữ cảnh
-  project", "project context", "tổng quan project còn đúng không", "làm mới overview", "refresh project overview".
+  publishes: the user approves. Use when the user says "update the Overview of project X", "update the project
+  context", "project context", "is the project overview still right", "renew the overview", "refresh project overview".
 argument-hint: "<project> [--vault work|personal]"
 ---
 
-# Knowledge: cập nhật tổng quan của một project (bản nháp sửa)
+# Knowledge: update the overview of a project (revising draft)
 
-Kết quả là **một bản nháp sửa** ghi chú Overview của project, chờ duyệt. Rule: `knowledge-safety`; quy tắc:
-`instructions/WORKFLOW_RULES.md` (mục Project context) của workflow này.
+The result is **one revising draft** of the project's Overview note, waiting for approval. Rule: `knowledge-safety`;
+rules: `instructions/WORKFLOW_RULES.md` (section Project context) of this workflow.
 
-## 1. Project đã vào knowledge base chưa
-
-```bash
-dev-cli --kb project --vault <vault>                 # các project của vault và công tắc capture
-dev-cli --kb search "<tên project> overview" --vault <vault>
-```
-
-- Project chưa có trong danh sách: dừng, nói người dùng onboard trước (skill `knowledge:onboard`). Không tự tạo
-  thư mục của project.
-- Overview chưa xuất bản mà còn là bản nháp từ lúc onboard (`dev-cli --kb list --status draft` / `review`): làm
-  tiếp trên **bản nháp đó** (`update-draft`), không tạo bản thứ hai.
-- Hỏi người dùng (một câu) đường dẫn các repo của project nếu chưa rõ từ ngữ cảnh.
-
-## 2. Mở job và đọc hiện trạng
+## 1. Is the project in the knowledge base
 
 ```bash
-dev-cli --kb job start --kind project-context --vault <vault> --subject "<project>"      # in mã job
+dev-cli --kb project --vault <vault>                 # the vault's projects and the switch capture
+dev-cli --kb search "<project name> overview" --vault <vault>
 ```
 
-Giao agent `knowledge:knowledge-project`: vault, project, các repo, tên ghi chú Overview, file tạm `state.md` (ngoài
-vault). Nó chỉ đọc và trả hiện trạng theo tám mục của Overview kèm bằng chứng, và bảng "Khác với tổng quan hiện có".
+- The project is not in the list: stop, tell the user to onboard it first (skill `knowledge:onboard`). Do not create
+  the project's folder yourself.
+- The overview is not published and is still the draft from onboarding (`dev-cli --kb list --status draft` /
+  `review`): go on with **that draft** (`update-draft`), do not create a second one.
+- Ask the user (one question) for the paths of the project's repositories if the context does not make them clear.
 
-## 3. Quyết định đổi gì
-
-Đọc `state.md` và Overview hiện có (`dev-cli --kb read <Overview> --vault <vault>`):
-
-- Chỉ đổi mục có **bằng chứng** là đã khác; điểm "suy đoán" thì đưa vào Open Problems dưới dạng câu hỏi, hoặc bỏ.
-- Giữ nguyên phần người dùng tự viết mà không có gì trái với nó.
-- Key Decisions và Detailed Documents: liên kết tới ghi chú đã có (`[[ghi chú]]`), không chép lại nội dung.
-- Không có gì khác: nói với người dùng, `dev-cli --kb job done <mã job> --detail "không đổi"`, dừng.
-
-## 4. Bản nháp sửa
-
-Viết thân mới ra file tạm `body.md` (dài thì giao `knowledge:knowledge-writer`: loại `project`, tư liệu là `state.md`
-và Overview hiện có). Tám mục: Goals, Business Domain, Architecture, Main Services, Key Decisions, Open Problems,
-Detailed Documents, References.
+## 2. Open a job and read the present state
 
 ```bash
-dev-cli --kb create-draft --vault <vault> --revise <Overview> --job <mã job>
-dev-cli --kb update-draft <nháp> --vault <vault> --body <body.md>
-dev-cli --kb validate <nháp> --vault <vault>        # tới khi không còn lỗi
-dev-cli --kb move-to-review <nháp> --vault <vault>
-dev-cli --kb job done <mã job> --detail "<nháp>; đổi mục <…>"
+dev-cli --kb job start --kind project-context --vault <vault> --subject "<project>"      # prints the job id
 ```
 
-Đọc lại trước khi gửi: không giá trị secret, không dữ liệu khách thật, không URL / host / IP nội bộ (gọi tên hệ
-thống). Thay đổi lớn: giao `knowledge:knowledge-auditor` kiểm bản nháp so với `state.md` trước `move-to-review`.
+Give it to the agent `knowledge:knowledge-project`: vault, project, repositories, name of the Overview note, the
+temporary file `state.md` (outside the vault). It only reads and returns the present state under the eight sections of
+the Overview with evidence, and the table "Differences from the current overview".
 
-## 5. Báo người dùng và dừng
+## 3. Decide what changes
 
-Đường dẫn bản nháp và một bảng ngắn: mục nào đổi, từ gì sang gì, bằng chứng. Người dùng đọc trong Obsidian rồi
-quyết (skill `knowledge:review`).
+Read `state.md` and the current Overview (`dev-cli --kb read <Overview> --vault <vault>`):
 
-## Không làm
+- Change only the sections for which there is **evidence** that they differ; a "guess" goes into Open Problems as a
+  question, or is left out.
+- Keep what the user wrote themselves when nothing contradicts it.
+- Key Decisions and Detailed Documents: link to existing notes (`[[note]]`), do not copy their content.
+- Nothing differs: tell the user, `dev-cli --kb job done <job id> --detail "no change"`, stop.
 
-- Không xuất bản, không lấy mã xác nhận từ kết quả lệnh: chỉ người dùng gõ mã (`dev-cli --kb publish`).
-- Không Write / Edit ghi chú Overview đã xuất bản hay file cấu hình của project; không onboard thay người dùng.
-- Không sửa code, không ghi ledger; không chạy cho nhiều project trong một lần gọi.
-- Subagent chỉ đọc: cuộc trò chuyện chính tạo và sửa bản nháp.
+## 4. The revising draft
+
+Write the new body to a temporary file `body.md` (when long, give it to `knowledge:knowledge-writer`: type `project`,
+the material is `state.md` and the current Overview). Eight sections: Goals, Business Domain, Architecture, Main
+Services, Key Decisions, Open Problems, Detailed Documents, References.
+
+```bash
+dev-cli --kb create-draft --vault <vault> --revise <Overview> --job <job id>
+dev-cli --kb update-draft <draft> --vault <vault> --body <body.md>
+dev-cli --kb validate <draft> --vault <vault>        # until there is no error
+dev-cli --kb move-to-review <draft> --vault <vault>
+dev-cli --kb job done <job id> --detail "<draft>; changed sections <…>"
+```
+
+Read it again before sending: no secret value, no real customer data, no internal URL / host / IP (name the system).
+A large change: give it to `knowledge:knowledge-auditor` to check the draft against `state.md` before
+`move-to-review`.
+
+## 5. Tell the user and stop
+
+The path of the draft and a short table: which section changed, from what to what, the evidence. The user reads it in
+Obsidian, then decides (skill `knowledge:review`).
+
+## Do not
+
+- Do not publish, do not take the confirmation code from command output: only the user types the code
+  (`dev-cli --kb publish`).
+- Do not Write / Edit a published Overview note or the project's configuration files; do not onboard in the user's
+  place.
+- Do not edit code, do not write to the ledger; do not run for several projects in one call.
+- Subagents only read: the main conversation creates and edits the draft.

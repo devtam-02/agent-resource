@@ -19,12 +19,12 @@ vault than the default one (each vault is its own git repository: one run, one v
 Report one or two lines:
 
 - exit 0: the line the script printed (`synced: ...`);
-- exit 5: `chưa đồng bộ: Obsidian chưa mở hoặc thiếu CLI` + the script's reason (also when the vault is not the
-  root of its git repository: the plugin is never run there; say so);
-- exit 6: `đã chạy sync nhưng chưa commit/đẩy kịp` + the files it named; do not retry;
-- exit 7: `vault có conflict, chưa đổi gì:` then the files and the `options` lines exactly as the script printed
-  them; do not touch the files, do not run `resolve`: the main conversation asks the user which option;
-- other: `lỗi <code>: <message>`.
+- exit 5: `not synced: Obsidian is not open or the CLI is missing` + the script's reason (also when the vault is not
+  the root of its git repository: the plugin is never run there; say so);
+- exit 6: `sync ran but did not commit/push in time` + the files it named; do not retry;
+- exit 7: `the vault has a conflict, nothing was changed:` then the files and the `options` lines exactly as the
+  script printed them; do not touch the files, do not run `resolve`: the main conversation asks the user which option;
+- other: `error <code>: <message>`.
 
 Never run `git` commands that change the vault (add, commit, push, pull, merge, reset, checkout), nor
 `vault.py pull` or `resolve` on your own, never read

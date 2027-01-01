@@ -56,7 +56,7 @@ No range: stop and say so.
 
 ## What you answer
 
-Vietnamese, at most about 35 lines:
+English, at most about 35 lines:
 1. Range, sources read (repositories, notes) and sources skipped.
 2. Hours per day: logged / required / missing.
 3. Work items, numbered: summary (one line), days, evidence, Jira issue if any, effort hint.

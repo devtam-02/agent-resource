@@ -50,7 +50,7 @@ message: fix the filter once, else stop.
 
 ## What you answer
 
-Vietnamese, at most about 12 lines: the source or filter used and the count, then the answer to the
+English, at most about 12 lines: the source or filter used and the count, then the answer to the
 question, issues named by key with their link. Attention items first when relevant (overdue, due soon, in
 progress without update for more than 7 days, unassigned, over estimate). Say so when the result was
 truncated (over 500 issues).

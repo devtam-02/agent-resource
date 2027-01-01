@@ -1,100 +1,100 @@
-# Quy tắc của config_review.py
+# Rules of config_review.py
 
-Cấu hình của môi trường được review đọc từ repo cấu hình; code đọc từ nhánh tương ứng (hoặc working tree).
+The configuration of the reviewed environment is read from the config repositories; the code is read from the matching branch (or the working tree).
 
-Mức: `error` = sửa trước khi triển khai; `warn` = xem xét; `info` = để tham khảo.
-Mọi quy tắc là heuristic theo tên key và giá trị. Đọc file thật trước khi kết luận.
+Level: `error` = fix before deploying; `warn` = look at it; `info` = for reference.
+Every rule is a heuristic on the key name and the value. Read the real file before concluding.
 
-## Chặn khởi chạy và 3 phần của kết quả
+## Blocking start-up and the 3 parts of the result
 
-Mỗi phát hiện có thêm `startup`: `yes` = app không khởi chạy được, `maybe` = có thể (tùy bên deploy
-hoặc tùy key có được đọc không), rỗng = app vẫn lên. Kết quả được sắp `yes` → `maybe` → còn lại, và
-gom vào `sections` của `--json`:
+Every finding also has `startup`: `yes` = the app cannot start, `maybe` = it may not (depends on the deployment
+or on whether the key is read), empty = the app still comes up. The results are sorted `yes` → `maybe` → the rest, and
+gathered into `sections` of `--json`:
 
-| Phần | Gồm | Cột |
+| Part | Holds | Columns |
 |---|---|---|
-| `missing` — config còn thiếu | `missing-required`, `env-var-required`, `key-missing`, `file-missing` | `key`, `startup`, `cause`, `state`, `used` |
-| `wrong` — config đang/có thể sai | mọi quy tắc còn lại trong `RULE_META` | như trên |
-| `actions` — hướng xử lý | gộp theo cách sửa | `priority` (1 trước khi deploy, 2 sớm, 3 sau), `action`, `keys` |
+| `missing` — missing config | `missing-required`, `env-var-required`, `key-missing`, `file-missing` | `key`, `startup`, `cause`, `state`, `used` |
+| `wrong` — wrong or suspect config | every other rule in `RULE_META` | as above |
+| `actions` — what to do | grouped by the way to fix | `priority` (1 before deploy, 2 soon, 3 later), `action`, `keys` |
 
-Quy tắc không có trong `RULE_META` (`code-default-used`, `code-repo-value-used`, `possibly-unused`,
-`unused-not-checked`, `profile-file-also-sets`, `key-extra`, `value-differs`, `file-only-here`) nằm
-ngoài ba bảng, in ở mục Notes: chúng không phải việc phải sửa.
+Rules that are not in `RULE_META` (`code-default-used`, `code-repo-value-used`, `possibly-unused`,
+`unused-not-checked`, `profile-file-also-sets`, `key-extra`, `value-differs`, `file-only-here`) are
+outside the three tables, printed under Notes: they are not things that have to be fixed.
 
-`startup: yes` mặc định cho `missing-required`, `type-mismatch`, `unresolved-placeholder` (chỉ khi key
-đó được code đọc; không thì `maybe`); `maybe` cho `env-var-required` và `parse`. **`yes` là kết luận
-nặng, phải mở code xác nhận trước khi báo.**
+`startup: yes` is the default for `missing-required`, `type-mismatch`, `unresolved-placeholder` (only when that
+key is read by the code; otherwise `maybe`); `maybe` for `env-var-required` and `parse`. **`yes` is a heavy
+conclusion: open the code to confirm it before reporting.**
 
-## Trên cấu hình của môi trường
+## On the environment's configuration
 
-| Quy tắc | Mức | Khi nào báo | Sai báo thường gặp |
+| Rule | Level | Reported when | Common false positives |
 |---|---|---|---|
-| `plain-secret` | error | Key có `password`, `secret`, `token`, `private-key`, `api-key`, `credential`, `salt`... mà giá trị là chuỗi thật, không phải `${...}`, `ENC(...)`, `{cipher}`, `vault:`, `file:`/`classpath:` | Key chứa chữ `token`/`key` nhưng là cấu hình thường (loại một phần: `*-ttl`, `public-key`, `*-url`...). Số, `true/false` được bỏ qua |
-| `credential-in-url` | error | `scheme://user:pass@host` trong giá trị | Hiếm; DSN có user:pass vẫn nên tách khóa |
-| `secret-shared` | error | Cùng một giá trị secret ở staging và ở UAT/production | Giá trị mẫu dùng chung kiểu `changeme` (đã bỏ qua) |
-| `points-at-production` | error | (với `--compare production`) Địa chỉ nội bộ (IP riêng, host không có domain công khai) giống hệt giá trị production: môi trường thử gọi nhầm vào production | Dịch vụ nội bộ dùng chung có chủ đích (một registry chung) |
-| `same-endpoint` | warn | Endpoint giống UAT, hoặc endpoint công khai giống production | Dịch vụ bên thứ ba có một URL duy nhất: thường chấp nhận được |
-| `other-env-marker` | error/warn | Giá trị endpoint nhắc tên môi trường khác: `prod` trong staging/uat, hoặc `staging`/`uat`/`dev` trong production là error; còn lại warn (staging cạnh hệ thống `dev` thì bỏ qua) | Tên host chứa chữ đó vì lý do khác |
-| `ddl-auto` | error | `hibernate.ddl-auto` là `update`/`create`/`create-drop` | — |
-| `actuator-exposure`, `actuator-env` | error | Mở mọi endpoint actuator, hoặc `env`/`heapdump`/`threaddump`/`configprops` | Staging cố ý mở để debug: ghi nhận nhưng nói rõ |
-| `auth-disabled` | error | key `*.auth.enabled`, `*.security.enabled`... bằng `false` | Công tắc của tính năng khác (ví dụ auth của Kafka nội bộ): đọc ngữ cảnh |
-| `ssl-verify-off` | error | Key có `ssl/tls/cert/hostname` + `verify/validate/check` = `false`, hoặc `trust-all`/`insecure`/`allow-insecure` = `true` | — |
-| `h2-console` | error | `spring.h2.console.enabled=true` | Dịch vụ dùng H2 thật sự cho test |
-| `show-sql`, `debug-flag`, `root-log-level` | warn | In SQL, `debug=true`, root log DEBUG/TRACE | Có thể có PII/dữ liệu tiền trong log |
-| `swagger` | warn | Tài liệu API bật | Bình thường ở staging; so với UAT/production |
+| `plain-secret` | error | The key has `password`, `secret`, `token`, `private-key`, `api-key`, `credential`, `salt`... and the value is a real string, not `${...}`, `ENC(...)`, `{cipher}`, `vault:`, `file:`/`classpath:` | A key containing `token`/`key` that is ordinary configuration (partly excluded: `*-ttl`, `public-key`, `*-url`...). Numbers and `true/false` are skipped |
+| `credential-in-url` | error | `scheme://user:pass@host` in the value | Rare; a DSN with user:pass should still be split into keys |
+| `secret-shared` | error | The same secret value on staging and on UAT/production | A shared sample value such as `changeme` (already skipped) |
+| `points-at-production` | error | (with `--compare production`) An internal address (private IP, host without a public domain) identical to the production value: a test environment wrongly calls production | An internal service shared on purpose (one common registry) |
+| `same-endpoint` | warn | The endpoint is the same as UAT, or a public endpoint is the same as production | A third-party service with a single URL: usually acceptable |
+| `other-env-marker` | error/warn | An endpoint value mentions another environment's name: `prod` in staging/uat, or `staging`/`uat`/`dev` in production is an error; the rest are warn (staging next to a `dev` system is skipped) | A host name that contains that word for another reason |
+| `ddl-auto` | error | `hibernate.ddl-auto` is `update`/`create`/`create-drop` | — |
+| `actuator-exposure`, `actuator-env` | error | Every actuator endpoint open, or `env`/`heapdump`/`threaddump`/`configprops` | Staging opens them on purpose for debugging: record it but say so |
+| `auth-disabled` | error | key `*.auth.enabled`, `*.security.enabled`... is `false` | A switch of another feature (for example auth of an internal Kafka): read the context |
+| `ssl-verify-off` | error | The key has `ssl/tls/cert/hostname` + `verify/validate/check` = `false`, or `trust-all`/`insecure`/`allow-insecure` = `true` | — |
+| `h2-console` | error | `spring.h2.console.enabled=true` | A service that really uses H2 for tests |
+| `show-sql`, `debug-flag`, `root-log-level` | warn | SQL printing, `debug=true`, root log DEBUG/TRACE | The log may hold PII/money data |
+| `swagger` | warn | API docs enabled | Normal on staging; compare with UAT/production |
 | `cors-any` | warn | `allowed-origins=*` | — |
-| `localhost` | warn | Endpoint trỏ `localhost`/`127.0.0.1` | Sidecar thật sự chạy cùng pod |
-| `timeout-zero` | warn | Key timeout bằng 0 hoặc âm | Một số thư viện dùng 0 = mặc định, không phải vô hạn |
-| `pool-huge` | warn | Giới hạn pool/kết nối trên 500 | — |
-| `no-timeout` | warn | File `application*`/`bootstrap*` có cấu hình HTTP client mà không có key timeout nào | — |
-| `duplicate-key` | warn | Một key khai báo hai lần trong một file (cái sau thắng) | — |
-| `parse` | warn | Dòng không đọc được | Cú pháp YAML phức tạp (anchor, flow style): đọc tay |
+| `localhost` | warn | An endpoint points at `localhost`/`127.0.0.1` | A sidecar that really runs in the same pod |
+| `timeout-zero` | warn | A timeout key is 0 or negative | Some libraries use 0 = the default, not infinite |
+| `pool-huge` | warn | A pool/connection limit above 500 | — |
+| `no-timeout` | warn | An `application*`/`bootstrap*` file configures an HTTP client without any timeout key | — |
+| `duplicate-key` | warn | A key defined twice in one file (the later one wins) | — |
+| `parse` | warn | A line that cannot be read | Complex YAML syntax (anchors, flow style): read it by hand |
 
-## So với code
+## Compared with the code
 
-Code: file `.java`/`.kt`/`.groovy` ngoài `src/test`; file `application*`/`bootstrap*` trong `resources`
-(ngoài test) là cấu hình đi kèm code. File profile `application-<p>` chỉ tính khi `<p>` là môi trường đang
-review hoặc nằm trong `spring.profiles.active/include` của cấu hình. Khóa so khớp theo relaxed binding
-(không phân biệt hoa thường, `-`, `_`).
+Code: `.java`/`.kt`/`.groovy` files outside `src/test`; `application*`/`bootstrap*` files in `resources`
+(outside tests) are the configuration that ships with the code. A profile file `application-<p>` counts only when `<p>` is
+the environment under review or is in `spring.profiles.active/include` of the configuration. Keys are matched by relaxed
+binding (case, `-`, `_` do not matter).
 
-Code "cần" một key khi: `${key}` trong chuỗi bất kỳ (`@Value`, `@Scheduled`, `@KafkaListener`...),
-`getProperty`/`getRequiredProperty("key")`, `@ConditionalOnProperty`. Key thuộc prefix của một
-`@ConfigurationProperties` được coi là đã dùng.
+The code "needs" a key when: `${key}` in any string (`@Value`, `@Scheduled`, `@KafkaListener`...),
+`getProperty`/`getRequiredProperty("key")`, `@ConditionalOnProperty`. A key under the prefix of a
+`@ConfigurationProperties` counts as used.
 
-| Quy tắc | Mức | Khi nào báo | Sai báo thường gặp |
+| Rule | Level | Reported when | Common false positives |
 |---|---|---|---|
-| `missing-required` | error | Code cần key không có default (`${key}`, `getRequiredProperty`) mà cấu hình môi trường và file cấu hình trong code đều không có: ứng dụng lỗi lúc khởi động | Key được cấp bằng biến môi trường/ConfigMap ngoài repo cấu hình; key đặt trong thư viện dùng chung |
-| `env-var-required` | warn | Code hoặc giá trị cấu hình cần `${UPPER_CASE}`: biến môi trường, kiểm tra bên deploy | — |
-| `type-mismatch` | error | `@Value` gắn vào `int/long/boolean/double/BigDecimal/Duration` nhưng giá trị không đúng kiểu | Converter tự viết |
-| `unresolved-placeholder` | error | Giá trị cấu hình chứa `${key}` không default mà không nơi nào định nghĩa | Key đến từ nguồn khác (Config Server, biến môi trường dạng thường) |
-| `secret-in-code-repo` | error | Secret plain text trong `application*`/`bootstrap*` của **repo code** | Giá trị mẫu cho môi trường local |
-| `possibly-renamed` | warn | Cấu hình có key gần giống (≥ 85%) một key code đọc mà cấu hình chưa có | — |
-| `possibly-unused` | info/warn | Key cấu hình không được code, Spring, giá trị khác hay `APP_CONFIG_LIBRARY_PREFIXES` đọc. Không kiểm khi code có dưới 5 file nguồn | Thư viện dùng chung đọc key (khai prefix của nó), key dùng qua reflection |
-| `code-default-used` | info | Code có default và môi trường không đặt key: chạy bằng default | — |
-| `code-repo-value-used` | info | Key chỉ có trong file cấu hình đi kèm code | — |
-| `profile-file-also-sets` | info | File profile trong code cũng đặt key với giá trị khác: bên nào thắng tùy cách nạp cấu hình | — |
+| `missing-required` | error | The code needs a key without a default (`${key}`, `getRequiredProperty`) that neither the environment's configuration nor the configuration files in the code have: the application fails at start-up | The key is supplied by an environment variable/ConfigMap outside the config repository; the key lives in a shared library |
+| `env-var-required` | warn | The code or a configured value needs `${UPPER_CASE}`: an environment variable, check the deployment side | — |
+| `type-mismatch` | error | `@Value` is bound to `int/long/boolean/double/BigDecimal/Duration` but the value is not of that type | A custom converter |
+| `unresolved-placeholder` | error | A configured value holds `${key}` without a default and nothing defines it | The key comes from another source (Config Server, an ordinary-form environment variable) |
+| `secret-in-code-repo` | error | A plain text secret in `application*`/`bootstrap*` of the **code repository** | A sample value for the local environment |
+| `possibly-renamed` | warn | The configuration has a key very close (≥ 85%) to a key the code reads and the configuration does not have | — |
+| `possibly-unused` | info/warn | A configured key that the code, Spring, another value or `APP_CONFIG_LIBRARY_PREFIXES` does not read. Not checked when the code has fewer than 5 source files | A shared library reads the key (declare its prefix), a key used through reflection |
+| `code-default-used` | info | The code has a default and the environment does not set the key: it runs on the default | — |
+| `code-repo-value-used` | info | The key exists only in the configuration file that ships with the code | — |
+| `profile-file-also-sets` | info | A profile file in the code also sets the key with another value: which one wins depends on how the configuration is loaded | — |
 
-## So với môi trường khác (`--compare`)
+## Compared with another environment (`--compare`)
 
-| Quy tắc | Mức | Ý nghĩa |
+| Rule | Level | Meaning |
 |---|---|---|
-| `key-missing` | warn | Key có ở môi trường kia mà thiếu ở môi trường đang review |
-| `key-extra` | info | Key chỉ có ở môi trường đang review (gộp một dòng mỗi file) |
-| `file-missing` / `file-only-here` | warn / info | Thiếu hoặc thừa cả file (ví dụ `bootstrap.properties`) |
-| `value-differs` | info | Khác giá trị ở key không phải host/port/user/secret. Xem các cờ bật/tắt, timeout, kích thước pool |
+| `key-missing` | warn | The key exists in the other environment and is missing in the reviewed one |
+| `key-extra` | info | The key exists only in the reviewed environment (merged into one line per file) |
+| `file-missing` / `file-only-here` | warn / info | A whole file is missing or extra (for example `bootstrap.properties`) |
+| `value-differs` | info | A different value in a key that is not host/port/user/secret. Look at on/off flags, timeouts, pool sizes |
 
-Không so giá trị của key bí mật và key riêng từng môi trường (url, host, port, user, topic, schema...)
-ở `value-differs`; bí mật chỉ được so để phát hiện `secret-shared`.
+Values of secret keys and of per-environment keys (url, host, port, user, topic, schema...) are not compared
+in `value-differs`; secrets are compared only to detect `secret-shared`.
 
-## Phạm vi file
+## Files in scope
 
-`.properties`, `.yml`, `.yaml`, `.env` trong thư mục môi trường (đệ quy). Bỏ qua file lớn hơn 2 MB,
-file không phải UTF-8, và mọi thứ khác (Dockerfile, `.conf`, `.ts`, `.xml`).
+`.properties`, `.yml`, `.yaml`, `.env` in the environment folder (recursive). Files larger than 2 MB,
+files that are not UTF-8, and everything else (Dockerfile, `.conf`, `.ts`, `.xml`) are skipped.
 
-## Thêm quy tắc
+## Adding a rule
 
-Sửa `RISKY` (quy tắc theo key/giá trị), `review_config` (cấu hình) hoặc `review_against_code` (so với
-code) trong `scripts/config_review.py`, thêm một dòng ở bảng trên, **và một dòng trong `RULE_META`**
-(phần nào, nguyên nhân ngắn, cách sửa) — thiếu dòng đó thì quy tắc mới chỉ hiện ở mục Notes. Quy tắc
-làm app không khởi chạy được thì khai thêm trong `STARTUP` hoặc truyền `startup=` lúc tạo phát hiện.
-Giá trị đưa vào `state=` phải đi qua `shown()`/`mask()` để không lộ secret.
+Edit `RISKY` (rules on key/value), `review_config` (configuration) or `review_against_code` (compared with
+code) in `scripts/config_review.py`, add a row to the table above, **and a line in `RULE_META`**
+(which part, short cause, how to fix) — without that line the new rule shows only under Notes. A rule
+that stops the app from starting is also declared in `STARTUP`, or pass `startup=` when the finding is created.
+Values put into `state=` must go through `shown()`/`mask()` so that no secret leaks.

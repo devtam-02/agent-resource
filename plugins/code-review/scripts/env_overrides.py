@@ -3,7 +3,7 @@
 
 For each key, reads the service's configuration on each environment through app-config-review's
 app_config.py (`show --json`, secrets already masked) and reports whether the environment sets the
-key itself ("ghi đè", with its shown value) or leaves the packaged value in force ("—"). Keys are
+key itself ("overridden", with its shown value) or leaves the packaged value in force ("—"). Keys are
 matched with Spring's relaxed binding (app.kafka.topic == APP_KAFKA_TOPIC), and a YAML leaf name
 (group-id) matches every full key that ends with it.
 
@@ -74,7 +74,7 @@ def load_env(app_config, service, env, fetch):
     try:
         data = json.loads(proc.stdout)
     except ValueError:
-        return None, "app_config.py trả về dữ liệu không phải JSON"
+        return None, "app_config.py returned data that is not JSON"
     entries = {}
     for file_name, values in (data.get("files") or {}).items():
         for key, value in (values or {}).items():
@@ -111,13 +111,13 @@ def overrides(app_config, service, envs, keys, fetch=True):
         row = {"key": key, "envs": {}}
         for env in envs:
             if env in errors:
-                row["envs"][env] = {"status": "lỗi đọc"}
+                row["envs"][env] = {"status": "read error"}
                 continue
             hits = match(loaded[env]["entries"], key)
             if not hits:
                 row["envs"][env] = {"status": "—"}
             else:
-                row["envs"][env] = {"status": "ghi đè",
+                row["envs"][env] = {"status": "overridden",
                                     "values": [{"key": k, "file": f, "value": short(v)} for k, (f, v) in hits]}
         rows.append(row)
     return {"service": service, "environments": envs,
@@ -131,15 +131,15 @@ def render_md(result):
         cells = []
         for env in envs:
             cell = row["envs"][env]
-            if cell["status"] == "ghi đè":
+            if cell["status"] == "overridden":
                 parts = [(f"`{v['key']}`=" if v["key"] != row["key"] else "") + f"`{v['value']}`"
                          for v in cell["values"]]
-                cells.append("ghi đè: " + ", ".join(parts).replace("|", "\\|"))
+                cells.append("overridden: " + ", ".join(parts).replace("|", "\\|"))
             else:
                 cells.append(cell["status"])
         lines.append(f"| `{row['key']}` | " + " | ".join(cells) + " |")
     for env, error in result["errors"].items():
-        lines.append(f"\n- {env}: không đọc được cấu hình ({error})")
+        lines.append(f"\n- {env}: cannot read the configuration ({error})")
     return "\n".join(lines) + "\n"
 
 
@@ -158,14 +158,14 @@ def main(argv=None):
         try:
             keys += [k for k in keys_from_scan(args.scan) if k not in keys]
         except (OSError, ValueError) as exc:
-            print(f"env_overrides: không đọc được {args.scan}: {exc}", file=sys.stderr)
+            print(f"env_overrides: cannot read {args.scan}: {exc}", file=sys.stderr)
             return 2
     if not keys:
-        print("env_overrides: không có key nào (dùng --keys hoặc --scan)", file=sys.stderr)
+        print("env_overrides: no keys (use --keys or --scan)", file=sys.stderr)
         return 2
     app_config = find_app_config()
     if not app_config:
-        print("env_overrides: không tìm thấy app_config.py của plugin app-config-review; cài plugin đó hoặc khai "
+        print("env_overrides: app_config.py of the app-config-review plugin not found; install that plugin or set "
               "SPRING_PR_REVIEW_APP_CONFIG", file=sys.stderr)
         return 3
     envs = [e.strip() for e in args.envs.split(",") if e.strip()]

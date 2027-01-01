@@ -30,7 +30,7 @@ Missing connection name: run `connections` once and stop if the right one is not
 
 ## What you answer
 
-Vietnamese, at most about 20 lines: the answer; a small table of differences or findings when it
+English, at most about 20 lines: the answer; a small table of differences or findings when it
 helps; the queries that matter (one line each); what you did not check.
 
 ## Never

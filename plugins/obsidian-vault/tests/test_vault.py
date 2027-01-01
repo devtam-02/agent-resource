@@ -113,9 +113,9 @@ class VaultTest(unittest.TestCase):
 
     def test_links_and_backlinks(self):
         code, out, _ = self.run_cli("links", "work/Plan")
-        self.assertIn("Missing note  (chưa có ghi chú)", out)
+        self.assertIn("Missing note  (no note yet)", out)
         code, out, _ = self.run_cli("links", "Welcome")
-        self.assertIn("liên kết đến (0)", out)
+        self.assertIn("incoming links (0)", out)
 
     # -- write
 
@@ -125,7 +125,7 @@ class VaultTest(unittest.TestCase):
         self.assertEqual(self.text("work/New note.md"), "---\nstatus: draft\n---\n# New\n")
         code, _, err = self.run_cli("write", "work/New note", "--stdin", stdin="other")
         self.assertEqual(code, 4)
-        self.assertIn("không ghi đè", err)
+        self.assertIn("not overwritten", err)
         code, out, _ = self.run_cli("write", "work/New note", "--stdin", "--overwrite", stdin="replaced")
         self.assertEqual(code, 0)
         self.assertEqual(self.text("work/New note.md"), "replaced\n")
@@ -231,8 +231,8 @@ class VaultTest(unittest.TestCase):
                       f'git -C "{r}" push -q origin main 2>/dev/null\necho "Executed: git-vault-sync:sync"')
         code, out, err = self.run_cli("sync", "--timeout", "5")
         self.assertEqual(code, 0, err)
-        self.assertIn("synced: commit mới", out)
-        self.assertIn("đã đẩy lên remote", out)
+        self.assertIn("synced: new commit", out)
+        self.assertIn("pushed to the remote", out)
         with open(os.path.join(self.tmp.name, "args")) as fh:
             self.assertEqual(fh.read().split(), ["command", "id=git-vault-sync:sync", "vault=my-vault"])
 
@@ -289,7 +289,7 @@ class VaultTest(unittest.TestCase):
         self.fake_cli(f'touch "{called}"\necho "Executed: git-vault-sync:sync"')
         code, out, err = self.run_cli("sync", "--timeout", "5")
         self.assertEqual(code, 5)
-        self.assertIn("không phải gốc repo", err)
+        self.assertIn("not the root of its git repository", err)
         self.assertFalse(os.path.exists(called))
         self.assertEqual(sorted(p for _, p in vault.pending(repo)), ["personal/p.md", "work/a.md"])
 
@@ -325,7 +325,7 @@ class VaultTest(unittest.TestCase):
                       f'git -C "{other}" push -q origin main 2>/dev/null\necho "Executed: git-vault-sync:sync"')
         code, out, err = self.run_cli("sync", "--timeout", "5", "--vault", other)
         self.assertEqual(code, 0, err)
-        self.assertIn("synced: commit mới", out)
+        self.assertIn("synced: new commit", out)
         with open(os.path.join(self.tmp.name, "args")) as fh:
             self.assertEqual(fh.read().split(), ["command", "id=git-vault-sync:sync", "vault=personal-notes"])
         self.assertEqual([p for _, p in vault.pending(self.root)], ["work/Plan.md"])     # the default vault: untouched
@@ -386,7 +386,7 @@ class VaultTest(unittest.TestCase):
         self.note("Welcome.md", "# Welcome\nlocal edit\n")
         code, out, _ = self.run_cli("pull")
         self.assertEqual(code, 0)
-        self.assertIn("đã kéo 1 commit", out)
+        self.assertIn("pulled 1 commit", out)
         self.assertTrue(os.path.exists(os.path.join(self.root, "From other.md")))
         self.assertIn("local edit", self.read("Welcome.md"))          # still uncommitted, untouched
         self.assertIn(" M Welcome.md", subprocess.run(["git", "-C", self.root, "status", "--porcelain"],
@@ -439,8 +439,17 @@ class VaultTest(unittest.TestCase):
                       f'git -C "{r}" push -q origin main 2>/dev/null\necho "Executed: git-vault-sync:sync"')
         code, out, err = self.run_cli("sync", "--timeout", "5")
         self.assertEqual(code, 0, err)
-        self.assertIn("đã kéo 1 commit", out)
-        self.assertIn("đã đẩy lên remote", out)
+        self.assertIn("pulled 1 commit", out)
+        self.assertIn("pushed to the remote", out)
+
+    def test_sync_reports_a_pull_under_the_old_and_the_new_message(self):
+        self.make_git_vault()
+        for line in ("pull: pulled 2 commit(s)", "pull: đã kéo 2 commit(s)"):
+            with mock.patch.object(vault, "pull", return_value=line), \
+                    mock.patch.object(vault, "run_sync_command", return_value="git-vault-sync:sync"):
+                code, out, err = self.run_cli("sync", "--timeout", "5")
+            self.assertEqual(code, 0, err)
+            self.assertIn("(pulled 2 commit(s))" if "pulled" in line else "(đã kéo 2 commit(s))", out)
 
     def test_resolve_keep_both_merges_every_line_and_commits(self):
         self.make_git_vault()
@@ -482,9 +491,9 @@ class VaultTest(unittest.TestCase):
         self.make_git_vault()
         code, out, _ = self.run_cli("status")
         self.assertEqual(code, 0)
-        self.assertIn("thay đổi chưa commit (trừ excludePaths của plugin): 0", out)
+        self.assertIn("uncommitted changes (without the plugin's excludePaths): 0", out)
         code, out, _ = self.run_cli("doctor")
-        self.assertIn("chưa nằm trong .gitignore", out)
+        self.assertIn("is not in the vault's .gitignore", out)
         self.assertNotIn("secret-token", out)
 
 

@@ -1,7 +1,7 @@
 {
   "name": "spring-boot-optimizer",
   "description": "Optimize Java / Spring Boot services: Sonar self-check, money and transaction safety, performance, hexagonal style, test quality. Includes a post-edit check hook for .java files.",
-  "version": "0.3.0",
+  "version": "0.4.0",
   "author": {
     "name": "devtam-02"
   },

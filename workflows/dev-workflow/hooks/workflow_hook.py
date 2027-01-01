@@ -42,8 +42,8 @@ COMMIT_RE = re.compile(r"\bgit\b(?:\s+-[cC]\s+\S+|\s+--[a-z-]+=\S+)*\s+commit\b"
 COMMIT_OUT_RE = re.compile(r"^\[[^\]\s]+(?: \(root-commit\))? ([0-9a-f]{7,40})\]", re.M)
 #: ``YYYY-MM-DD-HHMM-slug``, ``YYYY-MM-DD-HHMM_N-slug`` (a task made from another one), older ``YYYY-MM-DD-slug``.
 TASK_DIR_RE = re.compile(r"^\d{4}-\d{2}-\d{2}(?:-\d{4})?(?:_\d+)?-[a-z0-9]+(?:-[a-z0-9]+)*$")
-NEW_OPTIONS = {"--type": "loại", "--title": "tên", "--slug": "slug", "--project": "project", "--repo": "repo",
-               "--jira": "Jira", "--date": "ngày", "--from": "phát sinh từ"}
+NEW_OPTIONS = {"--type": "type", "--title": "name", "--slug": "slug", "--project": "project", "--repo": "repo",
+               "--jira": "Jira", "--date": "date", "--from": "follows from"}
 RECENT_SECONDS = 120
 
 
@@ -165,9 +165,10 @@ def new_task_summary(command):
         elif word == "--use":
             use = True
     parts = [f"{label}: {', '.join(found[label])}" for label in NEW_OPTIONS.values() if label in found]
-    if "phát sinh từ" in found:
-        parts.append("tên mới = ngày giờ của task gốc + số đếm _1, _2…")
-    parts.append("chuyển task đang làm của repo sang task mới (--use)" if use else "task đang làm giữ nguyên")
+    if "follows from" in found:
+        parts.append("new name = date and time of the root task + counter _1, _2…")
+    parts.append("switches the repository's current task to the new task (--use)" if use
+                 else "the current task stays as it is")
     return " · ".join(parts)
 
 
@@ -179,12 +180,13 @@ def pre(event):
         command = str(args.get("command") or "")
         match = WORKFLOW_RE.search(command)
         if agent and match and match.group(1) not in READ_ACTIONS:
-            return decision("deny", f"Subagent {agent} chỉ được đọc: `dev-cli --workflow {match.group(1)}` thay đổi "
-                                    "trạng thái task. Trả kết quả cho cuộc trò chuyện chính để nó ghi.")
+            return decision("deny", f"Subagent {agent} may only read: `dev-cli --workflow {match.group(1)}` changes "
+                                    "the state of the task. Return the result to the main conversation so that it "
+                                    "records it.")
         if match and match.group(1) == "new":
             summary = new_task_summary(command) or command[:200]
-            return decision("ask", f"Tạo task mới (dev-workflow) — {summary}. Chỉ đồng ý khi bạn đã yêu cầu tạo "
-                                   "đúng task này; agent không được tự tạo task phát sinh.")
+            return decision("ask", f"Create a new task (dev-workflow) — {summary}. Agree only when you have asked "
+                                   "for exactly this task; the agent may not create a follow-up task on its own.")
         return None
     if tool not in ("Write", "Edit", "MultiEdit"):
         return None
@@ -192,20 +194,21 @@ def pre(event):
     if doc is None:
         return None
     if agent:
-        return decision("deny", f"Subagent {agent} không ghi vào thư mục workflow trong vault. Trả nội dung (STATUS / "
-                                "FILES / HUMAN) cho cuộc trò chuyện chính; nháp thì ghi ra thư mục tạm.")
+        return decision("deny", f"Subagent {agent} does not write into the workflow folder of the vault. Return the "
+                                "content (STATUS / FILES / HUMAN) to the main conversation; write drafts to the "
+                                "temporary folder.")
     if doc["file"] in SCRIPT_DOCS:
-        return decision("deny", f"{doc['file']} do dev-cli giữ: dùng `dev-cli --workflow summary | log | step | "
-                                "repo add | refresh`, không sửa tay.")
+        return decision("deny", f"{doc['file']} is kept by dev-cli: use `dev-cli --workflow summary | log | step | "
+                                "repo add | refresh`, do not edit it by hand.")
     if doc["task"]:
         dev_cli("refresh", f"{doc['project']}/{doc['task']}")
     pending = unseen_files(doc)
     if pending:
         sections = ", ".join(pending[0].get("sections") or []) or "-"
         target = f"{doc['project']}/{doc['task']}" if doc["task"] else "<task>"
-        return decision("deny", f"Người dùng đã sửa {doc['file']} ({sections}) mà agent chưa đọc. Chạy "
-                                f"`dev-cli --workflow diff {target} --doc {doc['file']} --seen`, đọc phần sửa, "
-                                "rồi mới ghi.")
+        return decision("deny", f"The user edited {doc['file']} ({sections}) and the agent has not read it. Run "
+                                f"`dev-cli --workflow diff {target} --doc {doc['file']} --seen`, read the edited "
+                                "part, and only then write.")
     return None
 
 
@@ -311,8 +314,8 @@ def start(event):
         active = json.loads((Path(top) / ".dev-cli" / "workflow" / "active.json").read_text(encoding="utf-8"))
     except (OSError, ValueError):
         return None
-    text = (f"Repo này đang có task {active.get('workflow', 'dev-workflow')} {active.get('project')}/"
-            f"{active.get('task')}. Làm tiếp: /dev-workflow:run (bắt đầu bằng dev-cli --workflow show --brief).")
+    text = (f"This repository has a current task {active.get('workflow', 'dev-workflow')} {active.get('project')}/"
+            f"{active.get('task')}. Continue: /dev-workflow:run (start with dev-cli --workflow show --brief).")
     return {"hookSpecificOutput": {"hookEventName": "SessionStart", "additionalContext": text}}
 
 

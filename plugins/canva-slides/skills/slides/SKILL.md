@@ -4,73 +4,73 @@ description: >
   Build a presentation deck: brief → slide-by-slide outline with speaker notes (a Markdown file,
   checked by a script) → Canva presentation through the Canva MCP server → optional PDF/PPTX
   export. Sources can be a topic, Markdown specs/ADRs, a dev-cli jira-tool JSON export or a git
-  range. Use when the user asks for slides, a deck or a presentation, or says "tạo slide",
-  "làm slide thuyết trình", "slide sprint review", "slide demo", "slide trình bày thiết kế",
-  "làm bài thuyết trình trên Canva".
+  range. Use when the user asks for slides, a deck or a presentation, or says "create slides",
+  "make presentation slides", "sprint review slides", "demo slides", "slides presenting a design",
+  "make a presentation on Canva".
 argument-hint: "[topic | source files] [--type sprint-review|tech-design|tool-intro|incident|knowledge|status] [--minutes N] [--lang vi|en] [--outline-only]"
 ---
 
-# Slides: outline trước, Canva sau
+# Slides: outline first, Canva after
 
-Mục tiêu: một bộ slide **mỗi slide một thông điệp**, đúng thời lượng, nội dung lấy từ nguồn thật
-(không bịa số liệu), dữ liệu nhạy cảm không rời máy. Outline là bản gốc nằm trên máy; Canva chỉ là
-nơi dàn trang.
+Goal: a deck with **one message per slide**, of the right length, with content taken from real sources
+(no made-up figures), sensitive data never leaving the machine. The outline is the original and stays on the
+machine; Canva is only where the layout happens.
 
-## Đầu vào
+## Input
 
-Tham số khi gọi bằng `/canva-slides:slides`: `$ARGUMENTS`
+Arguments when called with `/canva-slides:slides`: `$ARGUMENTS`
 
-- Chủ đề tự do, hoặc đường dẫn nguồn: file `.md` (spec, ADR, knowledge-base), JSON của
-  `dev-cli --jira-tool scan-issues`, một git range (`v1.2.0..HEAD`).
-- `--type`: loại deck, xem `references/deck-types.md`. Không có → tự suy từ nguồn và mục đích.
-- `--minutes N`: thời lượng nói. Không có → 10 phút.
-- `--lang vi|en`: ngôn ngữ slide. Không có → ngôn ngữ của yêu cầu (tiếng Việt nếu người dùng viết tiếng Việt). Thuật ngữ kỹ thuật, tên class/API, mã Jira giữ nguyên tiếng Anh.
-- `--outline-only`: chỉ làm outline, không gọi Canva (dùng khi nội dung nội bộ, hoặc chưa kết nối Canva).
-- Được Claude tự gọi → lấy các thông tin trên từ yêu cầu của người dùng.
+- A free topic, or source paths: `.md` files (spec, ADR, knowledge-base), the JSON of
+  `dev-cli --jira-tool scan-issues`, a git range (`v1.2.0..HEAD`).
+- `--type`: the deck type, see `references/deck-types.md`. Not given → infer it from the sources and the purpose.
+- `--minutes N`: speaking time. Not given → 10 minutes.
+- `--lang vi|en`: slide language. Not given → the language of the request (Vietnamese if the user writes in Vietnamese). Technical terms, class/API names and Jira keys stay in English.
+- `--outline-only`: make the outline only, do not call Canva (for internal content, or when Canva is not connected).
+- Invoked by Claude itself → take the information above from the user's request.
 
-## Quy trình
+## Workflow
 
-1. **Brief.** Chốt 5 điều: người nghe, mục tiêu (sau buổi này họ quyết định/làm gì), thời lượng,
-   ngôn ngữ, loại deck. Suy từ yêu cầu và nguồn trước; chỉ hỏi những điều còn thiếu *và* làm đổi nội
-   dung, gộp vào **một** lần hỏi. Không hỏi lại điều người dùng đã nói.
-2. **Đọc nguồn**, chỉ phần cần cho mục tiêu. Mọi con số trên slide phải truy được về nguồn; thiếu số
-   thì ghi `[cần số liệu: ...]` thay vì đoán.
-   - JSON jira-tool: dùng `summary` (`by_status_category`, `by_status`, `by_assignee`, `time`),
-     `flags` (`overdue`, `due_soon`, `unassigned`, `stale`, `over_estimate`) và `issues`
-     (`key`, `summary`, `status`, `parent`, `worklog`). Không đưa `jira_base_url` hay URL issue lên slide.
-   - Git range: `git log --no-merges --format='%h %s' <range>`, gom theo scope/tính năng, không liệt kê từng commit.
-3. **Viết outline** theo `references/outline-template.md` và quy tắc trong `references/writing.md`.
-   Lưu vào đường dẫn người dùng chỉ; không có thì `slides/<YYYYMMDD>-<slug>.md` dưới thư mục hiện
-   tại. Không commit file này nếu người dùng không yêu cầu.
-4. **Kiểm tra** bằng script đi kèm skill này (thư mục `scripts/` cạnh file SKILL.md):
+1. **Brief.** Settle 5 things: audience, goal (what they decide/do after this session), length,
+   language, deck type. Infer from the request and the sources first; ask only about what is still missing *and* changes
+   the content, gathered into **one** question round. Do not ask again what the user already said.
+2. **Read the sources**, only the parts the goal needs. Every figure on a slide must be traceable to a source; a missing figure
+   is written `[need data: ...]` instead of being guessed.
+   - jira-tool JSON: use `summary` (`by_status_category`, `by_status`, `by_assignee`, `time`),
+     `flags` (`overdue`, `due_soon`, `unassigned`, `stale`, `over_estimate`) and `issues`
+     (`key`, `summary`, `status`, `parent`, `worklog`). Do not put `jira_base_url` or an issue URL on a slide.
+   - Git range: `git log --no-merges --format='%h %s' <range>`, grouped by scope/feature, not listed commit by commit.
+3. **Write the outline** after `references/outline-template.md` and the rules in `references/writing.md`.
+   Save it to the path the user gives; otherwise `slides/<YYYYMMDD>-<slug>.md` under the current
+   folder. Do not commit this file if the user did not ask.
+4. **Check** with the script that ships with this skill (the `scripts/` folder next to SKILL.md):
 
    ```bash
-   python3 "<thư mục skill>/scripts/outline_check.py" slides/<file>.md
+   python3 "<skill folder>/scripts/outline_check.py" slides/<file>.md
    ```
 
-   Sửa tới khi không còn `error`; `warn` thì sửa hoặc nói rõ lý do giữ. Lỗi `sensitive` (secret,
-   email, số điện thoại, số thẻ, IP/host nội bộ, ...) **bắt buộc** xử lý trước bước 6. Script chỉ in
-   loại và số dòng, không in giá trị; khi báo lại cho người dùng cũng không chép giá trị.
-5. **Cho người dùng xem** danh sách tiêu đề slide (kèm số slide, thời lượng) và đường dẫn file outline.
-   Với `--outline-only` dừng ở đây.
-6. **Xin xác nhận trước khi gửi nội dung lên Canva.** Canva là dịch vụ bên ngoài: nội dung gửi đi
-   rời khỏi máy. Nói rõ sẽ gửi gì (tiêu đề + nội dung các slide). Bỏ qua bước hỏi chỉ khi người
-   dùng đã nói rõ là làm luôn trên Canva *và* bước 4 sạch `sensitive`. Nếu nguồn là tài liệu nội bộ
-   (thiết kế chưa công bố, số liệu kinh doanh, dữ liệu khách hàng), hỏi lại dù đã được bảo làm luôn.
-7. **Tạo trên Canva** theo `references/canva-flow.md`: kiểm tra kết nối → lấy prompt bằng
-   `outline_check.py --prompt` → `generate-design` (presentation) → cho người dùng chọn một candidate →
-   `create-design-from-candidate` → đối chiếu nội dung với outline → sửa nếu có công cụ chỉnh sửa.
-8. **Xuất file** nếu người dùng muốn (PDF mặc định, PPTX nếu cần sửa tiếp bằng PowerPoint): làm như
-   skill `export` của plugin này.
-9. **Báo cáo** ngắn: link Canva, số slide, những chỗ Canva làm khác outline (và đã sửa hay chưa),
-   đường dẫn file outline và file đã xuất, các `[cần số liệu: ...]` còn mở.
+   Fix until there is no `error`; fix a `warn` or say why it stays. A `sensitive` error (secret,
+   email, phone number, card number, internal IP/host, ...) **must** be dealt with before step 6. The script prints only
+   the kind and the line number, never the value; do not copy the value when reporting to the user either.
+5. **Show the user** the list of slide titles (with slide count and length) and the path of the outline file.
+   With `--outline-only` stop here.
+6. **Ask for confirmation before sending content to Canva.** Canva is an outside service: what is sent
+   leaves the machine. Say clearly what will be sent (titles + slide content). Skip the question only when the user
+   has clearly said to go straight to Canva *and* step 4 is free of `sensitive`. If the source is an internal document
+   (an unpublished design, business figures, customer data), ask again even if told to go straight ahead.
+7. **Create on Canva** after `references/canva-flow.md`: check the connection → get the prompt with
+   `outline_check.py --prompt` → `generate-design` (presentation) → let the user pick a candidate →
+   `create-design-from-candidate` → compare the content with the outline → fix it if there is an editing tool.
+8. **Export** if the user wants a file (PDF by default, PPTX when it will be edited further in PowerPoint): do it as
+   the `export` skill of this plugin does.
+9. **Report** briefly: the Canva link, the number of slides, where Canva differs from the outline (and whether fixed),
+   the path of the outline file and of the exported file, the `[need data: ...]` still open.
 
-## Không làm
+## Do not
 
-- Không bịa số liệu, tên khách hàng, kết quả demo, mốc thời gian.
-- Không gửi secret, token, mật khẩu, dữ liệu khách hàng, số tài khoản/thẻ, URL hay host nội bộ lên Canva.
-- Không gọi `generate-design` quá 2 lần cho một deck mà không hỏi người dùng (mỗi lần là một lượt
-  sinh, có giới hạn tần suất).
-- Không tự chọn candidate thay người dùng, trừ khi người dùng đã nói "chọn giúp".
-- Không đưa ảnh/sơ đồ nội bộ lên một host công khai chỉ để lấy URL cho `upload-asset-from-url`.
-- Không tự gửi file đã xuất đi đâu (Telegram, email, git) nếu người dùng không yêu cầu.
+- Do not make up figures, customer names, demo results, dates.
+- Do not send secrets, tokens, passwords, customer data, account/card numbers, internal URLs or hosts to Canva.
+- Do not call `generate-design` more than 2 times for one deck without asking the user (each call is one
+  generation, with a rate limit).
+- Do not pick a candidate for the user, unless the user said "pick for me".
+- Do not put an internal image/diagram on a public host just to get a URL for `upload-asset-from-url`.
+- Do not send the exported file anywhere (Telegram, email, git) if the user did not ask.

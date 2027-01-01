@@ -37,8 +37,8 @@ tests/                           unittest suite, offline (python3 -m unittest di
 
 ```text
 review PR https://<bitbucket>/projects/PROJ/repos/svc/pull-requests/13
-review nhánh feature/order vào staging
-review code front-end nhánh feature/login vào staging
+review the feature/order branch into staging
+review the front-end code of branch feature/login into staging
 ```
 
 The skill reads the PR (if Bitbucket is configured), fetches both branches, runs `pr_scan.py`, and starts
@@ -93,21 +93,21 @@ stacks (transactions, concurrency, idempotency, N+1, status codes; XSS, guards, 
 contract). It reports at most about 15 defects with file:line, consequence and fix, lists the files it did
 not read (budget about 40 files or 8000 changed lines), and never edits or builds.
 
-- **Against a plan** (`PLAN=<file>` in the prompt, optional): each planned item is marked `đủ`, `lệch`,
-  `thiếu` or `ngoài plan` with its evidence; a missing item is a finding. `coding:requesting-code-review`
+- **Against a plan** (`PLAN=<file>` in the prompt, optional): each planned item is marked `done`, `deviates`,
+  `missing` or `out of plan` with its evidence; a missing item is a finding. `coding:requesting-code-review`
   passes the plan of the task being built; `review-pr` passes one only when the user gives it.
-- **Not assessed**: every report ends with `Chưa đọc`, `Chưa đánh giá được` (what the code alone could not
-  settle: behaviour that needs a run, code outside the repository, a manual step) and `Câu hỏi cho tác
-  giả`, so "no finding" is never read as "checked".
+- **Not assessed**: every report ends with `Not read`, `Not assessed` (what the code alone could not
+  settle: behaviour that needs a run, code outside the repository, a manual step) and `Questions for the
+  author`, so "no finding" is never read as "checked".
 
 ## Merge check (`compare`)
 
 In a service repository:
 
 ```text
-so sánh staging với release
-staging còn commit nào chưa lên release, merge lên thì ảnh hưởng gì
-so sánh nhánh hotfix/x với master
+compare staging with release
+which commits on staging are not on release yet, and what does merging them affect
+compare branch hotfix/x with master
 ```
 
 The skill fetches both branches, runs `branch_compare.py`, checks the keys the merge needs against
@@ -151,9 +151,9 @@ Java), plus:
 ## Changes between two revisions (`changes`)
 
 ```text
-liệt kê thay đổi giữa v1.4.0 và v1.5.0
-release này thay đổi gì                          (from = the tag before)
-thay đổi giữa release và staging của các service trong ~/code/services
+list the changes between v1.4.0 and v1.5.0
+what does this release change                    (from = the tag before)
+changes between release and staging of the services in ~/code/services
 ```
 
 The skill checks the vault, finds the services (`ref_changes.py --discover <dir>`), fetches, then starts

@@ -59,10 +59,10 @@ Exit 3: dev-cli or Jira is not configured; stop and say the user must run `dev-c
 
 ## What you answer
 
-Vietnamese, at most about 30 lines:
+English, at most about 30 lines:
 1. Project and site used.
 2. A table: item number, proposed parent (key, summary, type, status), reason in a few words, confidence
-   (cao / vừa / thấp), alternative if any.
+   (high / medium / low), alternative if any.
 3. Required fields: id, name, allowed values (first 12), proposed value per item.
 4. What you could not check.
 

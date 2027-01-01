@@ -11,8 +11,8 @@ TEMPLATE = os.path.join(PLUGIN, "skills", "review-pr", "references", "report-tem
 NAME = "code-review:code-reviewer"
 REQUIRED = {"REPO", "BASE", "HEAD", "OUT"}
 #: The three lines every review ends with: what was not read, not settled, and still open.
-ENDINGS = ("**Chưa đọc:**", "**Chưa đánh giá được:**", "**Câu hỏi cho tác giả:**")
-STATES = ("đủ", "lệch", "thiếu", "ngoài plan")
+ENDINGS = ("**Not read:**", "**Not assessed:**", "**Questions for the author:**")
+STATES = ("done", "deviates", "missing", "out of plan")
 
 
 def read(path):

@@ -111,6 +111,18 @@ class VaultSyncTest(unittest.TestCase):
         self.assertEqual((self.vault / "a.md").read_text(), "local\n")
         self.assertEqual(self.remote_log().splitlines()[0], "other machine")
 
+    def test_the_fallback_reports_a_pull_under_the_old_and_the_new_message(self):
+        v = vault_sync.load_vault_module(str(VAULT_PY))
+        for number, (line, shown) in enumerate((("pull: pulled 2 commit(s)", "; pulled 2 commit(s)"),
+                                                ("pull: đã kéo 2 commit(s)", "; đã kéo 2 commit(s)"))):
+            (self.vault / f"p{number}.md").write_text("p\n")
+            out = io.StringIO()
+            with mock.patch.object(v, "pull", return_value=line), \
+                    mock.patch.object(vault_sync, "load_vault_module", return_value=v), \
+                    contextlib.redirect_stdout(out):
+                self.assertEqual(vault_sync.main([]), 0, out.getvalue())
+            self.assertIn(shown, out.getvalue())
+
     def test_no_fallback_flag_only_reports(self):
         (self.vault / "e.md").write_text("e\n")
         self.assertNotEqual(vault_sync.main(["--no-fallback"]), 0)
@@ -169,7 +181,7 @@ class TwoVaultsOneRepositoryTest(unittest.TestCase):
                 mock.patch.object(vault_sync, "load_vault_module", return_value=v), contextlib.redirect_stdout(out):
             self.assertEqual(vault_sync.main([]), 0)
         plugin_sync.assert_not_called()
-        self.assertIn("không phải gốc repo", out.getvalue())
+        self.assertIn("not the root of its git repository", out.getvalue())
         self.assertEqual(sorted(self.remote_files()), ["personal/a.md", "work/a.md"])
         self.assertEqual(git(self.repo, "status", "--porcelain"), "")
         with mock.patch.object(vault_sync, "load_vault_module", return_value=v), contextlib.redirect_stdout(out):
@@ -262,7 +274,7 @@ class OneRepositoryPerVaultTest(unittest.TestCase):
         (self.work / "w.md").write_text("w\n")
         code, lines = self.run_main("--only-default")
         self.assertEqual(code, 0, lines)
-        self.assertIn("đã đẩy lên origin/main", lines[0])
+        self.assertIn("pushed to origin/main", lines[0])
         subjects = self.subjects(self.work_remote)
         self.assertIn("dev-workflow fallback", subjects[0])
         self.assertEqual(subjects[1], "other machine")

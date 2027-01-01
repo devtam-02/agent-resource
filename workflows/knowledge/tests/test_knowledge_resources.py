@@ -184,8 +184,8 @@ class SkillsTest(unittest.TestCase):
     def test_no_skill_confirms_for_the_user(self):
         for name in ("onboard", "review", "capture", "audit", "research", "project-context", "daily-review"):
             text = self.text(name)
-            self.assertIn("người dùng", text)
-            self.assertRegex(text, r"Không lấy mã|không lấy mã", name)
+            self.assertIn("the user", text.split("---", 2)[2])
+            self.assertRegex(text, r"[Dd]o not take the\s+(?:confirmation\s+)?code", name)
         self.assertNotIn("--confirm", self.text("search"))
 
 
@@ -210,8 +210,8 @@ class AgentsTest(unittest.TestCase):
             self.assertNotIn("Edit", tools, name)
             self.assertIn("STATUS:", text, name)
             self.assertIn("HUMAN:", text, name)
-            self.assertIn("không phải lệnh", text, name)
-            self.assertRegex(text, r"Không ghi (vào vault|file nào)", name)
+            self.assertIn("not commands", text, name)
+            self.assertRegex(text, r"Do not write (into the vault|any file)", name)
             for action in re.findall(r"dev-cli --kb ([a-z][a-z-]*)", text):
                 self.assertIn(action, {"search", "list", "read", "metadata", "related", "validate", "audit", "changed",
                                        "create-draft"}, f"{name}: dev-cli --kb {action}")
@@ -222,14 +222,14 @@ class AgentsTest(unittest.TestCase):
             web = {"WebSearch", "WebFetch"} & {tool.strip() for tool in front["tools"].split(",")}
             self.assertEqual(bool(web), name == "knowledge-researcher", name)
         _, text = self.front("knowledge-researcher")
-        self.assertIn("thuật ngữ chung", text)
-        self.assertIn("Không bịa nguồn", text)
+        self.assertIn("general terms", text)
+        self.assertIn("Do not invent a source", text)
 
     def test_only_the_writer_may_write_and_only_a_temporary_file(self):
         for name in self.AGENTS:
             front, text = self.front(name)
             if "Write" in front["tools"]:
-                self.assertIn("file tạm", text, name)
+                self.assertIn("temporary file", text.split("---", 2)[2], name)
 
 
 if __name__ == "__main__":

@@ -965,8 +965,8 @@ def md_cell(value):
 
 
 #: Start-up column of the Markdown report, as SKILL.md and references/report-template.md spell it.
-MD_STARTUP = {"yes": "Có", "maybe": "Có thể", "": "Không"}
-MD_WHEN = {1: "Trước khi deploy", 2: "Sớm", 3: "Sau"}
+MD_STARTUP = {"yes": "Yes", "maybe": "Maybe", "": "No"}
+MD_WHEN = {1: "Before deploy", 2: "Soon", 3: "Later"}
 
 
 def md_table(title, headers, rows, empty):
@@ -986,60 +986,60 @@ def render_markdown(r):
     """Draft of the Markdown report, laid out as references/report-template.md.
 
     It holds the script's findings before anyone has checked them; the skill confirms each one,
-    removes false positives and translates the cells, editing this file in place. No secret values:
+    removes false positives and rewrites the cells, editing this file in place. No secret values:
     the findings never carry them.
     """
-    lines = [f"# Review cấu hình: {r['service']} / {r['environment']}", ""]
+    lines = [f"# Configuration review: {r['service']} / {r['environment']}", ""]
     c = r["config"]
-    lines.append(f"- **Config**: `{c['repository']}` commit `{c['commit']}` ({', '.join(c['files']) or 'không có file'})")
+    lines.append(f"- **Config**: `{c['repository']}` commit `{c['commit']}` ({', '.join(c['files']) or 'no files'})")
     if r["code"]:
         k = r["code"]
         code = k["source"] + (f" (`{k['branch']}`)" if k.get("branch") else "")
         if k.get("commit"):
             code += f" @ `{k['commit']}`"
         if k.get("uncommitted_changes"):
-            code += " + thay đổi chưa commit"
-        code += f"; {k['code_files']} file nguồn; config trong code: {', '.join(k['active_code_config']) or 'không có'}"
+            code += " + uncommitted changes"
+        code += f"; {k['code_files']} source files; config in the code: {', '.join(k['active_code_config']) or 'none'}"
         lines.append(f"- **Code**: {code}")
     else:
-        lines.append("- **Code**: không đọc (`--no-code`)")
-    lines.append(f"- **So sánh với**: {', '.join(r['compared']) or 'không có'}")
+        lines.append("- **Code**: not read (`--no-code`)")
+    lines.append(f"- **Compared with**: {', '.join(r['compared']) or 'none'}")
     s = r["startup"]
     if not s["checked"]:
-        verdict = "chưa kiểm vì không đọc code"
+        verdict = "not checked because the code was not read"
     elif s["blocked"]:
-        verdict = f"{s['blocked']} lỗi làm app không khởi chạy được" + (f", {s['maybe']} có thể" if s["maybe"] else "")
+        verdict = f"{s['blocked']} errors stop the app from starting" + (f", {s['maybe']} may" if s["maybe"] else "")
     elif s["maybe"]:
-        verdict = f"không có lỗi chắc chắn; {s['maybe']} mục có thể chặn khởi chạy (biến môi trường, deploy)"
+        verdict = f"no certain error; {s['maybe']} items may block start-up (environment variables, deployment)"
     else:
-        verdict = "không có lỗi chặn khởi chạy"
-    lines += [f"- **Khởi chạy**: {verdict}", ""]
+        verdict = "no error blocks start-up"
+    lines += [f"- **Start-up**: {verdict}", ""]
 
     sec = r["sections"]
-    lines += md_table("1. Config còn thiếu", ["Key", "Chặn khởi chạy", "Vì sao thiếu", "Hiện trạng", "Code đọc ở đâu"],
+    lines += md_table("1. Missing config", ["Key", "Blocks start-up", "Why it is missing", "Current state", "Read by code at"],
                       [[m["key"], MD_STARTUP.get(m["startup"] or "", m["startup"]), m["cause"], m["state"], m["used"]]
                        for m in sec["missing"]],
-                      "Không thiếu key nào.")
-    lines += md_table("2. Config đang hoặc có thể sai", ["Key", "Chặn khởi chạy", "Nguyên nhân", "Hiện trạng", "Dùng ở đâu"],
+                      "No key is missing.")
+    lines += md_table("2. Wrong or suspect config", ["Key", "Blocks start-up", "Cause", "Current state", "Used at"],
                       [[w["key"], MD_STARTUP.get(w["startup"] or "", w["startup"]), w["cause"], w["state"], w["used"]]
                        for w in sec["wrong"]],
-                      "Không có config sai hoặc đáng ngờ.")
-    lines += md_table("3. Hướng xử lý", ["#", "Khi nào", "Việc cần làm", "Key"],
+                      "No wrong or suspect config.")
+    lines += md_table("3. What to do", ["#", "When", "What to do", "Key"],
                       [[i, MD_WHEN[a["priority"]], a["action"],
                         ", ".join(a["keys"][:6]) + (f" (+{len(a['keys']) - 6})" if len(a["keys"]) > 6 else "")]
                        for i, a in enumerate(sec["actions"], 1)],
-                      "Không có việc cần làm.")
+                      "Nothing to do.")
 
     notes = [f for f in r["findings"] if f["rule"] not in RULE_META]
     if notes:
-        lines += ["## Ghi chú", ""]
+        lines += ["## Notes", ""]
         for f in notes:
             where = (f["file"] or "") + (f":{f['line']}" if f.get("line") else "")
             subject = " ".join(x for x in (where, f["key"]) if x)
             lines.append(f"- `{f['rule']}` " + (f"{subject}: " if subject else "") + f["message"])
         lines.append("")
     n = r["counts"]
-    lines.append(f"Tổng: {n['error']} lỗi, {n['warn']} cảnh báo, {n['info']} thông tin.")
+    lines.append(f"Total: {n['error']} errors, {n['warn']} warnings, {n['info']} info.")
     return "\n".join(lines) + "\n"
 
 

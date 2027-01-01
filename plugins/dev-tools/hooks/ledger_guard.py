@@ -48,8 +48,8 @@ def decision(kind, reason):
 
 def check_edit(path):
     if path and LEDGER_FILE_RE.search(path.replace("\\", "/")):
-        return decision("deny", "Ledger chỉ đổi qua `dev-cli --ledger` (add, knowledge, promote, retire); "
-                                "không sửa tay file ledger. Người dùng tự sửa bằng editor ngoài Claude Code.")
+        return decision("deny", "The ledger changes only through `dev-cli --ledger` (add, knowledge, promote, retire); "
+                                "do not edit a ledger file by hand. The user edits it with an editor outside Claude Code.")
     return None
 
 
@@ -58,33 +58,33 @@ def check_bash(command, agent=""):
     if match:
         action = match.group("action")
         if agent and action in SESSION_ACTIONS:
-            return decision("deny", f"Subagent {agent} không chạy `dev-cli --ledger {action}`: phiên giữ lại gì, "
-                                    "hay vì sao không, do cuộc trò chuyện chính ghi.")
+            return decision("deny", f"Subagent {agent} does not run `dev-cli --ledger {action}`: what the session kept, "
+                                    "or why nothing, is for the main conversation to record.")
         if action == "add" and GLOBAL_FLAG_RE.search(match.group("rest")):
-            return decision("ask", "Ghi một mục vào ledger toàn cục: lệnh này kéo bản mới nhất, commit rồi ĐẨY lên "
-                                   "agent-resource (repo PUBLIC). Chỉ đồng ý nếu bạn đã yêu cầu, và nội dung không "
-                                   "có tên dự án, dịch vụ, máy chủ hay dữ liệu riêng.")
+            return decision("ask", "Write an entry to the global ledger: this command pulls the newest version, commits "
+                                   "and then PUSHES to agent-resource (a PUBLIC repo). Approve only if you asked for "
+                                   "it, and the content holds no project, service or server name and no private data.")
         if action in ("promote", "retire") and re.search(r"\s--confirm[\s=]", command):
             text = re.search(r"--text[\s=]+(\"[^\"]*\"|'[^']*'|\S+)", command)
-            scope = ("toàn cục (agent-resource, PUBLIC; lệnh sẽ commit và đẩy lên git)" if "--global" in command
+            scope = ("global (agent-resource, PUBLIC; the command will commit and push to git)" if "--global" in command
                      else "project")
             what = f" «{text.group(1).strip(chr(34) + chr(39))}»" if text else ""
-            return decision("ask", f"Ghi luật vào ledger {scope}: {action}{what}. Chỉ đồng ý nếu chính bạn đã "
-                                   f"gõ mã xác nhận cho đúng thay đổi này.")
+            return decision("ask", f"Write a lesson to the {scope} ledger: {action}{what}. Approve only if you yourself "
+                                   f"typed the confirmation code for exactly this change.")
         if action in ("migrate", "move") and re.search(r"\s--confirm[\s=]", command):
             target = re.search(r"--in-project[\s=]+(\S+)", command)
-            where = f" vào project {target.group(1)}" if target else " vào vault Obsidian"
-            return decision("ask", f"Chuyển ledger của repo{where} ({action}). Chỉ đồng ý nếu chính bạn đã gõ mã "
-                                   f"xác nhận cho đúng việc này.")
+            where = f" into project {target.group(1)}" if target else " into the Obsidian vault"
+            return decision("ask", f"Move the repo's ledger{where} ({action}). Approve only if you yourself typed the "
+                                   f"confirmation code for exactly this.")
         if action == "push":
-            return decision("ask", "Push ledger toàn cục lên agent-resource (repo PUBLIC). Chỉ đồng ý nếu bạn "
-                                   "đã yêu cầu push.")
+            return decision("ask", "Push the global ledger to agent-resource (a PUBLIC repo). Approve only if you "
+                                   "asked for the push.")
         return None
     if VAULT_WRITE_RE.search(command):
-        return decision("deny", "Ledger trong vault (dev-ledger/) chỉ đổi qua `dev-cli --ledger ...`; không ghi "
-                                "bằng obsidian-vault. Người dùng tự sửa trong Obsidian.")
+        return decision("deny", "The ledger in the vault (dev-ledger/) changes only through `dev-cli --ledger ...`; do "
+                                "not write it with obsidian-vault. The user edits it in Obsidian.")
     if LEDGER_PATH_IN_COMMAND_RE.search(command) and SHELL_WRITE_RE.search(command):
-        return decision("deny", "Không ghi thẳng vào file ledger bằng lệnh shell: dùng `dev-cli --ledger ...`.")
+        return decision("deny", "Do not write into a ledger file with a shell command: use `dev-cli --ledger ...`.")
     return None
 
 

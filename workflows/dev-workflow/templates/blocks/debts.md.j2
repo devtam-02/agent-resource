@@ -1,6 +1,6 @@
 {% for d in debts %}
-- [ ] **{{ d.id }}** {{ d.text }}{% if d.due %} — hạn {{ d.due }}{% if d.overdue %} ⚠ quá hạn{% endif %}{% endif %}
+- [ ] **{{ d.id }}** {{ d.text }}{% if d.due %} — due {{ d.due }}{% if d.overdue %} ⚠ overdue{% endif %}{% endif %}
 
 {% else %}
-_Không có._
+_None._
 {% endfor %}

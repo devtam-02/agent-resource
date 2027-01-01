@@ -1,0 +1,67 @@
+# Lines that may stay in Vietnamese, read by test_english_only.py. One exception per line:
+#
+#   <glob> :: <regex> :: <reason>
+#
+# The glob is matched against the path from the repository root, with "/" ("*" also crosses "/").
+# The regex is searched in the line. The three parts are separated by " :: ", and none may be empty.
+# Empty lines and lines that start with "#" are comments. An exception that allows no line fails the test.
+
+# Plugin language: it translates Vietnamese prompts, so its data and examples are Vietnamese.
+plugins/language/hooks/glossary.js :: ^\s*\['[^']+', '[^']+'\],?\s*$ :: the glossary pairs: the Vietnamese term is the key that is translated
+plugins/language/hooks/text.test.ts :: .* :: test data: Vietnamese prompts are the input of the text functions under test
+plugins/language/hooks/translate.test.ts :: .* :: test data: Vietnamese prompts and glossary pairs are the input of the translation under test
+plugins/language/tests/trial-prompts.md :: ^\| \d+( \([^|]*\))? \| :: rows of the trial table: the prompts to type are Vietnamese
+plugins/language/README.md :: mã là K7M2QP\. :: example of a typed prompt and of the original kept beside its translation
+plugins/language/README.md :: ^- (phiếu yêu cầu = change request|bàn giao = handover)$ :: the two example lines of a glossary file, whose terms are Vietnamese
+
+# Plugin code-review: reports written before the translation keep their Vietnamese names and are still read.
+plugins/code-review/scripts/obsidian_note.py :: \(\?:Nghiệp vụ\|Business\) :: the heading of section 1 in an older report
+plugins/code-review/scripts/obsidian_note.py :: ^FLOW_COLUMN = \("Nghiệp vụ", "luồng", "Business flow"\)$ :: the flow column names of an older report
+plugins/code-review/scripts/obsidian_note.py :: ^CHANGE_COLUMN = \("Thay đổi", "Change"\)$ :: the change column name of an older report
+plugins/code-review/scripts/obsidian_note.py :: ^LEVEL_COLUMN = \("Mức", "Level"\)$ :: the level column name of an older report
+plugins/code-review/scripts/obsidian_note.py :: \(\?:nay\|sau đó\|giờ\|now\) :: words that start the "after" half in the running text of a Vietnamese report
+plugins/code-review/scripts/obsidian_note.py :: ^NOT_PUSHED = \("chưa đẩy", "not pushed"\)$ :: the old ending of the push state, still recognised
+plugins/code-review/tests/test_obsidian_note.py :: ^\s*"(\*\*)?([Tt]rước|Mới|đổi|giá)[^"]*": "[^"]*",$ :: test data: Vietnamese before/after cells are the input of split_change
+plugins/code-review/tests/test_obsidian_note.py :: \| x \| Trước: a\. Nay: b \| :: test data: a Vietnamese cell in a table outside section 1 is left as it is
+plugins/code-review/tests/test_obsidian_note.py :: \("## 1\. Nghiệp vụ", "## 1\. Business"\) :: test input: the old heading of section 1 is still found
+plugins/code-review/tests/test_obsidian_note.py :: ^\s*for flow in \("Nghiệp vụ", "luồng"\):$ :: test input: the old flow column names are still read
+plugins/code-review/tests/test_obsidian_note.py :: ## 1\. Nghiệp vụ.*\| \{flow\} \| Thay đổi \| Mức \| :: test input: the header of an older report
+plugins/code-review/tests/test_obsidian_note.py :: ", còn 1 commit chưa đẩy" :: test input: the old ending of the push state
+
+# Plugin dev-tools: a hook passes accented text through unchanged.
+plugins/dev-tools/tests/test_ledger_session.py :: "Bài học: dùng UTC" :: test data: the ledger's answer is Vietnamese so that the encoding through the hook is checked
+
+# Plugin jira-work: a guard must still recognise a command that carries a Vietnamese comment.
+plugins/jira-work/tests/test_jira_guard.py :: --comment "Sửa lỗi ví" --confirm :: test input: a log-work command with a Vietnamese comment
+
+# Workflow dev-workflow: old Vietnamese names that documents already written still carry, and output still read.
+workflows/dev-workflow/workflow.json :: ^\s*"[A-Za-z0-9 _→]+": \["[^"]*[À-ỹ][^"]*"(, "[^"]*[À-ỹ][^"]*")?\],?$ :: aliases: old headings and log labels of documents already written
+workflows/dev-workflow/tests/test_workflow_names.py :: ^\s*\("[^"]+", "[A-Za-z0-9 →]+"\),$ :: test data: each old heading and the name that replaces it
+workflows/dev-workflow/tests/test_workflow_names.py :: ^\s*\("(due|from|edit_user|edit_sync)", "[^"]+", "[a-z ]+"\),$ :: test data: each old log label and its key
+workflows/dev-workflow/scripts/vault_sync.py :: ^PULLED = \("pull: pulled", "pull: đã kéo"\)$ :: the pull line of an older obsidian-vault is still recognised
+workflows/dev-workflow/tests/test_vault_sync.py :: \("pull: đã kéo 2 commit\(s\)", "; đã kéo 2 commit\(s\)"\) :: test input: the pull line of an older obsidian-vault
+workflows/dev-workflow/tests/test_workflow_hook.py :: "echo tiếng Việt" :: test data: a non-ASCII command checks the UTF-8 decoding of the hook
+workflows/dev-workflow/skills/onboard/SKILL.md :: `not chosen yet` / `chưa chọn` :: the words dev-cli prints in either of its languages
+
+# knowledge: heading names that existing notes carry, and non-ASCII test input of the hook.
+workflows/knowledge/instructions/KNOWLEDGE_RULES.md :: `Relations` \(or `Quan hệ`\) :: the Vietnamese heading that dev-cli still reads in existing notes
+workflows/knowledge/schemas/note.schema.json :: ^\s*"relation_headings": \["Relations", "Quan hệ"\],?$ :: the headings dev-cli reads in existing notes
+workflows/knowledge/tests/test_kb_guard.py :: --reason "thiếu nguồn"' :: test input: a reject command with a Vietnamese reason
+workflows/knowledge/tests/test_kb_guard.py :: 'dev-cli recall "(deadlock khi hai consumer cùng ghi|vì sao publish cần mã)" :: test input: recall questions in Vietnamese
+workflows/knowledge/tests/test_kb_guard.py :: "00-Inbox/2026-12-05 họp" :: test input: a note name with Vietnamese letters
+
+# obsidian-vault: the pull line of an older copy, and non-ASCII test data.
+plugins/obsidian-vault/scripts/vault.py :: ^\s*PULLED = \("pull: pulled", "pull: đã kéo"\)$ :: the pull line of an older obsidian-vault is still recognised
+plugins/obsidian-vault/tests/test_vault.py :: moment_format\("\[Nhật ký\] YYYY/M/D", day\), "Nhật ký 2026/3/7" :: test data: a date format with non-ASCII literal text
+plugins/obsidian-vault/tests/test_vault.py :: ^\s*for line in \("pull: pulled 2 commit\(s\)", "pull: đã kéo 2 commit\(s\)"\):$ :: test input: both pull lines are recognised
+plugins/obsidian-vault/tests/test_vault.py :: else "\(đã kéo 2 commit\(s\)\)", out\) :: test data: the expected text for the older pull line
+
+# Plugin coding: the plan the script cuts has Vietnamese headings, to check that non-ASCII text comes through.
+plugins/coding/tests/test_task_brief.py :: ^(## 4\. Việc|\| Mã \| Việc \||## 5\. Thứ tự và nhánh)$ :: test data: the headings and table header of the sample plan
+plugins/coding/tests/test_task_brief.py :: ^\s*self\.assertIn\("## 4\. Việc", header\)  # :: test data: the expected Vietnamese heading of the sample plan
+plugins/coding/tests/test_task_brief.py :: ^\s*self\.assertNotIn\("Thứ tự và nhánh", text\)$ :: test data: the Vietnamese heading that must not be in the brief
+
+# Plugin canva-slides: word lists that recognise what a Vietnamese deck writes.
+plugins/canva-slides/skills/slides/scripts/outline_check.py :: ^PLACEHOLDER_RE = re\.compile\(r"\\\[\(\?:cần số liệu\|can so lieu\|need data\|todo\) :: word list: the placeholder for a missing figure, in Vietnamese and in English
+plugins/canva-slides/skills/slides/scripts/outline_check.py :: ^CLOSING_RE = re\.compile\(r"\^\(cảm ơn\|cám ơn\|thank you\| :: word list: the titles of a closing slide, in Vietnamese and in English
+plugins/canva-slides/skills/slides/scripts/outline_check.py :: \|token\|mật khẩu\)\\s\*\[:=\] :: word list: the words for a password that must not be put on a slide

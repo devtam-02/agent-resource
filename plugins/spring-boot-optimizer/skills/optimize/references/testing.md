@@ -1,27 +1,27 @@
-# Test
+# Tests
 
-## Mỗi test phải đỏ được
-Nêu được một thay đổi cụ thể trên code làm test đỏ. Không nêu được → test thừa hoặc oracle hỏng.
+## Every test must be able to go red
+Name a concrete change in the code that would turn the test red. Cannot name one → the test is redundant or its oracle is broken.
 
-Cấm:
-1. Oracle yếu: chỉ "not null", "exists", `contains` một mẩu ngắn, hoặc so hai giá trị cùng sinh từ code đang test. Kiểm giá trị cụ thể.
-2. Mock lỏng: `any()` nơi cần đúng tham số; stub ném lỗi rồi chỉ kiểm "không vỡ". `verify` đúng số lần, đúng tham số (`ArgumentCaptor` + `isEqualTo`).
-3. Tên test hứa nhiều hơn thân test.
-4. Đồng thời: test xanh khi chạy tuần tự là hỏng. Ép đan xen bằng `CountDownLatch`/`CyclicBarrier`.
-5. Thời gian: `sleep`, đồng hồ thật. Dùng `Clock` giả, chờ theo điều kiện (Awaitility).
-6. "Không lộ / không ghi": liệt kê đủ trường nhạy cảm, bắt log ở mức thấp nhất, kèm đối chứng dương.
-7. Harness che lỗi: helper nuốt lỗi, fallback lặng lẽ.
-8. Dữ liệu dùng chung: id cứng, dữ liệu trùng giữa class test. Mỗi test tự tạo và tự dọn.
+Forbidden:
+1. Weak oracle: only "not null", "exists", `contains` of a short fragment, or comparing two values both produced by the code under test. Check concrete values.
+2. Loose mocks: `any()` where the exact argument matters; a stub throws and the test only checks "nothing broke". `verify` the exact number of calls and the exact arguments (`ArgumentCaptor` + `isEqualTo`).
+3. A test name that promises more than the test body.
+4. Concurrency: a test that is green when run sequentially is broken. Force the interleaving with `CountDownLatch`/`CyclicBarrier`.
+5. Time: `sleep`, the real clock. Use a fake `Clock`, wait on a condition (Awaitility).
+6. "Not leaked / not written": list all the sensitive fields, capture logs at the lowest level, with a positive control.
+7. A harness that hides errors: a helper that swallows errors, a silent fallback.
+8. Shared data: hard-coded ids, data duplicated between test classes. Each test creates and cleans up its own.
 
-## Số lượng và tầng
-- Một hành vi một test, ở tầng thấp nhất quan sát được. Integration test chỉ cho điều tầng thấp không thấy: nối dây, transaction, lock, constraint (Testcontainers, không H2).
-- Ca giống nhau → `@ParameterizedTest`.
+## Quantity and layer
+- One test per behaviour, at the lowest layer where it can be observed. Integration tests only for what a lower layer cannot see: wiring, transactions, locks, constraints (Testcontainers, not H2).
+- Similar cases → `@ParameterizedTest`.
 
-## Cách viết ưu tiên
-- Unit test thuần, không Spring context: mock bằng `mock(...)` làm field, class cần test tạo bằng `new`.
-- Tên test `snake_case` mô tả hành vi (`rejects_amount_with_wrong_scale`), có thể kèm `@DisplayName` tiếng Việt dạng "điều kiện → kết quả".
-- AssertJ; `isEqualByComparingTo` cho `BigDecimal`.
-- Dữ liệu mẫu dùng chung đặt trong class `*Fixtures`.
+## Preferred way of writing
+- Plain unit tests, no Spring context: mock with `mock(...)` as fields, create the class under test with `new`.
+- `snake_case` test names that describe behaviour (`rejects_amount_with_wrong_scale`), optionally with an English `@DisplayName` in the form "condition → result".
+- AssertJ; `isEqualByComparingTo` for `BigDecimal`.
+- Shared sample data goes in a `*Fixtures` class.
 
-## Sửa test có sẵn
-- Không nới assert, không `@Disabled` để test qua. Đổi assert thì ghi lý do vào báo cáo.
+## Changing existing tests
+- Do not loosen an assert or `@Disabled` to make a test pass. If an assert changes, write the reason in the report.

@@ -109,7 +109,7 @@ class SqlRunnerTest(unittest.TestCase):
         self.assertIn("id | name", out)
         self.assertIn("2  | NULL", out)
         self.assertIn("c\\nd", out)
-        self.assertIn("(3 dòng)", out)
+        self.assertIn("(3 rows)", out)
         self.assertEqual(self.executed()[0]["database"], {"id": "7", "name": ""})
         self.assertNotIn("affectedRows", self.executed()[0])
 
@@ -141,7 +141,7 @@ class SqlRunnerTest(unittest.TestCase):
         self.assertIn("--affected-rows", err)
         code, out, _ = self.run_cli("query", "insert into s.t values (1)", "--conn", "UAT_db", "--write", "--affected-rows", "1")
         self.assertEqual(code, 2)
-        self.assertIn("CHƯA CHẠY", out)
+        self.assertIn("NOT RUN", out)
         shown = out.strip().splitlines()[-1].split()[-1]
         self.assertEqual(shown, self.code("UAT_db", "insert into s.t values (1)", 1, "dml"))
         self.assertEqual(len(shown), 6)
@@ -151,13 +151,13 @@ class SqlRunnerTest(unittest.TestCase):
                      ("insert into s.t values (1)", "--affected-rows", "1", "--confirm", "ABCDEF")):
             code, _, err = self.run_cli("query", argv[0], "--conn", "UAT_db", "--write", *argv[1:])
             self.assertEqual(code, 2)
-            self.assertIn("không khớp", err)
+            self.assertIn("does not match", err)
         self.assertEqual(self.executed(), [])
         self.assertNotEqual(shown, self.code("UAT_other", "insert into s.t values (1)", 1, "dml"))
         code, out, _ = self.run_cli("query", "insert  into s.t\n values (1)", "--conn", "UAT_db", "--write",
                                     "--affected-rows", "1", "--confirm", shown.lower())
         self.assertEqual(code, 0)  # same statement (spacing ignored), code typed in lower case
-        self.assertIn("số dòng bị ảnh hưởng: 1", out)
+        self.assertIn("rows affected: 1", out)
         self.assertEqual(self.executed()[0]["affectedRows"], 1)
 
     def test_tool_error_is_reported(self):
@@ -185,7 +185,7 @@ class SqlRunnerTest(unittest.TestCase):
                     "create table s.p (a int) partition by range (a) (partition p0 values less than (10))"):
             code, _, err = self.run_cli("query", sql, "--conn", "UAT_db", "--write", "--affected-rows", "1", "--confirm", "ABCDEF")
             self.assertEqual(code, 2, sql)
-            self.assertIn("chặn", err)
+            self.assertIn("blocked", err)
         self.assertEqual(self.executed(), [])
         self.assertEqual(sql_runner.lint("insert into s.t values ('can''t')"), [])
 
@@ -204,14 +204,14 @@ class SqlRunnerTest(unittest.TestCase):
         self.assertIn("connections --filter", err)
         code, _, err = self.run_cli("query", "select 1", "--conn", "uat_db_x")
         self.assertEqual(code, 4)
-        self.assertIn("Gần giống: UAT_db", err)
+        self.assertIn("Similar: UAT_db", err)
 
     def test_connections_hide_connection_strings(self):
         code, out, _ = self.run_cli("connections")
         self.assertEqual(code, 0)
         self.assertNotIn("jdbc", out)
         self.assertRegex(out, r"PROD_db +\| MARIADB +\| production +\| +\n")
-        self.assertRegex(out, r"UAT_db +\| MARIADB +\| +\| ghi được")
+        self.assertRegex(out, r"UAT_db +\| MARIADB +\| +\| writable")
         self.assertRegex(out, r"product_service_view +\| mysql +\| +\| +\n")
         code, out, _ = self.run_cli("connections", "--filter", "uat")
         self.assertIn("(1 connection)", out)
@@ -220,7 +220,7 @@ class SqlRunnerTest(unittest.TestCase):
         del os.environ["SQL_RUNNER_WRITE_CONNECTIONS"]
         code, _, err = self.run_cli("query", "create table s.x (a int)", "--conn", "UAT_db", "--write", "--confirm", "ABCDEF")
         self.assertEqual(code, 2)
-        self.assertIn("chưa đặt SQL_RUNNER_WRITE_CONNECTIONS", err)
+        self.assertIn("SQL_RUNNER_WRITE_CONNECTIONS (e.g. uat_*) is not set", err)
         self.assertEqual(self.executed(), [])
 
     def test_prod_words(self):

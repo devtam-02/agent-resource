@@ -50,9 +50,9 @@ class EnvOverridesTest(unittest.TestCase):
         data = json.loads(out)
         rows = {r["key"]: r["envs"] for r in data["keys"]}
         topic = rows["app.kafka.topics.order-commands"]
-        self.assertEqual(topic["staging"]["status"], "ghi đè")
+        self.assertEqual(topic["staging"]["status"], "overridden")
         self.assertEqual(topic["uat"]["values"][0]["key"], "APP_KAFKA_TOPICS_ORDERCOMMANDS")
-        self.assertEqual(topic["production"]["status"], "lỗi đọc")
+        self.assertEqual(topic["production"]["status"], "read error")
         self.assertEqual(rows["group-id"]["staging"]["values"][0]["key"], "spring.kafka.consumer.group-id")
         self.assertEqual(rows["new.key"]["staging"]["status"], "—")
         self.assertIn("production", data["errors"])
@@ -70,9 +70,9 @@ class EnvOverridesTest(unittest.TestCase):
         scan = os.path.join(self.tmp, "scan.json")
         with open(scan, "w", encoding="utf-8") as fh:
             json.dump({"config_changes": [
-                {"file": "src/main/resources/application.properties", "key": "a.b", "change": "thêm"},
-                {"file": "helm/values-staging.yaml", "key": "replicas", "change": "sửa"},
-                {"file": "src/main/resources/application-uat.yml", "key": "c.d", "change": "bỏ"},
+                {"file": "src/main/resources/application.properties", "key": "a.b", "change": "added"},
+                {"file": "helm/values-staging.yaml", "key": "replicas", "change": "changed"},
+                {"file": "src/main/resources/application-uat.yml", "key": "c.d", "change": "removed"},
             ]}, fh)
         self.assertEqual(env_overrides.keys_from_scan(scan), ["a.b", "c.d"])
 

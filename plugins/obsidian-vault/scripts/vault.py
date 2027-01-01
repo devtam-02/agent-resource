@@ -89,14 +89,14 @@ def vault_root(folder=None):
     if folder:
         root = os.path.realpath(os.path.expanduser(folder))
         if not os.path.isdir(root):
-            raise VaultError(f"--vault không phải thư mục: {root}", 3)
+            raise VaultError(f"--vault is not a folder: {root}", 3)
         return root
     raw, source = setting("OBSIDIAN_VAULT")
     if not raw:
-        raise VaultError(f"chưa cấu hình OBSIDIAN_VAULT (thêm OBSIDIAN_VAULT=<thư mục vault> vào {dev_cli_env_path()})", 3)
+        raise VaultError(f"OBSIDIAN_VAULT is not configured (add OBSIDIAN_VAULT=<vault folder> to {dev_cli_env_path()})", 3)
     root = os.path.realpath(os.path.expanduser(raw))
     if not os.path.isdir(root):
-        raise VaultError(f"OBSIDIAN_VAULT không phải thư mục: {root}", 3)
+        raise VaultError(f"OBSIDIAN_VAULT is not a folder: {root}", 3)
     return root
 
 
@@ -123,21 +123,21 @@ def check_new_path(root, relpath):
     """Path of a note to create or change: inside the vault, not in a hidden system folder, portable name."""
     relpath = relpath.strip().replace("\\", "/").lstrip("/")
     if not relpath:
-        raise VaultError("thiếu tên ghi chú")
+        raise VaultError("the note name is missing")
     if os.path.splitext(relpath)[1].lower() not in TEXT_EXT:
         relpath += ".md"
     if blocked(relpath):
-        raise VaultError(f"không ghi vào .obsidian/, .git/, .trash/ hoặc ra ngoài vault: {relpath}")
+        raise VaultError(f"no writing into .obsidian/, .git/, .trash/ or outside the vault: {relpath}")
     for part in relpath.split("/"):
         if not part or part.startswith(".") or BAD_CHARS.search(part) or part != part.strip() or part.endswith("."):
-            raise VaultError(f"tên không hợp lệ `{part}` trong {relpath}: không dùng \\ : * ? \" < > | # ^ [ ], "
-                             "không bắt đầu bằng dấu chấm, không có khoảng trắng ở đầu/cuối (thay bằng `-`)")
+            raise VaultError(f"invalid name `{part}` in {relpath}: do not use \\ : * ? \" < > | # ^ [ ], "
+                             "do not start with a dot, no space at the start or the end (use `-` instead)")
     path = os.path.join(root, *relpath.split("/"))
     existing = os.path.dirname(path)
     while not os.path.exists(existing):
         existing = os.path.dirname(existing)
     if not inside(root, existing) or (os.path.lexists(path) and not inside(root, path)):
-        raise VaultError(f"đường dẫn ra ngoài vault (symlink?): {relpath}")
+        raise VaultError(f"the path leads outside the vault (symlink?): {relpath}")
     return path
 
 
@@ -147,10 +147,10 @@ def walk(root, folder=None, ext=TEXT_EXT):
     if folder:
         folder = folder.strip("/")
         if blocked(folder):
-            raise VaultError(f"không đọc thư mục hệ thống: {folder}")
+            raise VaultError(f"system folders are not read: {folder}")
         start = os.path.join(root, *folder.split("/"))
         if not os.path.isdir(start) or not inside(root, start):
-            raise VaultError(f"không có thư mục {folder} trong vault", 4)
+            raise VaultError(f"no folder {folder} in the vault", 4)
     for dirpath, dirnames, filenames in os.walk(start):
         dirnames[:] = sorted(d for d in dirnames if d not in SKIP_DIRS and not d.startswith("."))
         for name in sorted(filenames):
@@ -164,23 +164,23 @@ def resolve(root, name):
     if name.startswith("[[") and name.endswith("]]"):
         name = name[2:-2].split("|")[0].split("#")[0]
     if not name:
-        raise VaultError("thiếu tên ghi chú")
+        raise VaultError("the note name is missing")
     if blocked(name):
-        raise VaultError(f"không đọc .obsidian/, .git/, .trash/: {name}")
+        raise VaultError(f".obsidian/, .git/, .trash/ are not read: {name}")
     candidates = [name] if os.path.splitext(name)[1].lower() in TEXT_EXT else [name + ".md", name]
     for c in candidates:
         path = os.path.join(root, *c.split("/"))
         if os.path.isfile(path) and inside(root, path):
             return path
     if "/" in name:
-        raise VaultError(f"không có ghi chú {name}", 4)
+        raise VaultError(f"no note {name}", 4)
     stem = name[:-3] if name.lower().endswith(".md") else name
     hits = [p for p in walk(root) if os.path.splitext(os.path.basename(p))[0].lower() == stem.lower()]
     if len(hits) == 1:
         return hits[0]
     if not hits:
-        raise VaultError(f"không có ghi chú tên {name} (thử: vault.py search \"{stem}\")", 4)
-    raise VaultError("nhiều ghi chú cùng tên, ghi rõ đường dẫn:\n  " + "\n  ".join(rel(root, h) for h in hits), 4)
+        raise VaultError(f"no note named {name} (try: vault.py search \"{stem}\")", 4)
+    raise VaultError("several notes with the same name, give the path:\n  " + "\n  ".join(rel(root, h) for h in hits), 4)
 
 
 def read_text(path):
@@ -332,18 +332,18 @@ def edit_props(text, sets=(), lists=(), adds=(), unsets=()):
     for item in sets:
         key, sep, value = item.partition("=")
         if not sep or not key.strip():
-            raise VaultError(f"--set cần dạng KEY=VALUE: {item}")
+            raise VaultError(f"--set needs the form KEY=VALUE: {item}")
         put(key.strip(), [f"{key.strip()}: {yaml_scalar(value.strip())}"])
     for item in lists:
         key, sep, value = item.partition("=")
         if not sep or not key.strip():
-            raise VaultError(f"--list cần dạng KEY=A,B: {item}")
+            raise VaultError(f"--list needs the form KEY=A,B: {item}")
         values = [v.strip() for v in value.split(",") if v.strip()]
         put(key.strip(), [f"{key.strip()}:"] + [f"  - {yaml_scalar(v)}" for v in values])
     for item in adds:
         key, sep, value = item.partition("=")
         if not sep or not key.strip() or not value.strip():
-            raise VaultError(f"--add cần dạng KEY=VALUE: {item}")
+            raise VaultError(f"--add needs the form KEY=VALUE: {item}")
         key, value = key.strip(), value.strip()
         current = parse_props(fm).get(key)
         values = current if isinstance(current, list) else ([] if current is None else [current])
@@ -387,8 +387,8 @@ def find_section(lines, heading):
                     end = j
                     break
             return i, end
-    titles = ", ".join(t for _, _, t in heads[:15]) or "không có tiêu đề nào"
-    raise VaultError(f"không có mục `{heading}` (các mục: {titles})", 4)
+    titles = ", ".join(t for _, _, t in heads[:15]) or "no heading at all"
+    raise VaultError(f"no section `{heading}` (sections: {titles})", 4)
 
 
 # ---------------------------------------------------------------- git
@@ -521,11 +521,11 @@ def cmd_doctor(args):
     src = setting("OBSIDIAN_VAULT")[1]
     print(f"vault: {root}  ({'environment' if src == 'env' else dev_cli_env_path()})")
     print(f"name: {setting('OBSIDIAN_VAULT_NAME', os.path.basename(root))[0]}")
-    print(f".obsidian/: {'có' if os.path.isdir(os.path.join(root, '.obsidian')) else 'KHÔNG (đúng thư mục vault chưa?)'}")
+    print(f".obsidian/: {'yes' if os.path.isdir(os.path.join(root, '.obsidian')) else 'NO (is this the vault folder?)'}")
     notes = sum(1 for p in walk(root) if p.endswith(".md"))
     print(f"notes: {notes}")
     inbox = setting("OBSIDIAN_INBOX")[0]
-    print(f"inbox: {inbox or '(gốc vault)'}")
+    print(f"inbox: {inbox or '(vault root)'}")
     print(f"auto-sync: {setting('OBSIDIAN_AUTO_SYNC', 'off')[0]}")
     plugins = []
     try:
@@ -535,47 +535,47 @@ def cmd_doctor(args):
         pass
     command = setting("OBSIDIAN_SYNC_COMMAND", "git-vault-sync:sync")[0]
     plugin_id = command.split(":", 1)[0]
-    print(f"sync command: {command}  (plugin {plugin_id} {'đang bật' if plugin_id in plugins else 'CHƯA bật trong vault'})")
+    print(f"sync command: {command}  (plugin {plugin_id} {'enabled' if plugin_id in plugins else 'NOT enabled in the vault'})")
     cli = setting("OBSIDIAN_CLI", "obsidian")[0]
     exe = shutil.which(os.path.expanduser(cli))
-    print(f"obsidian cli: {exe or f'không thấy `{cli}` (Settings > General > Command line interface, hoặc OBSIDIAN_CLI)'}")
+    print(f"obsidian cli: {exe or f'`{cli}` not found (Settings > General > Command line interface, or OBSIDIAN_CLI)'}")
     if is_git(root):
         remote = git(root, "remote", "get-url", "origin")[1]
-        print(f"git: {git(root, 'rev-parse', '--abbrev-ref', 'HEAD')[1]}  remote {mask_url(remote) or '(chưa có)'}")
+        print(f"git: {git(root, 'rev-parse', '--abbrev-ref', 'HEAD')[1]}  remote {mask_url(remote) or '(none yet)'}")
         repo = git_root(root)
         if vault_prefix(repo, root):
-            print(f"git root: {repo}  (vault là thư mục {vault_prefix(repo, root)} của repo; "
-                  "sync commit cả repo)")
+            print(f"git root: {repo}  (the vault is the folder {vault_prefix(repo, root)} of the repository; "
+                  "sync commits the whole repository)")
         for f in SECRET_FILES:
             if os.path.exists(os.path.join(root, f)) and git(root, "check-ignore", "-q", f)[0] != 0 \
                     and git(root, "ls-files", "--error-unmatch", f)[0] != 0:
-                print(f"warning: {f} (có token) chưa nằm trong .gitignore của vault; plugin tự loại trừ, "
-                      "nhưng một lệnh `git add -A` sẽ commit nó")
+                print(f"warning: {f} (holds a token) is not in the vault's .gitignore yet; the plugin excludes it, "
+                      "but a `git add -A` would commit it")
     else:
-        print("git: vault không phải git repo (sync không kiểm được commit)")
+        print("git: the vault is not a git repo (sync cannot check the commit)")
     return 0
 
 
 def cmd_status(args):
     root = vault_root(getattr(args, "vault", None))
     if not is_git(root):
-        raise VaultError("vault không phải git repo", 3)
+        raise VaultError("the vault is not a git repo", 3)
     root = git_root(root)
     branch = git(root, "rev-parse", "--abbrev-ref", "HEAD")[1]
     head = git(root, "log", "-1", "--format=%h %ad %s", "--date=format:%Y-%m-%d %H:%M")[1]
     ahead, behind, upstream = ahead_behind(root)
     print(f"branch {branch} · HEAD {head}")
     if upstream:
-        print(f"so với {upstream}: chưa đẩy {ahead} commit, chưa kéo {behind} commit (theo lần fetch gần nhất)")
+        print(f"against {upstream}: {ahead} commit(s) not pushed, {behind} commit(s) not pulled (as of the last fetch)")
     bad = conflicts(root)
     if bad:
         print(f"CONFLICT ({len(bad)}): " + ", ".join(bad))
     items = pending(root)
-    print(f"thay đổi chưa commit (trừ excludePaths của plugin): {len(items)}")
+    print(f"uncommitted changes (without the plugin's excludePaths): {len(items)}")
     for xy, p in items[:30]:
         print(f"  {xy} {p}")
     if len(items) > 30:
-        print(f"  ... và {len(items) - 30} file khác")
+        print(f"  ... and {len(items) - 30} more file(s)")
     return 7 if bad else 0
 
 
@@ -597,9 +597,9 @@ def cmd_list(args):
     for mtime, size, path in rows[:args.limit]:
         print(f"{datetime.datetime.fromtimestamp(mtime):%Y-%m-%d %H:%M}  {size:>8}  {path}")
     if len(rows) > args.limit:
-        print(f"... {len(rows) - args.limit} file khác (thu hẹp bằng thư mục, --tag, --prop hoặc --limit)")
+        print(f"... {len(rows) - args.limit} more file(s) (narrow with a folder, --tag, --prop or --limit)")
     if not rows:
-        print("không có ghi chú nào khớp")
+        print("no note matches")
     return 0
 
 
@@ -609,7 +609,7 @@ def cmd_search(args):
     try:
         pattern = re.compile(args.text if args.regex else re.escape(args.text), flags)
     except re.error as exc:
-        raise VaultError(f"regex sai: {exc}") from None
+        raise VaultError(f"bad regex: {exc}") from None
     shown, files = 0, 0
     for path in walk(root, args.folder):
         relpath = rel(root, path)
@@ -629,7 +629,7 @@ def cmd_search(args):
         files += 1
         if shown >= args.limit:
             continue
-        print(f"{relpath}" + (f"  ({len(hits)} dòng)" if hits else "  (khớp tên)"))
+        print(f"{relpath}" + (f"  ({len(hits)} line(s))" if hits else "  (name matches)"))
         for n, line in hits[:args.per_file]:
             line = clean(line.strip())
             if len(line) > 200:
@@ -639,10 +639,10 @@ def cmd_search(args):
             print(f"  {n}: {line}")
         shown += 1
     if not files:
-        print("không tìm thấy")
+        print("nothing found")
         return 4
     if files > shown:
-        print(f"... thêm {files - shown} file khớp (thu hẹp bằng --folder, --tag, hoặc tăng --limit)")
+        print(f"... {files - shown} more matching file(s) (narrow with --folder, --tag, or raise --limit)")
     return 0
 
 
@@ -667,7 +667,7 @@ def cmd_read(args):
     for line in lines[:args.max_lines]:
         print(clean(line))
     if total > args.max_lines:
-        print(f"... còn {total - args.max_lines} dòng (đọc tiếp bằng --section, hoặc tăng --max-lines)")
+        print(f"... {total - args.max_lines} more line(s) (read on with --section, or raise --max-lines)")
     return 0
 
 
@@ -693,14 +693,14 @@ def cmd_links(args):
         target = os.path.normpath(os.path.join(os.path.dirname(me), m.group(1))).replace(os.sep, "/")
         out.append(("md", target))
     print(f"# {me}")
-    print(f"liên kết đi ({len(out)}):")
+    print(f"outgoing links ({len(out)}):")
     seen = set()
     for kind, target in out:
         if (kind, target) in seen:
             continue
         seen.add((kind, target))
         found = _link_target(root, target, path)
-        print(f"  {kind:5} {target}" + (f" -> {found}" if found and found != target else "" if found else "  (chưa có ghi chú)"))
+        print(f"  {kind:5} {target}" + (f" -> {found}" if found and found != target else "" if found else "  (no note yet)"))
     stem = os.path.splitext(os.path.basename(me))[0].lower()
     no_ext = os.path.splitext(me)[0].lower()
     back = []
@@ -716,7 +716,7 @@ def cmd_links(args):
         else:
             if any(me.lower().endswith(x.lower().lstrip("./")) for x in MDLINK_RE.findall(body)):
                 back.append(rel(root, other))
-    print(f"liên kết đến ({len(back)}):")
+    print(f"incoming links ({len(back)}):")
     for b in back:
         print(f"  {b}")
     return 0
@@ -732,7 +732,7 @@ def moment_format(fmt, day):
         if fmt[i] == "[":
             j = fmt.find("]", i)
             if j < 0:
-                raise VaultError(f"định dạng ngày không đọc được: {fmt}")
+                raise VaultError(f"the date format cannot be read: {fmt}")
             out.append(fmt[i + 1:j])
             i = j + 1
             continue
@@ -747,7 +747,7 @@ def moment_format(fmt, day):
                     out.append(str(day.month if fmt[i] == "M" else day.day))
                     i += 1
                     continue
-                raise VaultError(f"định dạng ngày `{fmt}` có ký hiệu chưa hỗ trợ `{fmt[i]}`: ghi rõ đường dẫn ghi chú")
+                raise VaultError(f"the date format `{fmt}` has a symbol not supported yet `{fmt[i]}`: give the note's path")
             out.append(fmt[i])
             i += 1
     return "".join(out)
@@ -766,10 +766,10 @@ def cmd_daily(args):
     folder = (conf.get("folder") or "").strip("/")
     relpath = f"{folder}/{name}.md" if folder else f"{name}.md"
     exists = os.path.isfile(os.path.join(root, *relpath.split("/")))
-    print(f"{relpath}  ({'đã có' if exists else 'chưa có'})")
+    print(f"{relpath}  ({'exists' if exists else 'not there yet'})")
     template = conf.get("template")
     if template and not exists:
-        print(f"template: {template} (Obsidian dùng khi tạo từ app; tạo bằng script thì đọc template rồi ghi)")
+        print(f"template: {template} (Obsidian uses it when the note is made from the app; from the script, read the template, then write)")
     return 0
 
 
@@ -789,7 +789,7 @@ def _content(args):
         return read_text(args.file)
     if args.stdin:
         return sys.stdin.read()
-    raise VaultError("thiếu nội dung: --stdin, --file hoặc --text")
+    raise VaultError("the content is missing: --stdin, --file or --text")
 
 
 def _target(root, note):
@@ -802,7 +802,7 @@ def _target(root, note):
 
 def auto_sync_hint():
     if setting("OBSIDIAN_AUTO_SYNC", "off")[0].strip().lower() in ("on", "true", "1", "yes"):
-        print("auto-sync: on (chạy vault.py sync sau lần ghi cuối)")
+        print("auto-sync: on (run vault.py sync after the last write)")
 
 
 def cmd_write(args):
@@ -814,11 +814,11 @@ def cmd_write(args):
     saved = None
     if os.path.exists(path):
         if not args.overwrite:
-            raise VaultError(f"đã có {rel(root, path)}: không ghi đè (dùng append, prop, tên khác, "
-                             "hoặc --overwrite khi người dùng yêu cầu thay cả ghi chú)", 4)
+            raise VaultError(f"{rel(root, path)} already exists: not overwritten (use append, prop, another name, "
+                             "or --overwrite when the user asks to replace the whole note)", 4)
         saved = backup(root, path)
     atomic_write(path, content)
-    print(f"{'ghi đè' if saved else 'đã tạo'}: {rel(root, path)}" + (f"  (bản cũ: {saved})" if saved else ""))
+    print(f"{'overwritten' if saved else 'created'}: {rel(root, path)}" + (f"  (old version: {saved})" if saved else ""))
     auto_sync_hint()
     return 0
 
@@ -828,16 +828,16 @@ def cmd_append(args):
     try:
         path = resolve(root, args.note)
     except VaultError as exc:
-        if exc.code != 4 or not args.create or "nhiều ghi chú" in str(exc):
+        if exc.code != 4 or not args.create or "several notes" in str(exc):
             raise
         path = _target(root, args.note)
     content = _content(args).strip("\n")
     if not content.strip():
-        raise VaultError("nội dung rỗng")
+        raise VaultError("the content is empty")
     if not os.path.exists(path):
         heading = f"## {args.section}\n\n" if args.section else ""
         atomic_write(path, heading + content)
-        print(f"đã tạo: {rel(root, path)}")
+        print(f"created: {rel(root, path)}")
         auto_sync_hint()
         return 0
     text = read_text(path)
@@ -862,7 +862,7 @@ def cmd_append(args):
         new = content.split("\n")
         lines += ([] if not lines or same_block(lines[-1], new[0]) else [""]) + new
     atomic_write(path, "\n".join(lines))
-    print(f"đã thêm {len(content.splitlines())} dòng vào {rel(root, path)}" + (f" (mục {args.section})" if args.section else ""))
+    print(f"added {len(content.splitlines())} line(s) to {rel(root, path)}" + (f" (section {args.section})" if args.section else ""))
     auto_sync_hint()
     return 0
 
@@ -871,7 +871,7 @@ def cmd_prop(args):
     root = vault_root()
     path = resolve(root, args.note)
     if not path.endswith(".md"):
-        raise VaultError("chỉ ghi chú .md mới có properties")
+        raise VaultError("only .md notes have properties")
     if not (args.set or args.list or args.add or args.unset):
         fm, _ = split_frontmatter(read_text(path))
         print(json.dumps(parse_props(fm), ensure_ascii=False, indent=2))
@@ -879,11 +879,11 @@ def cmd_prop(args):
     text = read_text(path)
     new = edit_props(text, args.set, args.list, args.add, args.unset)
     if new == text:
-        print(f"không đổi: {rel(root, path)}")
+        print(f"unchanged: {rel(root, path)}")
         return 0
     atomic_write(path, new)
     fm, _ = split_frontmatter(new)
-    print(f"đã cập nhật properties: {rel(root, path)}")
+    print(f"properties updated: {rel(root, path)}")
     print(json.dumps(parse_props(fm), ensure_ascii=False))
     auto_sync_hint()
     return 0
@@ -895,10 +895,10 @@ LOCK_WAIT = 15
 NEVER_STAGE = (".git/", ".obsidian/plugins/git-vault-sync/")
 STRATEGIES = ("both", "local", "remote")
 OPTIONS = (
-    ("both", "giữ cả hai: gộp nội dung hai phía vào cùng ghi chú (không mất dòng nào), xem lại sau"),
-    ("local", "giữ bản trên máy này; bản remote được lưu vào thư mục backup"),
-    ("remote", "lấy bản remote; bản trên máy này được lưu vào thư mục backup"),
-    ("later", "chưa làm gì: để nguyên, tự giải quyết trong Obsidian (Git Vault Sync) hoặc quyết sau"),
+    ("both", "keep both: merge the content of the two sides into the same note (no line is lost), review it later"),
+    ("local", "keep the local version (the one on this machine); the remote version is saved in the backup folder"),
+    ("remote", "take the remote version; the version on this machine is saved in the backup folder"),
+    ("later", "later (nothing is done now): leave it as it is, resolve it yourself in Obsidian (Git Vault Sync) or decide later"),
 )
 
 
@@ -921,8 +921,8 @@ def wait_for_lock(root, seconds=LOCK_WAIT):
     deadline = time.monotonic() + seconds
     while os.path.exists(lock):
         if time.monotonic() >= deadline:
-            raise VaultError(f"git của vault đang bận (.git/index.lock) sau {seconds} giây: Obsidian đang đồng bộ? "
-                             "chạy lại sau", 6)
+            raise VaultError(f"the vault's git is still busy (.git/index.lock) after {seconds} seconds: is Obsidian "
+                             "syncing? run again later", 6)
         time.sleep(1)
 
 
@@ -967,8 +967,8 @@ def preview_pull(root, fetch=True):
     if fetch and git(root, "remote")[1]:
         code, _, err = git_env(root, "fetch", "--quiet")
         if code:
-            raise VaultError(f"không fetch được remote của vault ({clean(err.splitlines()[-1]) if err else 'lỗi'}): "
-                             "chưa kéo, chưa đẩy gì", 6)
+            raise VaultError(f"cannot fetch the vault's remote ({clean(err.splitlines()[-1]) if err else 'error'}): "
+                             "nothing was pulled or pushed", 6)
     ahead, behind, upstream = ahead_behind(root)
     result = {"upstream": upstream, "ahead": ahead or 0, "behind": behind or 0, "incoming": [], "conflicts": []}
     if not upstream or not behind:
@@ -980,7 +980,7 @@ def preview_pull(root, fetch=True):
     if code == 1:
         result["conflicts"] = [line for line in out.splitlines()[1:] if line.strip()]
     elif code not in (0, 1):
-        raise VaultError("không kiểm tra trước được việc gộp (git merge-tree, cần git 2.38+): chưa kéo gì", 6)
+        raise VaultError("cannot check the merge beforehand (git merge-tree, needs git 2.38+): nothing was pulled", 6)
     # A new file here and a file of the same name coming in: git would refuse to overwrite it.
     untracked = {p for xy, p in porcelain(root) if xy == "??"}
     result["conflicts"] += sorted(untracked & set(result["incoming"]) - set(result["conflicts"]))
@@ -988,12 +988,17 @@ def preview_pull(root, fetch=True):
 
 
 def conflict_message(files, upstream):
-    lines = [f"remote ({upstream}) và máy này cùng sửa {len(files)} file, kéo về sẽ conflict; chưa đổi gì: "
-             + ", ".join(files[:20]) + (f" và {len(files) - 20} file khác" if len(files) > 20 else ""),
-             "options (người dùng chọn, có thể khác nhau cho từng file):"]
+    lines = [f"the remote ({upstream}) and this machine both changed {len(files)} file(s), a pull would conflict; "
+             "nothing was changed: "
+             + ", ".join(files[:20]) + (f" and {len(files) - 20} more file(s)" if len(files) > 20 else ""),
+             "options (the user chooses, it can differ per file):"]
     lines += [f"  {i}. {name:<6} — {text}" for i, (name, text) in enumerate(OPTIONS, 1)]
-    lines.append("áp dụng: vault.py resolve --keep both|local|remote [--set <file>=local ...]")
+    lines.append("apply: vault.py resolve --keep both|local|remote [--set <file>=local ...]")
     return "\n".join(lines)
+
+
+#: Start of pull()'s line when commits came in, in English and as written before.
+PULLED = ("pull: pulled", "pull: đã kéo")
 
 
 def pull(root):
@@ -1002,17 +1007,17 @@ def pull(root):
     Raises VaultError 7 (nothing changed) when that would conflict, 6 when the remote cannot be reached.
     """
     if not is_git(root):
-        return "pull: vault không phải git repo, bỏ qua"
+        return "pull: the vault is not a git repo, skipped"
     wait_for_lock(root)
     if conflicts(root) or operation_in_progress(root):
         bad = conflicts(root)
-        raise VaultError("vault đang dở một lần gộp" + (": " + ", ".join(bad) if bad else "") +
-                         "\n" + conflict_message(bad or ["(đang dở merge/rebase)"], "remote"), 7)
+        raise VaultError("the vault is in the middle of a merge" + (": " + ", ".join(bad) if bad else "") +
+                         "\n" + conflict_message(bad or ["(unfinished merge/rebase)"], "remote"), 7)
     info = preview_pull(root)
     if not info["upstream"]:
-        return "pull: vault chưa có nhánh remote, bỏ qua"
+        return "pull: the vault has no remote branch yet, skipped"
     if not info["behind"]:
-        return f"pull: đã mới nhất so với {info['upstream']}"
+        return f"pull: already up to date with {info['upstream']}"
     if info["conflicts"]:
         raise VaultError(conflict_message(info["conflicts"], info["upstream"]), 7)
     wait_for_lock(root)
@@ -1024,10 +1029,10 @@ def pull(root):
             git(root, "rebase", "--abort")
         if not bad:
             # git refused for another reason than a conflict: nothing to choose, nothing pushed
-            raise VaultError("không kéo được remote về (đã trả lại như cũ): " + clean(err)[:200], 6)
-        raise VaultError("kéo về bị dừng giữa chừng (đã trả lại như cũ): " + ", ".join(bad) +
+            raise VaultError("cannot pull the remote (put back as it was): " + clean(err)[:200], 6)
+        raise VaultError("the pull stopped halfway (put back as it was): " + ", ".join(bad) +
                          "\n" + conflict_message(bad, info["upstream"]), 7)
-    return f"pull: đã kéo {info['behind']} commit từ {info['upstream']} ({len(info['incoming'])} file)"
+    return f"pull: pulled {info['behind']} commit(s) from {info['upstream']} ({len(info['incoming'])} file(s))"
 
 
 def _backup_dir():
@@ -1092,10 +1097,10 @@ def _resolve_one(root, path, strategy, backups):
                 _write_bytes(root, path, local)
                 _write_bytes(root, other, remote)
                 git(root, "add", "--", path, other)
-                return f"{path}: giữ bản máy này, bản remote lưu cạnh: {other}"
+                return f"{path}: kept the local version, the remote version is saved next to it: {other}"
             _write_bytes(root, path, merged)
             git(root, "add", "--", path)
-            return f"{path}: đã gộp hai phía"
+            return f"{path}: both sides merged"
     keep, drop, drop_side = (local, remote, "remote") if strategy == "local" else (remote, local, "local")
     saved = _keep_copy(backups, path, drop, drop_side)
     if keep is None:
@@ -1105,8 +1110,8 @@ def _resolve_one(root, path, strategy, backups):
     else:
         _write_bytes(root, path, keep)
         git(root, "add", "--", path)
-    kept = "máy này" if strategy == "local" else "remote"
-    return f"{path}: giữ bản {kept}" + (f", bản kia lưu ở {saved}" if saved else "")
+    kept = "local" if strategy == "local" else "remote"
+    return f"{path}: kept the {kept} version" + (f", the other one is saved at {saved}" if saved else "")
 
 
 def resolve_conflicts(root, keep, overrides=None):
@@ -1114,50 +1119,50 @@ def resolve_conflicts(root, keep, overrides=None):
     overrides = dict(overrides or {})
     for value in [keep, *overrides.values()]:
         if value not in STRATEGIES:
-            raise VaultError(f"cách xử lý không hợp lệ: {value} (both, local, remote)", 2)
+            raise VaultError(f"invalid choice: {value} (both, local, remote)", 2)
     if not is_git(root):
-        raise VaultError("vault không phải git repo", 3)
+        raise VaultError("the vault is not a git repo", 3)
     wait_for_lock(root)
     state = operation_in_progress(root)
     if state == "rebase":
-        raise VaultError("vault đang dở một lần rebase (do Obsidian/Git Vault Sync?): hoàn tất hoặc hủy nó trong "
-                         "Obsidian, hoặc người dùng đồng ý thì `git -C <vault> rebase --abort`, rồi chạy lại", 7)
+        raise VaultError("the vault is in the middle of a rebase (by Obsidian/Git Vault Sync?): finish or cancel it in "
+                         "Obsidian, or, if the user agrees, `git -C <vault> rebase --abort`, then run again", 7)
     stamp = datetime.datetime.now().strftime("%Y-%m-%d %H:%M:%S")
     lines = []
     if state is None:
         info = preview_pull(root)
         if not info["upstream"] or not info["behind"]:
-            return ["không có gì để gộp: vault đã có mọi commit của remote"]
+            return ["nothing to merge: the vault already has every commit of the remote"]
         paths = stageable(root)
         if paths:
             for i in range(0, len(paths), 100):
                 git(root, "add", "-A", "--", *paths[i:i + 100])
             code, _ = git(root, "-c", f"core.hooksPath={os.devnull}", "commit", "-q", "-m",
-                          f"vault sync {stamp} (trước khi gộp remote)")
+                          f"vault sync {stamp} (before merging the remote)")
             if code:
-                raise VaultError("không commit được thay đổi trên máy trước khi gộp", 6)
-            lines.append(f"đã commit {len(paths)} thay đổi trên máy")
+                raise VaultError("cannot commit the local changes before the merge", 6)
+            lines.append(f"committed {len(paths)} local change(s)")
         untracked = [p for xy, p in porcelain(root) if xy == "??" and p in set(info["incoming"])]
         backups = _backup_dir()
         for path in untracked:   # still untracked (secret-looking or plugin files): move aside, never lose them
             with open(os.path.join(root, path), "rb") as fh:
                 _keep_copy(backups, path, fh.read(), "local-untracked")
             os.remove(os.path.join(root, path))
-            lines.append(f"{path}: file chưa theo dõi trùng tên với remote, đã chuyển vào {backups}")
+            lines.append(f"{path}: an untracked file with the same name as one of the remote, moved to {backups}")
         git_env(root, "-c", f"core.hooksPath={os.devnull}", "merge", "--no-ff", "--no-commit", info["upstream"])
     backups = _backup_dir()
     for path in conflicts(root):
         lines.append(_resolve_one(root, path, overrides.get(path, keep), backups))
     if conflicts(root):
-        raise VaultError("vẫn còn conflict: " + ", ".join(conflicts(root)), 7)
+        raise VaultError("there are still conflicts: " + ", ".join(conflicts(root)), 7)
     if operation_in_progress(root) == "merge":
         code, _ = git(root, "-c", f"core.hooksPath={os.devnull}", "commit", "-q", "--no-edit", "-m",
-                      f"vault sync {stamp}: gộp remote (giữ {keep}"
+                      f"vault sync {stamp}: merge the remote (keep {keep}"
                       + (", " + ", ".join(f"{k}={v}" for k, v in overrides.items()) if overrides else "") + ")")
         if code:
-            raise VaultError("không commit được lần gộp", 6)
+            raise VaultError("cannot commit the merge", 6)
     head = git(root, "log", "-1", "--format=%h %s")[1]
-    lines.append(f"đã gộp, HEAD {head}; chưa đẩy: chạy `vault.py sync` để đẩy lên")
+    lines.append(f"merged, HEAD {head}; not pushed yet: run `vault.py sync` to push")
     return lines
 
 
@@ -1165,17 +1170,17 @@ def cmd_pull(args):
     root = git_root(vault_root(getattr(args, "vault", None)))
     if args.check:
         if not is_git(root):
-            raise VaultError("vault không phải git repo", 3)
+            raise VaultError("the vault is not a git repo", 3)
         info = preview_pull(root)
         if not info["upstream"]:
-            print("vault chưa có nhánh remote")
+            print("the vault has no remote branch yet")
             return 0
-        print(f"so với {info['upstream']}: chưa đẩy {info['ahead']} commit, chưa kéo {info['behind']} commit "
-              f"({len(info['incoming'])} file)")
+        print(f"against {info['upstream']}: {info['ahead']} commit(s) not pushed, {info['behind']} commit(s) not pulled "
+              f"({len(info['incoming'])} file(s))")
         if info["conflicts"]:
             print(conflict_message(info["conflicts"], info["upstream"]))
             return 7
-        print("kéo về không conflict" if info["behind"] else "đã mới nhất")
+        print("a pull would not conflict" if info["behind"] else "already up to date")
         return 0
     print(pull(root))
     return 0
@@ -1186,7 +1191,7 @@ def cmd_resolve(args):
     for item in args.set or []:
         path, sep, value = item.rpartition("=")
         if not sep or not path:
-            raise VaultError(f"--set cần dạng <file>=both|local|remote: {item}", 2)
+            raise VaultError(f"--set needs the form <file>=both|local|remote: {item}", 2)
         overrides[path] = value
     for line in resolve_conflicts(git_root(vault_root(getattr(args, "vault", None))), args.keep, overrides):
         print(line)
@@ -1201,20 +1206,20 @@ def run_sync_command(root):
         else os.path.basename(root)
     exe = shutil.which(os.path.expanduser(cli))
     if not exe:
-        raise VaultError(f"không thấy Obsidian CLI `{cli}` (Obsidian > Settings > General > Command line "
-                         "interface, hoặc đặt OBSIDIAN_CLI): chưa đồng bộ", 5)
+        raise VaultError(f"Obsidian CLI `{cli}` not found (Obsidian > Settings > General > Command line "
+                         "interface, or set OBSIDIAN_CLI): not synced", 5)
     try:
         proc = subprocess.run([exe, "command", f"id={command}", f"vault={name}"],
                               capture_output=True, text=True, encoding="utf-8", errors="replace", timeout=60)
     except subprocess.TimeoutExpired:
-        raise VaultError("Obsidian CLI không trả lời sau 60 giây", 5) from None
+        raise VaultError("the Obsidian CLI did not answer within 60 seconds", 5) from None
     out = "\n".join(x for x in (proc.stdout.strip(), proc.stderr.strip()) if x)
     if "unable to find obsidian" in out.lower() or "not running" in out.lower():
-        raise VaultError("Obsidian chưa chạy: thay đổi đã nằm trong vault, sẽ được đồng bộ khi mở Obsidian "
-                         "(nếu plugin bật sync on startup) hoặc khi chạy lại sync", 5)
+        raise VaultError("Obsidian is not running: the changes are in the vault and are synced when Obsidian is "
+                         "opened (if the plugin has sync on startup on) or when sync is run again", 5)
     if proc.returncode != 0 or "Executed" not in out:
         last = out.splitlines()[-1] if out else f"exit {proc.returncode}"
-        raise VaultError(f"lệnh đồng bộ `{command}` lỗi: {clean(last)}")
+        raise VaultError(f"the sync command `{command}` failed: {clean(last)}")
     return command
 
 
@@ -1233,13 +1238,14 @@ def sync(root, timeout, wait=True, poll=2.0, pull_first=True):
     root = git_root(vault) if git_repo else vault
     under = vault_prefix(root, vault)
     if under:
-        raise VaultError(f"vault không phải gốc repo git của nó (repo bắt đầu ở {root}): không gọi plugin đồng bộ "
-                         "của Obsidian; đồng bộ bằng git ở gốc repo, hoặc cho vault một repo riêng", 5)
+        raise VaultError(f"the vault is not the root of its git repository (the repository starts at {root}): "
+                         "Obsidian's sync plugin is not called; sync with git at the repository root, or give the "
+                         "vault its own repository", 5)
     pulled = ""
     if git_repo:
         bad = conflicts(root)
         if bad:
-            raise VaultError("vault đang có conflict, chưa đồng bộ: " + ", ".join(bad) + "\n" +
+            raise VaultError("the vault has conflicts, not synced: " + ", ".join(bad) + "\n" +
                              conflict_message(bad, "remote"), 7)
         if pull_first:
             pulled = pull(root)
@@ -1247,30 +1253,30 @@ def sync(root, timeout, wait=True, poll=2.0, pull_first=True):
     had_pending = bool(pending(root, under)) if git_repo else True
     command = run_sync_command(vault)
     if not git_repo:
-        return f"started: đã chạy {command}; vault không phải git repo nên không kiểm được commit"
+        return f"started: ran {command}; the vault is not a git repo, so the commit cannot be checked"
     if not wait:
-        return f"started: đã chạy {command}, không chờ (xem lại bằng vault.py status)"
+        return f"started: ran {command}, not waiting (check again with vault.py status)"
     deadline = time.monotonic() + timeout
     while had_pending and pending(root, under):
         if conflicts(root):
-            raise VaultError("đồng bộ gặp conflict: " + ", ".join(conflicts(root)), 7)
+            raise VaultError("the sync hit a conflict: " + ", ".join(conflicts(root)), 7)
         if time.monotonic() >= deadline:
             left = pending(root, under)
-            raise VaultError(f"đã chạy {command} nhưng sau {timeout} giây còn {len(left)} thay đổi chưa commit "
-                             f"({', '.join(p for _, p in left[:5])}); xem thông báo của plugin trong Obsidian", 6)
+            raise VaultError(f"ran {command} but after {timeout} seconds {len(left)} change(s) are still uncommitted "
+                             f"({', '.join(p for _, p in left[:5])}); see the plugin's notice in Obsidian", 6)
         time.sleep(poll)
     ahead, behind, upstream = ahead_behind(root)
     while ahead and time.monotonic() < deadline:
         time.sleep(poll)
         ahead, behind, upstream = ahead_behind(root)
     if conflicts(root):
-        raise VaultError("đồng bộ gặp conflict: " + ", ".join(conflicts(root)), 7)
+        raise VaultError("the sync hit a conflict: " + ", ".join(conflicts(root)), 7)
     head = git(root, "log", "-1", "--format=%h %s")[1]
-    state = "" if upstream is None else (", đã đẩy lên remote" if not ahead else f", còn {ahead} commit chưa đẩy")
+    state = "" if upstream is None else (", pushed to the remote" if not ahead else f", {ahead} commit(s) not pushed yet")
     if ahead:
-        raise VaultError(f"đã commit ({head}) nhưng sau {timeout} giây vẫn chưa đẩy {ahead} commit lên {upstream}", 6)
-    changed = "commit mới" if git(root, "rev-parse", "HEAD")[1] != before else "không có commit mới"
-    note = f" ({pulled.split(': ', 1)[1]})" if pulled.startswith("pull: đã kéo") else ""
+        raise VaultError(f"committed ({head}) but after {timeout} seconds {ahead} commit(s) are still not pushed to {upstream}", 6)
+    changed = "new commit" if git(root, "rev-parse", "HEAD")[1] != before else "no new commit"
+    note = f" ({pulled.split(': ', 1)[1]})" if pulled.startswith(PULLED) else ""
     return f"synced: {changed}, HEAD {head}{state}{note}"
 
 

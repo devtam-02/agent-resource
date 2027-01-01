@@ -8,144 +8,144 @@ description: >
   seeds, entity mismatches), dependencies, and links between services (a changed endpoint another
   service calls, a shared topic). Writes one note per service into the Obsidian vault set in
   ~/.dev-cli/.env (<dir>/<repo>/<yyyymmdd-HHMM>-<from>~<to>.md), then runs the vault's sync. One subagent per service (Sonnet), publishing on Sonnet. Read-only on the repositories. Use when
-  the user says "liệt kê thay đổi giữa 2 tag", "từ v1.4 đến v1.5 thay đổi gì", "release này thay đổi gì",
-  "so sánh tag", "thay đổi nghiệp vụ, cấu hình, database giữa", "changelog kỹ thuật", "thay đổi giữa
-  staging và release của các service", "what changed between". For merge risk before merging one branch
+  the user says "list the changes between 2 tags", "what changed from v1.4 to v1.5", "what does this release change",
+  "compare tags", "business, configuration, database changes between", "technical changelog", "changes between
+  staging and release of the services", "what changed between". For merge risk before merging one branch
   into another, use code-review:compare instead.
-argument-hint: "[from=auto] [to=HEAD] [--services a,b | --all <thư mục>]"
+argument-hint: "[from=auto] [to=HEAD] [--services a,b | --all <directory>]"
 effort: medium
 ---
 
-# Thay đổi giữa hai mốc (tag, nhánh, commit)
+# Changes between two revisions (tags, branches, commits)
 
-Hai nhóm người đọc: BA/Test biết nghiệm thu nghiệp vụ nào (mục 1), dev nắm thay đổi cấu hình, API, Kafka,
-database, schema, seed (mục 2–9, ngắn, dạng bảng). Mỗi service một báo cáo theo
-`references/changes-template.md`, ghi vào Obsidian; nhiều service thì thêm một ghi chú tổng hợp. Khác `compare`: không hỏi "merge có an toàn không" mà hỏi "từ A đến B đã
-đổi những gì".
+Two groups of readers: BA/Test need to know which business flows to accept (section 1), developers need the changes to configuration, API, Kafka,
+database, schema, seeds (sections 2–9, short, in tables). One report per service following
+`references/changes-template.md`, written into Obsidian; with several services, one more summary note. Unlike `compare`: it does not ask "is the merge safe" but "what has
+changed from A to B".
 
 ```bash
 D="${CLAUDE_PLUGIN_ROOT}/scripts"
 T="${CLAUDE_PLUGIN_ROOT}/skills/changes/references/changes-template.md"
-# rỗng thì: D="$(dirname "$(find ~/.claude -path '*code-review*/scripts/ref_changes.py' | head -1)")"
+# if empty: D="$(dirname "$(find ~/.claude -path '*code-review*/scripts/ref_changes.py' | head -1)")"
 #           T="$(dirname "$D")/skills/changes/references/changes-template.md"
 ```
 
-`$TMP` = scratchpad của session (hoặc `mktemp -d`); `OUT="$TMP/changes"`. Không ghi file vào repo.
+`$TMP` = the session scratchpad (or `mktemp -d`); `OUT="$TMP/changes"`. Do not write files into the repo.
 
-## Bước 0 — Vault
+## Step 0 — Vault
 
 ```bash
 python3 "$D/obsidian_note.py" check
 ```
 
-Exit 3 (chưa cấu hình hoặc sai đường dẫn): dừng, nói người dùng thêm vào `~/.dev-cli/.env`:
+Exit 3 (not configured or wrong path): stop, tell the user to add to `~/.dev-cli/.env`:
 
 ```text
-OBSIDIAN_VAULT=<thư mục vault, nơi có .obsidian/>
-BRANCH_COMPARE_OBSIDIAN_DIR=code-changes        # tùy chọn, thư mục con trong vault
+OBSIDIAN_VAULT=<vault folder, the one holding .obsidian/>
+BRANCH_COMPARE_OBSIDIAN_DIR=code-changes        # optional, subfolder in the vault
 ```
 
-Chỉ khi người dùng đồng ý mới ghi tạm vào `review-reports/` của repo thay cho vault.
+Only when the user agrees, write into the repo's `review-reports/` for now instead of the vault.
 
-## Bước 1 — Phạm vi
+## Step 1 — Scope
 
-- **Mốc**: `from` và `to` là tag, nhánh hoặc commit. Chỉ nói một mốc ("release v1.5 thay đổi gì"): `to` là
-  mốc đó, `from=auto` (tag liền trước). Không nói gì: hỏi một câu.
-- **Service**:
-  - một service: repo đang đứng, hoặc repo người dùng nêu;
-  - nhiều service: danh sách tên hoặc "tất cả trong <thư mục>":
+- **Revisions**: `from` and `to` are tags, branches or commits. Only one revision given ("what does release v1.5 change"): `to` is
+  that one, `from=auto` (the tag just before). Nothing given: ask one question.
+- **Services**:
+  - one service: the repo you are in, or the repo the user names;
+  - several services: a list of names or "everything in <directory>":
 
     ```bash
-    python3 "$D/ref_changes.py" --discover <thư mục> --from <from> --to <to> --format text
+    python3 "$D/ref_changes.py" --discover <directory> --from <from> --to <to> --format text
     ```
 
-    Dòng `ok` có commit thì chạy. Dòng `skip` ghi vào tổng hợp kèm lý do; dòng `same` và dòng `0 commits` cũng ghi.
-- **Stamp của lượt chạy** (`STAMP`), lấy một lần cho mọi service: `python3 "$D/obsidian_note.py" stamp`
-  (dạng `yyyymmdd-HHMM`). Tên ghi chú: `<STAMP>-<from>~<to>.md` trong thư mục tên repo.
+    Run the `ok` lines that have commits. Put `skip` lines in the summary with the reason; put `same` lines and `0 commits` lines there too.
+- **The run's stamp** (`STAMP`), taken once for all services: `python3 "$D/obsidian_note.py" stamp`
+  (form `yyyymmdd-HHMM`). Note name: `<STAMP>-<from>~<to>.md` in the folder named after the repo.
 
-## Bước 2 — Fetch
+## Step 2 — Fetch
 
-Mỗi repo, chỉ cập nhật ref, không đụng working tree:
+Each repo, only updates refs, does not touch the working tree:
 
 ```bash
-git -C <repo> fetch origin --tags --quiet [<nhánh from> <nhánh to>]
+git -C <repo> fetch origin --tags --quiet [<from branch> <to branch>]
 ```
 
-Fetch lỗi: dùng ref đang có, ghi vào tổng hợp.
+Fetch failed: use the refs at hand, note it in the summary.
 
-## Bước 3 — Subagent mỗi service (song song)
+## Step 3 — One subagent per service (in parallel)
 
-Gọi `code-review:service-changes`, **một subagent cho một service, tất cả trong cùng một lượt** (quá 6
-service thì chia đợt 6). Model: theo định nghĩa agent (Sonnet, effort high). Với service có diff rất lớn
-(`range.added + range.removed` trên ~15 000 dòng trong `ref_changes.py --format text` chạy trước, hoặc một
-commit đồng bộ/squash hàng chục nghìn dòng) gọi agent với `model: opus` (để effort mặc định của agent): đọc
-được nhiều hơn trước khi kết luận, ít báo sai hơn. Người dùng chỉ định model/effort thì làm theo. Prompt cho
-mỗi subagent:
+Call `code-review:service-changes`, **one subagent per service, all in the same turn** (more than 6
+services: batches of 6). Model: as the agent definition says (Sonnet, effort high). For a service with a very large diff
+(`range.added + range.removed` above ~15,000 lines in a `ref_changes.py --format text` run first, or a
+sync/squash commit of tens of thousands of lines) call the agent with `model: opus` (leaving the agent's default effort): it reads
+more before concluding and reports fewer false things. If the user names a model/effort, follow that. Prompt for
+each subagent:
 
 ```text
-REPO=<đường dẫn tuyệt đối>
+REPO=<absolute path>
 FROM=<from>  TO=<to>
-SCRIPTS=<D tuyệt đối>
-TEMPLATE=<T tuyệt đối>
-OUT=<OUT tuyệt đối>
-[DIALECT=<mariadb|postgresql|...> nếu người dùng nêu]
-Viết báo cáo thay đổi của service này theo template.
+SCRIPTS=<absolute D>
+TEMPLATE=<absolute T>
+OUT=<absolute OUT>
+[DIALECT=<mariadb|postgresql|...> if the user names one]
+Write the change report of this service following the template.
 ```
 
-Không tự làm phần việc của subagent khi nó đang chạy. Kết quả: dòng `OK <repo>` (đường dẫn `.md`, `.json`)
-hoặc `FAILED <repo>: <lý do>`. Không có file `.md` thì coi như lỗi; không bịa nội dung thay.
+Do not do the subagent's work yourself while it is running. Result: a line `OK <repo>` (paths of `.md`, `.json`)
+or `FAILED <repo>: <reason>`. No `.md` file counts as an error; do not make up content in its place.
 
-Kiểm nhanh mỗi báo cáo trước khi ghi vault: đủ 8 mục, không có giá trị secret (`grep -nEi
-'password|secret|token' <file>` chỉ được thấy tên key hoặc `<secret>`), số commit khớp JSON.
+Check each report quickly before writing it to the vault: all 9 sections, no secret values (`grep -nEi
+'password|secret|token' <file>` may show only key names or `<secret>`), the commit count matches the JSON.
 
-## Bước 4 — Tổng hợp đợt (nhiều service)
+## Step 4 — Summary of the run (several services)
 
 ```bash
 python3 "$D/ref_changes.py" --cross "$OUT"/*.json --format text > "$OUT/cross.md"
 ```
 
-Viết `$OUT/summary.md` (không frontmatter; mục "Nghiệp vụ cần nghiệm thu" theo từng service do
-`obsidian_note.py index` tự trích từ mục 1 của các báo cáo, không chép lại vào đây):
+Write `$OUT/summary.md` (no front matter; the "Business flows to accept" part per service is extracted by
+`obsidian_note.py index` itself from section 1 of the reports, do not copy it here):
 
-- 3–5 dòng cho cả đợt: nghiệp vụ cần nghiệm thu chéo service, việc phải làm;
-- **Liên hệ giữa các service**: bảng `cross.md` (endpoint đổi có service khác gọi qua Feign; topic dùng
-  chung), mỗi dòng thêm "cần làm";
-- **Breaking và việc khi deploy** gộp theo service, thứ tự deploy nếu có phụ thuộc (bên cung cấp trước);
-- **Không chạy được**: service `skip`/`FAILED` và lý do.
+- 3–5 lines for the whole run: business flows to accept across services, work to do;
+- **Links between services**: the `cross.md` table (changed endpoints another service calls through Feign; shared
+  topics), add "what to do" to each row;
+- **Breaking changes and deploy work** grouped by service, deploy order if there are dependencies (the provider first);
+- **Could not run**: `skip`/`FAILED` services and the reason.
 
-Một service: không viết tổng hợp (báo cáo service đã đủ).
+One service: write no summary (the service report is enough).
 
-## Bước 5 — Ghi vào Obsidian
+## Step 5 — Write into Obsidian
 
-Gọi `code-review:vault-publisher` (model Sonnet):
+Call `code-review:vault-publisher` (model Sonnet):
 
 ```text
-SCRIPTS=<D tuyệt đối>
-STAMP=<stamp của lượt chạy>
-REPORT=<OUT>/<repo>.md JSON=<OUT>/<repo>.json      (mỗi service một dòng)
-[SUMMARY=<OUT>/summary.md                          (chỉ khi nhiều service)]
+SCRIPTS=<absolute D>
+STAMP=<the run's stamp>
+REPORT=<OUT>/<repo>.md JSON=<OUT>/<repo>.json      (one line per service)
+[SUMMARY=<OUT>/summary.md                          (only with several services)]
 ```
 
-Subagent ghi từng ghi chú, ghi chú tổng hợp (nếu có), rồi chạy lệnh đồng bộ của vault trong Obsidian
-(`obsidian_note.py sync`: CLI của Obsidian chạy lệnh `git-vault-sync:sync`, rồi chờ ghi chú được commit).
-Obsidian chưa mở (exit 5): ghi chú vẫn nằm trong vault, báo người dùng mở Obsidian (plugin bật sync on
-startup sẽ tự đồng bộ). Không tự chạy git trong vault.
+The subagent writes each note, the summary note (if any), then runs the vault's sync command in Obsidian
+(`obsidian_note.py sync`: Obsidian's CLI runs the command `git-vault-sync:sync`, then waits for the notes to be committed).
+Obsidian not open (exit 5): the notes are still in the vault, tell the user to open Obsidian (a plugin with sync on
+startup enabled will sync by itself). Do not run git in the vault yourself.
 
-Ghi chú nằm ở `<vault>/<BRANCH_COMPARE_OBSIDIAN_DIR>/<repo>/<STAMP>-<from>~<to>.md` (thư mục repo tạo mới
-nếu chưa có); tổng hợp ở `<vault>/<BRANCH_COMPARE_OBSIDIAN_DIR>/_tong-hop/<STAMP>-<from>~<to>.md`.
-Ghi chú service có properties `repo, from, to, commits, breaking, migrations, findings_high, tags` (Dataview
-truy vấn được). Chạy lại cùng stamp thì ghi đè ghi chú của chính skill; ghi chú người khác viết thì không
-(exit 4, báo lại).
+Notes are at `<vault>/<BRANCH_COMPARE_OBSIDIAN_DIR>/<repo>/<STAMP>-<from>~<to>.md` (the repo folder is created
+if missing); the summary at `<vault>/<BRANCH_COMPARE_OBSIDIAN_DIR>/_tong-hop/<STAMP>-<from>~<to>.md`.
+Service notes have the properties `repo, from, to, commits, breaking, migrations, findings_high, tags` (queryable
+with Dataview). Running again with the same stamp overwrites the skill's own notes; notes written by someone else are not
+overwritten (exit 4, report it).
 
-## Bước 6 — Trả lời
+## Step 6 — Answer
 
-Trong chat chỉ vài dòng: mỗi service một dòng (commit, breaking, migration, cảnh báo cao), liên hệ giữa
-service quan trọng nhất, đường dẫn ghi chú tổng hợp, trạng thái đồng bộ (đã commit/đẩy, hoặc chưa và vì sao). Telegram chỉ khi người dùng yêu cầu (skill
+In the chat only a few lines: one line per service (commits, breaking, migrations, high warnings), the most important link between
+services, the path of the summary note, the sync state (committed/pushed, or not yet and why). Telegram only when the user asks (skill
 `dev-tools:telegram`).
 
-## Không làm
+## Do not
 
-- Không checkout, merge, rebase, push, commit; không ghi gì vào repo; không build, không chạy test.
-- Không in giá trị secret, token, URL có mật khẩu vào chat, báo cáo hay vault.
-- Không kết luận từ cờ khi chưa đọc code; không đoán ngoài diff; không nhận xét người viết commit.
-- Không xóa, đổi tên ghi chú trong vault; không ghi ra ngoài thư mục đã cấu hình.
+- No checkout, merge, rebase, push, commit; write nothing into the repo; no build, no tests.
+- Do not print secret values, tokens or URLs with passwords into the chat, the report or the vault.
+- Do not conclude from a flag without having read the code; no guessing beyond the diff; no remarks about the commit authors.
+- Do not delete or rename notes in the vault; do not write outside the configured folder.

@@ -55,7 +55,7 @@ def check_sql_runner(command):
     if "sql_runner" not in command:
         return None
     if re.search(r"\bimport\s+sql_runner\b|from\s+sql_runner\s+import|\.execute\s*\(", command):
-        return decision("deny", "Không gọi hàm của sql_runner trực tiếp: chạy script `sql_runner.py query ...`.")
+        return decision("deny", "Do not call sql_runner's functions directly: run the script `sql_runner.py query ...`.")
     if "--write" not in command:
         return None
     try:
@@ -70,9 +70,9 @@ def check_sql_runner(command):
     after = words[words.index("query") + 1:] if "query" in words else []
     sql = next((w for w in after if not w.startswith("-") and w not in (conn, rows, sql_file, option(words, "--confirm"))), "")
     what = f"file {sql_file}" if sql_file else (sql[:400] + ("…" if len(sql) > 400 else ""))
-    reason = (f"GHI DATABASE qua SQL Runner — connection `{conn}`"
-              + (f", số dòng {rows}" if rows else "") + (" , PRODUCTION (--allow-prod)" if "--allow-prod" in words else "")
-              + f": {what}. Chỉ đồng ý nếu bạn đã đọc kế hoạch và tự gõ mã xác nhận.")
+    reason = (f"DATABASE WRITE through SQL Runner — connection `{conn}`"
+              + (f", rows {rows}" if rows else "") + (" , PRODUCTION (--allow-prod)" if "--allow-prod" in words else "")
+              + f": {what}. Approve only if you have read the plan and typed the confirmation code yourself.")
     return decision("ask", reason)
 
 
@@ -81,12 +81,12 @@ def check(command):
     if found:
         return found
     if API_RE.search(command) and re.search(r"\b(curl|wget|http|httpie|python3?|node|requests)\b", command):
-        return decision("deny", "Không gọi thẳng API của SQL Runner: dùng `sql_runner.py` (chỉ đọc mặc định, "
-                                "ghi phải xác nhận nhiều bước).")
+        return decision("deny", "Do not call the SQL Runner API directly: use `sql_runner.py` (read-only by default, "
+                                "a write is confirmed in several steps).")
     m = MIGRATION_RE.search(command)
     if m:
-        return decision("ask", f"Lệnh migration database (`{m.group(0).strip()}`): chạy sẽ thay đổi schema/dữ liệu. "
-                               "Chỉ đồng ý khi bạn đã yêu cầu đúng việc này, đúng môi trường.")
+        return decision("ask", f"Database migration command (`{m.group(0).strip()}`): running it will change schema/data. "
+                               "Approve only if you asked for exactly this, on the right environment.")
     client = DB_CLIENT_RE.search(command)
     if not client:
         return None
@@ -99,11 +99,12 @@ def check(command):
     else:
         hit = WRITE_SQL_RE.search(command)  # the statement may come before the client: echo "..." | mysql
     if hit:
-        return decision("ask", f"`{name}` với câu lệnh ghi (`{hit.group(0).strip()}`): sẽ thay đổi database. "
-                               "Chỉ đồng ý khi bạn đã đọc đúng câu lệnh, đúng database và tự yêu cầu chạy.")
+        return decision("ask", f"`{name}` with a write statement (`{hit.group(0).strip()}`): it will change the database. "
+                               "Approve only if you have read the right statement, on the right database, and you "
+                               "yourself asked for it to be run.")
     if FED_FROM_FILE_RE.search(body) or command.lstrip().startswith(("cat ", "<")) and "|" in command:
-        return decision("ask", f"`{name}` nhận câu lệnh từ file hoặc pipe, không xem được nội dung: có thể ghi database. "
-                               "Chỉ đồng ý khi bạn đã đọc file đó.")
+        return decision("ask", f"`{name}` takes its statements from a file or a pipe, the content cannot be seen: it "
+                               "may write to the database. Approve only if you have read that file.")
     return None
 
 

@@ -1,7 +1,7 @@
 {
   "name": "app-config-review",
   "description": "Read service configuration from Git config repositories (app-config-access) and review an environment's configuration against the code branch that runs with it (app-config-review): missing keys and start-up blockers first, then wrong values, secrets, risky settings and drift, reported as three short tables.",
-  "version": "0.3.0",
+  "version": "0.4.0",
   "author": {
     "name": "devtam-02"
   },

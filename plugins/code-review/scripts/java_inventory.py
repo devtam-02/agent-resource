@@ -477,15 +477,15 @@ def _breaking(diffs):
         if f in ("headers", "params"):
             added = _required(d["new"]) - _required(d["old"])
             if added:
-                reasons.append(f"{f} bắt buộc mới: {', '.join(sorted(added))}")
+                reasons.append(f"new required {f}: {', '.join(sorted(added))}")
         elif f in ("body", "returns", "consumes"):
-            reasons.append(f"{f} đổi")
+            reasons.append(f"{f} changed")
         elif f == "path_vars" and len(d["old"]) != len(d["new"]):
-            reasons.append("path variable đổi")    # a renamed variable is the same URL for the caller
+            reasons.append("path variable changed")    # a renamed variable is the same URL for the caller
         elif f == "security":
-            reasons.append("quyền truy cập đổi")
+            reasons.append("access rule changed")
         elif f == "valid_body" and d["new"]:
-            reasons.append("body bắt đầu được @Valid kiểm tra")
+            reasons.append("body now validated by @Valid")
     return reasons
 
 

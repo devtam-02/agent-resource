@@ -3,35 +3,35 @@ name: export
 description: >
   Export an existing Canva design (usually a presentation) to PDF, PPTX or PNG through the Canva
   MCP server and save it locally. Use when the user asks to export or download a Canva deck, or
-  says "xuất slide ra PDF", "tải slide Canva về", "export pptx".
+  says "export the slides to PDF", "download the Canva slides", "export pptx".
 argument-hint: "[design name | Canva link | design id] [pdf|pptx|png] [output path]"
 ---
 
 # Export a Canva design
 
-Tham số khi gọi bằng `/canva-slides:export`: `$ARGUMENTS`
+Arguments when called with `/canva-slides:export`: `$ARGUMENTS`
 
-Kết nối và tên công cụ: như mục 1 của `../slides/references/canva-flow.md` (chưa kết nối thì nói
-người dùng chạy `/mcp` → Authenticate rồi dừng).
+Connection and tool names: as in section 1 of `../slides/references/canva-flow.md` (not connected: tell
+the user to run `/mcp` → Authenticate, then stop).
 
-1. **Tìm design.**
-   - Link Canva (`.../design/<ID>/...`) hoặc id → `get-design`. Link rút gọn → `resolve-shortlink` trước.
-   - Tên → `search-designs`. Một kết quả khớp → dùng; nhiều kết quả → cho người dùng chọn (tên,
-     ngày sửa, số trang); không có → báo và dừng.
-   - Không có tham số → design vừa tạo trong phiên này, nếu có; không thì hỏi.
-2. **Định dạng.** `get-export-formats` cho design đó. Định dạng mặc định `pdf`. Người dùng xin định
-   dạng không được hỗ trợ → nói các định dạng có và hỏi.
-3. **Xuất.** `export-design`. Nếu công cụ trả về job đang chạy, chờ/kiểm tra theo mô tả của công cụ,
-   không gọi xuất lại liên tục.
-4. **Tải về** ngay khi có URL (URL có hạn):
+1. **Find the design.**
+   - A Canva link (`.../design/<ID>/...`) or an id → `get-design`. A short link → `resolve-shortlink` first.
+   - A name → `search-designs`. One matching result → use it; several → let the user choose (name,
+     date edited, number of pages); none → say so and stop.
+   - No argument → the design just created in this session, if there is one; otherwise ask.
+2. **Format.** `get-export-formats` for that design. The default format is `pdf`. The user asks for a
+   format that is not supported → say which formats exist and ask.
+3. **Export.** `export-design`. If the tool returns a job still running, wait/check as the tool's
+   description says, do not call export again and again.
+4. **Download** as soon as there is a URL (the URL expires):
 
    ```bash
-   mkdir -p "<thư mục đích>" && curl -fL --retry 2 -o "<đường dẫn file>" "<url>"
+   mkdir -p "<destination folder>" && curl -fL --retry 2 -o "<file path>" "<url>"
    ```
 
-   Đích mặc định: `slides/<YYYYMMDD>-<slug-tên-design>.<định dạng>` dưới thư mục hiện tại. File đã
-   tồn tại → hỏi trước khi ghi đè. Xuất PNG nhiều trang có thể trả nhiều URL hoặc một file zip: lưu
-   tất cả vào một thư mục.
-5. **Kiểm tra** file: tồn tại, kích thước > 0, đúng loại (`file <đường dẫn>`).
-6. **Báo** đường dẫn file, kích thước, số trang nếu biết. Không in lại URL tải. Không gửi file đi
-   đâu khác nếu người dùng không yêu cầu.
+   Default destination: `slides/<YYYYMMDD>-<slug-of-design-name>.<format>` under the current folder. The file
+   exists → ask before overwriting. A PNG export of several pages may return several URLs or a zip file: save
+   them all into one folder.
+5. **Check** the file: it exists, size > 0, the right type (`file <path>`).
+6. **Report** the file path, the size, the number of pages if known. Do not print the download URL again. Do not
+   send the file anywhere else if the user did not ask.
