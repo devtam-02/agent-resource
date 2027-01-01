@@ -36,7 +36,8 @@ resolved like a wikilink. .obsidian/, .git/ and .trash/ are never read or writte
 
 Exit codes: 0 ok, 2 usage or bad name, 3 vault not configured or not found, 4 note not found, ambiguous,
 or already exists, 5 Obsidian not running or its CLI missing (nothing synced), 6 sync started but not
-committed/pushed in time, or the remote could not be reached, 7 the vault has merge conflicts, or pulling
+committed/pushed in time, the remote could not be reached, or the vault's git status could not be read
+(Obsidian is writing it: try again in a moment), 7 the vault has merge conflicts, or pulling
 the remote would make some (nothing changed: `pull --check` lists them with the options, `resolve` applies the
 user's choice).
 

@@ -21,7 +21,8 @@ Report one or two lines:
 - exit 0: the line the script printed (`synced: ...`);
 - exit 5: `not synced: Obsidian is not open or the CLI is missing` + the script's reason (also when the vault is not
   the root of its git repository: the plugin is never run there; say so);
-- exit 6: `sync ran but did not commit/push in time` + the files it named; do not retry;
+- exit 6: `sync ran but did not commit/push in time` + the files it named, or the script's line when it could not
+  read the vault's git status; do not retry;
 - exit 7: `the vault has a conflict, nothing was changed:` then the files and the `options` lines exactly as the
   script printed them; do not touch the files, do not run `resolve`: the main conversation asks the user which option;
 - other: `error <code>: <message>`.
