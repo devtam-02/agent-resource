@@ -8,6 +8,7 @@ plugins/<name>/     Claude Code plugins (skills, agents, hooks; no legacy comman
 workflows/<name>/   workflows: workflow.json (fixed name) + standards + templates, and their Claude Code side
 rules/*.md          rules, copied to ~/.claude/rules/dev-cli/
 memories/*.md       CLAUDE.md content, imported from ~/.claude/CLAUDE.md through one @import line
+statuslines/*.js    status lines: one script each, set in ~/.claude/settings.json when installed
 ```
 
 ## Plugins
@@ -23,6 +24,15 @@ memories/*.md       CLAUDE.md content, imported from ~/.claude/CLAUDE.md through
 | [`jira-work`](plugins/jira-work/) | Jira work over several Jira sites, all through dev-cli. Skill `my-work`: my issues on every site from dev-cli's local copy (today's plan, overdue, in progress, sprint, new), issues of followed colleagues, a personal excluded list for work put aside. Skill `changes`: what changed on my issues, found by dev-cli's background scan (no AI), the scan schedule. Skill `find`: old issues of a person (former colleagues too). Skill `stats`: hours against required hours, issues done, lead time; `my-work` answers the hours still missing and records leave days. Skill `log-work` and skill `create-task` (issues drafted on the machine, a parent on Jira or another draft, the `/jira/tasks` page): the only two writes to Jira, always a dry run and a code the user types back (hook). Skill `jira`: issues of one site by preset or JQL, cached digest; read-only agents `jira-reader`, `jira-parent-finder` and `work-evidence` (Sonnet). Points to the `/jira` pages of `dev-cli web` for today's plan, notes, bulk set-aside, the week grid, the log-work basket and charts. |
 | [`obsidian-vault`](plugins/obsidian-vault/) | An Obsidian vault without Obsidian open: skill `read` (search by text, tag, property; a note, a section, outline, links, backlinks), skill `write` (create, append under a heading, daily note, properties; never overwrites unless asked, never touches `.obsidian/`), skill `sync` (Git Vault Sync through the Obsidian CLI, waits for commit and push; status and conflicts). Agents `vault-reader` and `vault-syncer` on Sonnet. |
 | [`language`](plugins/language/) | A mod, no skill: a typed prompt that is not in English (Vietnamese, with or without accents) is translated into English by a small model before Claude reads it, with the original attached; codes, paths and quoted text are protected, and any failure passes the prompt on as typed. |
+| [`session-watch`](plugins/session-watch/) | A mod, no skill: one short Telegram message, through dev-cli, when a prompt is finished or when a permission or a question has waited for a minute. Sends nothing until `dev-cli --send-telegram --notifications on`. |
+
+## Status lines
+
+A status line is one script that Claude Code runs to draw the lines under the prompt. Only one is used at a time.
+
+| Status line | Purpose |
+|---|---|
+| [`tokens`](statuslines/tokens.js) | Two lines. Folder, git branch, changed files, lines added and removed; then the model, the tokens in and out of the last prompt (subagents included), how full the context window is, the tokens of the session, and the share used of the plan's 5-hour and weekly limits. Needs Node.js. |
 
 ## Workflows
 

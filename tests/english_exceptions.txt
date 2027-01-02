@@ -65,3 +65,9 @@ plugins/coding/tests/test_task_brief.py :: ^\s*self\.assertNotIn\("Thứ tự v�
 plugins/canva-slides/skills/slides/scripts/outline_check.py :: ^PLACEHOLDER_RE = re\.compile\(r"\\\[\(\?:cần số liệu\|can so lieu\|need data\|todo\) :: word list: the placeholder for a missing figure, in Vietnamese and in English
 plugins/canva-slides/skills/slides/scripts/outline_check.py :: ^CLOSING_RE = re\.compile\(r"\^\(cảm ơn\|cám ơn\|thank you\| :: word list: the titles of a closing slide, in Vietnamese and in English
 plugins/canva-slides/skills/slides/scripts/outline_check.py :: \|token\|mật khẩu\)\\s\*\[:=\] :: word list: the words for a password that must not be put on a slide
+
+# Plugin session-watch: Vietnamese sentences the filter of a message is tested with.
+plugins/session-watch/hooks/message.test.ts :: isSafe\('Đã viết xong kế hoạch\.' :: test value: a Vietnamese sentence must pass the filter
+plugins/session-watch/hooks/message.test.ts :: isSafe\('Mật khẩu(:| là) abc' :: test value: the Vietnamese word for a password must be caught
+plugins/session-watch/hooks/register.test.ts :: Đã viết xong\. :: test value: Vietnamese letters must reach dev-cli unchanged
+plugins/session-watch/hooks/send.test.ts :: Đã viết xong kế hoạch\. :: test value: Vietnamese letters must reach dev-cli unchanged

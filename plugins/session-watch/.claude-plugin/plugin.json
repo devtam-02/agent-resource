@@ -1,0 +1,40 @@
+{
+  "name": "session-watch",
+  "description": "A mod that notices when a prompt is finished, or when a permission or a question has waited for a minute, and sends one short message to Telegram through dev-cli. It sends nothing until the messages are switched on with dev-cli.",
+  "version": "0.1.0",
+  "author": {
+    "name": "devtam-02"
+  },
+  "keywords": [
+    "telegram",
+    "notification",
+    "session",
+    "mod"
+  ],
+  "userConfig": {
+    "wait_seconds": {
+      "type": "number",
+      "title": "Wait in seconds",
+      "description": "How long a permission or a question is open before the message.",
+      "default": 60
+    },
+    "background_limit_minutes": {
+      "type": "number",
+      "title": "Background limit in minutes",
+      "description": "How long to wait for a subagent that runs in the background before a message says it is still running.",
+      "default": 30
+    },
+    "language": {
+      "type": "string",
+      "title": "Language",
+      "description": "Language of the sentence in the message.",
+      "default": "English"
+    },
+    "model": {
+      "type": "string",
+      "title": "Model",
+      "description": "Model that writes the sentence.",
+      "default": "haiku"
+    }
+  }
+}
