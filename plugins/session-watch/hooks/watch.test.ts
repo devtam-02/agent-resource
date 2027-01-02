@@ -12,6 +12,7 @@ const setUp = () => {
   let now = 0
   let timers: { at: number; fn: () => void }[] = []
   const due: any[] = []
+  const open: (() => boolean)[] = []
   const after = (ms: number, fn: () => void) => {
     const timer = { at: now + ms, fn }
     timers.push(timer)
@@ -23,7 +24,11 @@ const setUp = () => {
     timers = timers.filter(t => t.at > now)
     ready.forEach(t => t.fn())
   }
-  const watch = createWatch({ waitMs: WAIT, backgroundLimitMs: LIMIT, after, onDue: (e: any) => due.push(e) })
+  const onDue = (event: any, isOpen: () => boolean) => {
+    due.push(event)
+    open.push(isOpen)
+  }
+  const watch = createWatch({ waitMs: WAIT, backgroundLimitMs: LIMIT, after, onDue })
   const turn = (reason = 'answer', answer = 'Done.') => {
     watch.turnStarted()
     watch.turnEnded({ reason, answer })
@@ -32,7 +37,7 @@ const setUp = () => {
     watch.stateChanged(BUSY)
     watch.promptSubmitted('write the plan')
   }
-  return { watch, due, advance, turn, begin }
+  return { watch, due, open, advance, turn, begin }
 }
 
 describe('a finished prompt', () => {
@@ -159,6 +164,17 @@ describe('waiting for the person', () => {
     expect(due[0].kind).toBe('permission')
     advance(WAIT)
     expect(due.length).toBe(1)
+  })
+
+  test('a reported wait is open until the state changes', () => {
+    const { watch, open, advance, begin } = setUp()
+    begin()
+    watch.stateChanged(PERMISSION)
+    advance(WAIT)
+    expect(open[0]()).toBe(true)
+    watch.stateChanged(BUSY)
+    watch.stateChanged(PERMISSION)
+    expect(open[0]()).toBe(false)
   })
 
   test('the same state reported again does not start the 60 s again', () => {

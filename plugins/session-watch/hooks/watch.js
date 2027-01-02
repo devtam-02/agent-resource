@@ -1,5 +1,6 @@
 // Decides when the person should hear of the session: a prompt is finished, or something has waited for them.
-// It knows nothing of the engine: the events come in as calls, the time as `after`, the result goes to `onDue`.
+// It knows nothing of the engine: the events come in as calls, the time as `after`, the result goes to
+// `onDue(event, isOpen)`; for a wait, `isOpen()` tells whether it is still open.
 
 const WAITS = {
   'permission prompt': 'permission',
@@ -22,7 +23,8 @@ export function createWatch({ waitMs, backgroundLimitMs, after, onDue }) {
   let timer = null
   const calls = new Set()
 
-  const report = (kind, more = {}) => onDue({ kind, prompt, answer: '', tool: null, stillRunning: false, ...more })
+  const report = (kind, more, isOpen = () => true) =>
+    onDue({ kind, prompt, answer: '', tool: null, stillRunning: false, ...more }, isOpen)
 
   const reportEnd = stillRunning => {
     const { kind, answer } = ended
@@ -52,7 +54,8 @@ export function createWatch({ waitMs, backgroundLimitMs, after, onDue }) {
     stopTimer()
     if (state.status === 'waiting') {
       const kind = WAITS[state.waitingFor]
-      if (kind) startTimer(waitMs, () => report(kind, { tool: waitingTool() }))
+      const opened = state
+      if (kind) startTimer(waitMs, () => report(kind, { tool: waitingTool() }, () => state === opened))
     } else if (ended && state.status === 'idle') {
       reportEnd(false)
     } else if (ended?.kind === 'done') {
