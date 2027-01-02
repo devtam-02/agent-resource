@@ -1,0 +1,14 @@
+{
+  "name": "session-watch",
+  "description": "A mod that notices when a prompt is finished, or when a permission or a question has waited for a minute, and sends one short message to Telegram through dev-cli. It sends nothing until the messages are switched on with dev-cli.",
+  "version": "0.1.0",
+  "author": {
+    "name": "devtam-02"
+  },
+  "keywords": [
+    "telegram",
+    "notification",
+    "session",
+    "mod"
+  ]
+}
