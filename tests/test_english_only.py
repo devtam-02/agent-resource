@@ -29,7 +29,7 @@ def tracked(*paths):
 def units():
     folders = {ROOT.joinpath(*path.relative_to(ROOT).parts[:2])
                for path in tracked("plugins", "workflows") if len(path.relative_to(ROOT).parts) > 2}
-    return sorted(folders) + [ROOT / "rules", ROOT / "ledger", ROOT / "README.md"]
+    return sorted(folders) + [ROOT / "rules", ROOT / "ledger", ROOT / "statuslines", ROOT / "README.md"]
 
 
 UNITS = units()
