@@ -177,14 +177,19 @@ describe('waiting for the person', () => {
     expect(open[0]()).toBe(false)
   })
 
-  test('the same state reported again does not start the 60 s again', () => {
-    const { watch, due, advance, begin } = setUp()
+  // The engine folds a burst of changes: answered, then the next one opens, can arrive as `waiting` twice.
+  test('waiting reported again is a new wait: the 60 s start again', () => {
+    const { watch, due, open, advance, begin } = setUp()
     begin()
     watch.stateChanged(PERMISSION)
-    advance(40_000)
+    advance(50_000)
     watch.stateChanged(PERMISSION)
-    advance(20_000)
+    advance(50_000)
+    expect(due).toEqual([])
+    advance(10_000)
     expect(due.length).toBe(1)
+    watch.stateChanged(PERMISSION)
+    expect(open[0]()).toBe(false)
   })
 
   test('permission answered after 59 s: none', () => {

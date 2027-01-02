@@ -24,9 +24,9 @@ const UNSAFE = [
   /\w:\/\/|\bwww\./i,
   /\b\d{1,3}(\.\d{1,3}){3}\b/,
   /\S@\S+\.\S/,
-  // The last word is the Vietnamese one for a password.
-  /(password|passwd|token|secret|api[ _-]?key|m\u1eadt kh\u1ea9u)\s*[=:]/i,
-  /\b(sk-|ghp_|AKIA)\w/,
+  // The last word is the Vietnamese one for a password, `l\u00e0` the one for "is".
+  /(password|passwd|token|secret|api[ _-]?key|m\u1eadt kh\u1ea9u)["']?(\s*[=:]|\s+(is|was|l\u00e0)\s)/i,
+  /\b(sk-|gh[opsur]_|github_pat_|glpat-|xox[a-z]-|AKIA|ASIA|AIza)\w/,
   /\b\d{6,}:[\w-]{30,}/, // the token of a Telegram bot
   /\beyJ[\w-]+\.[\w-]+/, // a JWT
   /[a-z0-9]{32,}/i,
@@ -78,7 +78,10 @@ export async function sentence($, event, { model, language }) {
   if (!reply.isAnswered) return dropped('the model did not answer')
   const text = reply.text.trim()
   if (!text) return dropped('empty answer')
-  return isSafe(text, event) ? text : dropped('the filter stopped it')
+  if (!isSafe(text, event)) return dropped('the filter stopped it')
+  // The engine knows more kinds of credentials than the filter.
+  const masked = await $.session.redact(text).catch(() => null)
+  return masked === text ? text : dropped('it may hold a credential')
 }
 
 export function buildText({ folder, sentence, event }) {

@@ -68,6 +68,6 @@ plugins/canva-slides/skills/slides/scripts/outline_check.py :: \|token\|mật kh
 
 # Plugin session-watch: Vietnamese sentences the filter of a message is tested with.
 plugins/session-watch/hooks/message.test.ts :: isSafe\('Đã viết xong kế hoạch\.' :: test value: a Vietnamese sentence must pass the filter
-plugins/session-watch/hooks/message.test.ts :: isSafe\('Mật khẩu: abc' :: test value: the Vietnamese word for a password must be caught
+plugins/session-watch/hooks/message.test.ts :: isSafe\('Mật khẩu(:| là) abc' :: test value: the Vietnamese word for a password must be caught
 plugins/session-watch/hooks/register.test.ts :: Đã viết xong\. :: test value: Vietnamese letters must reach dev-cli unchanged
 plugins/session-watch/hooks/send.test.ts :: Đã viết xong kế hoạch\. :: test value: Vietnamese letters must reach dev-cli unchanged

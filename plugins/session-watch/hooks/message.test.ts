@@ -28,6 +28,12 @@ describe('the filter', () => {
     'an sk- key': 'key ' + 'sk-' + 'abc123def456',
     'a GitHub token': 'used ' + 'ghp_' + 'abc123',
     'an AWS key': 'used ' + 'AKIA' + 'ABCDEFGH12345678',
+    'a Slack token': 'used ' + 'xox' + 'b-' + '12345-abcde',
+    'a GitLab token': 'used ' + 'glpat' + '-' + 'abc123',
+    'a Google key': 'used ' + 'AIza' + 'SyAbc123',
+    'a new GitHub token': 'used ' + 'github_' + 'pat_' + 'abc123',
+    'a quoted key': 'It sets {"password": "abc"} there.',
+    'a password in words': 'The password is hunter2.',
     'a Telegram bot token': 'used ' + '123456789' + ':' + 'AAabcdefghijklmnopqrstuvwxyz_-12345',
     'a JWT': 'used ' + 'eyJhbGci' + '.' + 'eyJzdWIi' + '.' + 'c2ln',
     'a URL': 'see https://example.com/x',
@@ -57,6 +63,7 @@ describe('the filter', () => {
 
   test('refuses a Vietnamese word for a password with a value', () => {
     expect(isSafe('Mật khẩu: abc', done())).toBe(false)
+    expect(isSafe('Mật khẩu là abc', done())).toBe(false)
   })
 
   test('refuses a sentence copied from the prompt or the answer', () => {
@@ -72,7 +79,7 @@ describe('the filter', () => {
 
 describe('the sentence', () => {
   // `sentence` is called by itself here, so its engine is a plain object that keeps what it was asked.
-  const engine = (reply: any) => {
+  const engine = (reply: any, redact = async (text: string) => text) => {
     const requests: any[] = []
     const logged: string[] = []
     const $ = {
@@ -83,6 +90,7 @@ describe('the sentence', () => {
           return reply
         },
       },
+      session: { redact },
       ui: { log: (text: string) => { logged.push(text) } },
     }
     return { $, requests, logged }
@@ -128,6 +136,19 @@ describe('the sentence', () => {
     expect(await sentence($, question(null), OPTIONS)).toBe(null)
     expect(requests).toEqual([])
   })
+
+  const redactions: Record<string, any> = {
+    'the engine finds a credential': async () => 'Used [REDACTED].',
+    'the engine cannot check it': async () => { throw new Error('refused') },
+  }
+  for (const [name, redact] of Object.entries(redactions)) {
+    test(`${name}: null`, async () => {
+      const { $, logged } = engine(says('Used private-value.'), redact)
+      expect(await sentence($, done(), OPTIONS)).toBe(null)
+      expect(logged.length).toBe(1)
+      expect(logged[0]).not.toContain('private-value')
+    })
+  }
 
   const failures: Record<string, any> = {
     'a refused call': new Error('refused'),

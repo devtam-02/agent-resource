@@ -83,7 +83,8 @@ export function createWatch({ waitMs, backgroundLimitMs, after, onDue }) {
       settle()
     },
     stateChanged({ status, waitingFor }) {
-      if (status === state.status && waitingFor === state.waitingFor) return
+      // `waiting` twice is a second wait: the engine folds "answered, then the next one opens" into it.
+      if (status === state.status && status !== 'waiting') return
       state = { status, waitingFor }
       settle()
     },

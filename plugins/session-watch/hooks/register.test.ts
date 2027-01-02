@@ -29,6 +29,7 @@ const beneath = (on: any, { messages = true, send = () => ran(), model }: any = 
     toasts.push(e.text)
     return { value: undefined }
   })
+  on('session.redact', (_: unknown, e: any) => ({ value: e.text }))
   on('ui.log', () => ({ value: undefined }))
   on('session.start', (_: unknown, e: any) => ({ cwd: e.cwd }))
   on('session.end', (_: unknown, e: any) => ({ sessionId: e.sessionId }))
