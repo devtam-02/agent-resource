@@ -75,6 +75,11 @@ class AutoTestSkillTest(unittest.TestCase):
             if action == "export":
                 self.assertIn("--no-secrets", options)
 
+    def test_a_warning_of_the_export_comes_before_the_file_is_opened(self):
+        part = self.text.split("## 8. Correct")[1].split("## 9.")[0]
+        self.assertIn("looks like a secret", part)
+        self.assertIn("do not open the file", part)
+
     def test_frontmatter_and_size(self):
         self.assertLessEqual(len(self.text.splitlines()), MAX_LINES)
         head = self.text.split("---\n")[1]

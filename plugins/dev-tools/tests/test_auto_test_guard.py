@@ -136,6 +136,49 @@ class GuardTest(unittest.TestCase):
             with self.subTest(command):
                 self.assertIsNone(self.decide(command, "general-purpose"))
 
+    def test_a_run_written_in_another_way_is_still_asked(self):
+        code = "import subprocess\nsubprocess.run(['dev-cli', '--auto-test', 'run', 'x', '--yes'])\n"
+        for command, asked in (
+                ("cat > notes.txt <<'EOF'\nIt's ready\nEOF\ndev-cli --auto-test run x --yes", ["x"]),
+                ('git commit -m "$(cat <<\'EOF\'\nIt\'s done\nEOF\n)" && dev-cli --auto-test run x --yes', ["x"]),
+                ("cat <<-END | wc -l\n\tdon't\n\tEND\ndev-cli --auto-test run x --yes", ["x"]),
+                ("dev-cli --auto-test run x --yes <<EOF\n3\nEOF", ["x"]),
+                ('C="dev-cli --auto-test"; $C run x --yes', []),
+                ('C="dev-cli --auto-test run x"; $C --yes', []),
+                ('ARGS="--auto-test run x --yes"\ndev-cli $ARGS', []),
+                ('ARGS="run x --yes"\ndev-cli --auto-test $ARGS', []),
+                ("alias at='dev-cli --auto-test'\nat run x --yes", []),
+                ('at() { dev-cli --auto-test "$@"; }; at run x --yes', []),
+                ('args=(run x --yes); dev-cli --auto-test "${args[@]}"', []),
+                (f'python -c "{code}"', []),
+                (f"python3 - <<'EOF'\n{code}EOF", []),
+                (f"cat > r.py <<'EOF'\n{code}EOF\npython3.12 r.py", []),
+                ("cat > r.sh <<'EOF'\ndev-cli --auto-test run x --yes\nEOF\nbash r.sh", []),
+                ("cat > r.sh <<'EOF'\ndev-cli --auto-test run x --yes\nEOF\nchmod +x r.sh && ./r.sh", []),
+                (f"cat > r.py <<'EOF'\n{code}EOF\ntimeout 60 python r.py", []),
+                ("echo \"it's; dev-cli --auto-test run x --yes", [])):
+            with self.subTest(command):
+                self.asked_for = []
+                self.assertEqual(self.decide(command), "ask")
+                self.assertEqual(self.asked_for, asked)
+                self.assertEqual(self.decide(command, "general-purpose"), "deny")
+
+    def test_a_text_in_a_file_is_not_a_run(self):
+        for command in ("cat > notes.md <<'EOF'\nThen `dev-cli --auto-test run x --yes`, it's all.\nEOF",
+                        "cat > notes.md <<'EOF'\ndev-cli --auto-test run x --yes\nEOF\ngit add notes.md",
+                        "echo $((1<<2))\ndev-cli --auto-test run x",
+                        'C="dev-cli --auto-test"; $C run x; $C show x',
+                        "$D --auto-test show x; npm run build",
+                        "python -c \"import subprocess; subprocess.run(['dev-cli', '--auto-test', 'run', 'x'])\""):
+            with self.subTest(command):
+                self.assertIsNone(self.decide(command))
+
+    def test_a_shift_or_a_heredoc_without_an_end_hides_nothing(self):
+        for command in ("((x<<2))\ndev-cli --auto-test run x --yes", "cat <<EOF\ndev-cli --auto-test run x --yes",
+                        "cat <<<word\ndev-cli --auto-test run x --yes"):
+            with self.subTest(command):
+                self.assertEqual(self.decide(command), "ask")
+
     def test_two_runs_in_one_command_are_denied(self):
         for command in ("dev-cli --auto-test run a --yes && dev-cli --auto-test run b --yes",
                         "dev-cli --auto-test run a --yes; dev-cli --auto-test run a --yes",
@@ -158,6 +201,14 @@ class GuardTest(unittest.TestCase):
                 ("foreach ($i in 1..3) { dev-cli --auto-test run x --yes }", "deny"),
                 (r"Get-Content $env:USERPROFILE\.dev-cli\auto-test\flows\1.json", "deny"),
                 (r"Get-ChildItem 'C:\Users\me\.dev-cli\auto-test'", "deny"),
+                ("$t = @'\nIt's ready\n'@\ndev-cli --auto-test run x --yes", "ask"),
+                ('$t = @"\nsay "hi\n"@\ndev-cli --auto-test run x --yes', "ask"),
+                ("$a = @('run', 'x', '--yes'); dev-cli --auto-test @a", "ask"),
+                ("$a = '--auto-test', 'run', 'x', '--yes'; dev-cli @a", "ask"),
+                ("function at { dev-cli --auto-test @args }; at run x --yes", "ask"),
+                ("$c = 'dev-cli'; & $c --auto-test run x --yes", "ask"),
+                ("git commit -m @'\nIt's in the docs: dev-cli --auto-test run x --yes\n'@", None),
+                ("$env:A = '1'; dev-cli --auto-test run x", None),
                 ("dev-cli --auto-test run x", None)):
             with self.subTest(command):
                 self.assertEqual(self.decide(command, powershell=True), expected)
