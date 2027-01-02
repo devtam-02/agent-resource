@@ -131,6 +131,7 @@ and the chat id are dev-cli's own keys, written by `dev-cli --send-telegram --co
 TELEGRAM_BOT_TOKEN=<set by dev-cli>
 TELEGRAM_CHAT_ID=<set by dev-cli>
 # TELEGRAM_TOPIC_ID=<default topic of a forum group>
+# CLAUDE_NOTIFY_TELEGRAM_TOPIC=<topic of the session-watch messages; unset: the default topic>
 # TELEGRAM_SEND_DEV_CLI=dev-cli          # path to dev-cli when it is not on PATH
 ```
 
