@@ -172,9 +172,9 @@ class ReadPlanTest(unittest.TestCase):
             return guard.read_plan(flow), run
 
     def test_dev_cli_is_started_with_a_list_and_never_with_yes(self):
-        plan, run = self.read("Tạo đơn", json.dumps(PLAN))
+        plan, run = self.read("T\u1ea1o \u0111\u01a1n", json.dumps(PLAN))
         self.assertEqual(plan, PLAN)
-        self.assertEqual(run.call_args.args[0], ["/bin/dev-cli.exe", "--auto-test", "run", "Tạo đơn", "--json"])
+        self.assertEqual(run.call_args.args[0], ["/bin/dev-cli.exe", "--auto-test", "run", "T\u1ea1o \u0111\u01a1n", "--json"])
         self.assertFalse(run.call_args.kwargs.get("shell"))
         self.assertLessEqual(run.call_args.kwargs["timeout"], 6)
 

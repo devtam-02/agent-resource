@@ -252,8 +252,8 @@ def question(plan):
     try:
         calls = int(plan["calls"])
         methods = _list([f"{name} {count}" for name, count in plan["methods"].items()])
-        text = (f"Run the auto test flow \"{_text(plan['flow']['name'])}\"? It sends at most {calls} call{'s' * (calls != 1)} "
-                f"({methods}) to {_list(plan['hosts']) or 'no known host'}")
+        text = (f"Run the auto test flow \"{_text(plan['flow']['name'])}\"? It sends at most "
+                f"{calls} call{'s' * (calls != 1)} ({methods}) to {_list(plan['hosts']) or 'no known host'}")
         if int(plan["users"]) > 1:
             text += f", {int(plan['users'])} users at the same time"
         if plan["files"]:
@@ -262,8 +262,9 @@ def question(plan):
             text += "; it follows redirects, which may lead to another host"
         return text + ". Approve only if these hosts are test systems."
     except (AttributeError, KeyError, TypeError, ValueError):
-        return ("Run an auto test flow: it sends real requests. There is no plan to show here. Approve only if you have "
-                "seen the plan (`dev-cli --auto-test run <flow>` without --yes) and its hosts are test systems.")
+        return ("Run an auto test flow: it sends real requests. There is no plan to show here. Approve only if "
+                "you have seen the plan (`dev-cli --auto-test run <flow>` without --yes) and its hosts are "
+                "test systems.")
 
 
 def check(command, agent="", plan=read_plan, powershell=False):
@@ -288,8 +289,8 @@ def check(command, agent="", plan=read_plan, powershell=False):
         return None
     looped = LOOPS & (runs[0].before | {words[0].program for words in found})
     if len(runs) > 1 or looped:
-        return decision("deny", "One auto test run per command, outside a loop: the user approves each run with its own "
-                                "plan. To repeat a flow, set its rounds.")
+        return decision("deny", "One auto test run per command, outside a loop: the user approves each run with "
+                                "its own plan. To repeat a flow, set its rounds.")
     run = runs[0]
     changed = any(call.action == "import" or not call.known for call in calls)
     readable = run.usual and not changed and run.flow is not None and run.flow.plain

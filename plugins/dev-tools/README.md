@@ -1,7 +1,7 @@
 # dev-tools
 
-Claude Code plugin with the everyday developer tools: application logs, Telegram sends and SQL
-through a web SQL Runner. Jira moved to the [`jira-work`](../jira-work/) plugin (dev-tools 1.4.0). It replaces the former plugins `app-logs`, `jira-issues` and `telegram-send`; their settings
+Claude Code plugin with the everyday developer tools: application logs, Telegram sends, SQL
+through a web SQL Runner, SonarQube and API tests. Jira moved to the [`jira-work`](../jira-work/) plugin (dev-tools 1.4.0). It replaces the former plugins `app-logs`, `jira-issues` and `telegram-send`; their settings
 keep the same names. Skills and agents only, no legacy `commands/`.
 
 | Piece | What it does |
@@ -16,6 +16,8 @@ keep the same names. Skills and agents only, no legacy `commands/`.
 | Skill `sonar` — `/dev-tools:sonar [report\|scan\|gate\|issues] [--branch B \| --pr N]` | SonarQube for the repository: `doctor`, `find` (project key from `pom.xml`, `sonar-project.properties` or Gradle, branches and their gate), `gate`, `measures`, `issues` (grouped by rule, file, severity; `--new-code`), `hotspots`, `report` (one Markdown file plus JSON, short rule descriptions), then fix suggestions written from the code; code changes only when the user asks. `scan` runs Maven, Gradle or sonar-scanner and pushes the analysis, only with `--yes` after the user approved the printed plan; it waits for the server and shows the new gate. Only GET otherwise. |
 | Hook `sonar_guard` | PreToolUse on Bash. `sonar.py scan --yes` and direct analyses (`mvn sonar:sonar`, `gradle sonar`, `sonar-scanner`) make Claude Code ask; a token on the command line (`-Dsonar.token=`) and SonarQube Web API calls that change something (issue transitions, project delete, tokens...) are denied. |
 | Agent `sonar-analyst` | `model: sonnet`, `effort: medium`. Reads a `sonar.py report` JSON and the code at each location, writes fix suggestions per rule (diffs, likely false positives, missing tests) into one file. Read-only on the repository. |
+| Skill `auto-test` — `/dev-tools:auto-test [new\|run\|fix\|explain] [flow or source]` | API tests with dev-cli's tester (`dev-cli --auto-test`, the same flows as the page Auto test of `dev-cli web`): writes a flow from a description, a curl command, an OpenAPI file or a controller, validates and imports it, runs it after the user approved the plan, explains each failed condition (the test or the API, with the evidence) and corrects the flow. Secret values never enter a file or the conversation: the user types them in a terminal. Needs a dev-cli that knows `--auto-test`. |
+| Hook `auto_test_guard` | PreToolUse on Bash and PowerShell. `dev-cli --auto-test run … --yes` makes Claude Code ask, with the plan: hosts, calls of each method, redirects; one run per command, outside a loop. Denied: a run or an export with secrets by a subagent, `dev-cli --auto-test secrets` (the user types the values in a terminal of their own), and a shell command that reads dev-cli's own auto-test folder (secrets and history in clear). A script that starts dev-cli by itself, and the Read tool on that folder, are not seen by the hook. |
 | Agent `project-scout` | `model: opus`, `effort: medium`. Maps one area of a repository, each point with its source files, read-only; several run in parallel for a big repository. Given `POINTS` (the stale list), it rechecks those points only. |
 | Agent `log-analyst` | `model: opus`, `effort: medium`. Logs of one service on one environment, answered in about 15 lines, so raw log output stays out of the main conversation. Read-only, Bash only. |
 | Agent `sql-explorer` | `model: sonnet`, `effort: low`. Read-only exploration through `sql_runner.py` (schema inventory, comparing a schema with a DDL document), answered in about 20 lines. |
@@ -249,6 +251,21 @@ through argv; the build log is written with the token scrubbed. Without `--branc
 main-branch results on the server; on Community edition, which has no branches, use `--project-key` for a
 separate project. Exit codes: 0 ok, 2 usage or plan only, 3 not configured or token refused, 4 not found,
 5 network/TLS, 6 server refused or analysis failed.
+
+## API tests
+
+The skill needs no setting of its own: the flows, their secrets and their runs are dev-cli's. Commands, file format
+and exit codes: section 9 of `instructions/AUTO_TEST_INSTRUCTIONS.md` in dev-cli; `dev-cli --auto-test schema`
+prints the JSON Schema of a flow file.
+
+```bash
+dev-cli --auto-test validate order.auto-test.json   # every problem of the file; saves nothing
+dev-cli --auto-test import order.auto-test.json
+dev-cli --auto-test secrets "Create order"          # the user, in a terminal: typed hidden
+dev-cli --auto-test run "Create order"              # plan only
+dev-cli --auto-test run "Create order" --yes        # after the user approved the plan; the hook asks again
+dev-cli --auto-test history "Create order" last --body
+```
 
 ## Ledger
 
