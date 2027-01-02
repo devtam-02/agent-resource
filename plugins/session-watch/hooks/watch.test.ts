@@ -3,12 +3,13 @@ import { createWatch } from './watch.js'
 
 const WAIT = 60_000
 const LIMIT = 1_800_000
+const LONG = 300_000
 const PERMISSION = { status: 'waiting', waitingFor: 'permission prompt' }
 const BUSY = { status: 'busy' }
 const IDLE = { status: 'idle' }
 
 // A watch on a clock that moves only by hand; what it reports is in `due`.
-const setUp = () => {
+const setUp = (minWorkMs = LONG) => {
   let now = 0
   let timers: { at: number; fn: () => void }[] = []
   const due: any[] = []
@@ -28,10 +29,12 @@ const setUp = () => {
     due.push(event)
     open.push(isOpen)
   }
-  const watch = createWatch({ waitMs: WAIT, backgroundLimitMs: LIMIT, after, onDue })
-  const turn = (reason = 'answer', answer = 'Done.') => {
+  const watch = createWatch({ waitMs: WAIT, backgroundLimitMs: LIMIT, minWorkMs, after, onDue })
+  // A turn takes long enough to be reported, unless the test says how long it takes.
+  const turn = (reason = 'answer', ms = LONG) => {
     watch.turnStarted()
-    watch.turnEnded({ reason, answer })
+    advance(ms)
+    watch.turnEnded({ reason })
   }
   const begin = () => {
     watch.stateChanged(BUSY)
@@ -46,7 +49,9 @@ describe('a finished prompt', () => {
     begin()
     turn()
     watch.stateChanged(IDLE)
-    expect(due).toEqual([{ kind: 'done', prompt: 'write the plan', answer: 'Done.', tool: null, stillRunning: false }])
+    expect(due).toEqual([{
+      kind: 'done', prompt: 'write the plan', earlier: [], activity: [], tool: null, stillRunning: false,
+    }])
   })
 
   test('idle twice: still one message', () => {
@@ -59,27 +64,28 @@ describe('a finished prompt', () => {
   })
 
   test('the state is idle before the turn is reported as ended: one message', () => {
-    const { watch, due, begin } = setUp()
+    const { watch, due, advance, begin } = setUp()
     begin()
     watch.turnStarted()
+    advance(LONG)
     watch.stateChanged(IDLE)
-    watch.turnEnded({ reason: 'answer', answer: 'Done.' })
+    watch.turnEnded({ reason: 'answer' })
     expect(due.length).toBe(1)
   })
 
-  test('a hook makes Claude go on: one message, for the last answer', () => {
+  test('a hook makes Claude go on: one message', () => {
     const { watch, due, turn, begin } = setUp()
     begin()
-    turn('answer', 'First.')
-    turn('answer', 'Second.')
+    turn()
+    turn()
     watch.stateChanged(IDLE)
-    expect(due.map(d => d.answer)).toEqual(['Second.'])
+    expect(due.length).toBe(1)
   })
 
   test('refused: done', () => {
     const { watch, due, turn, begin } = setUp()
     begin()
-    turn('refusal', '')
+    turn('refusal')
     watch.stateChanged(IDLE)
     expect(due[0].kind).toBe('done')
   })
@@ -87,7 +93,7 @@ describe('a finished prompt', () => {
   test('interrupted: none', () => {
     const { watch, due, advance, turn, begin } = setUp()
     begin()
-    turn('aborted', '')
+    turn('aborted')
     watch.stateChanged(IDLE)
     advance(LIMIT)
     expect(due).toEqual([])
@@ -96,9 +102,116 @@ describe('a finished prompt', () => {
   test('error: reported', () => {
     const { watch, due, turn, begin } = setUp()
     begin()
-    turn('error', '')
+    turn('error')
     watch.stateChanged(IDLE)
     expect(due[0].kind).toBe('error')
+  })
+})
+
+describe('how long a prompt took', () => {
+  test('finished just before 5 minutes: none', () => {
+    const { watch, due, advance, turn, begin } = setUp()
+    begin()
+    turn('answer', LONG - 1)
+    watch.stateChanged(IDLE)
+    advance(LIMIT)
+    expect(due).toEqual([])
+  })
+
+  test('an error is reported however short the prompt was', () => {
+    const { watch, due, turn, begin } = setUp()
+    begin()
+    turn('error', 1000)
+    watch.stateChanged(IDLE)
+    expect(due.map(d => d.kind)).toEqual(['error'])
+  })
+
+  test('each prompt is measured by itself', () => {
+    const { watch, due, turn, begin } = setUp()
+    begin()
+    turn()
+    watch.stateChanged(IDLE)
+    begin()
+    turn('answer', 1000)
+    watch.stateChanged(IDLE)
+    expect(due.length).toBe(1)
+  })
+
+  test('the time between two prompts does not count', () => {
+    const { watch, due, advance, turn, begin } = setUp()
+    begin()
+    turn('answer', 1000)
+    watch.stateChanged(IDLE)
+    advance(LONG)
+    begin()
+    turn('answer', 1000)
+    watch.stateChanged(IDLE)
+    expect(due).toEqual([])
+  })
+
+  test('a prompt typed while Claude works does not start the time again', () => {
+    const { watch, due, advance, begin } = setUp()
+    begin()
+    watch.turnStarted()
+    advance(LONG - 1000)
+    watch.promptSubmitted('and the summary')
+    advance(1000)
+    watch.turnEnded({ reason: 'answer' })
+    watch.stateChanged(IDLE)
+    expect(due.map(d => d.prompt)).toEqual(['and the summary'])
+  })
+
+  test('an interrupted prompt: the next one starts the time again', () => {
+    const { watch, due, turn, begin } = setUp()
+    begin()
+    turn('aborted')
+    watch.stateChanged(IDLE)
+    begin()
+    turn('answer', 1000)
+    watch.stateChanged(IDLE)
+    expect(due).toEqual([])
+  })
+
+  test('a limit of 0: every finished prompt is reported', () => {
+    const { watch, due, turn, begin } = setUp(0)
+    begin()
+    turn('answer', 0)
+    watch.stateChanged(IDLE)
+    expect(due.length).toBe(1)
+  })
+})
+
+describe('what is being worked on', () => {
+  test('the two prompts before this one are given, the older ones not', () => {
+    const { watch, due, turn } = setUp()
+    for (const text of ['one', 'two', 'three', 'go on']) watch.promptSubmitted(text)
+    turn()
+    watch.stateChanged(IDLE)
+    expect(due[0]).toMatchObject({ prompt: 'go on', earlier: ['two', 'three'] })
+  })
+
+  test('the last five tool calls of this prompt', () => {
+    const { watch, due, turn, begin } = setUp()
+    begin()
+    watch.toolCalled({ tool: 'Bash', description: 'Old work' })()
+    begin()
+    for (const n of [1, 2, 3, 4]) watch.toolCalled({ tool: 'Bash', description: `Step ${n}` })()
+    watch.toolCalled({ tool: 'Edit', file: 'plan.md' })()
+    watch.toolCalled({ tool: 'WebSearch' })()
+    turn()
+    watch.stateChanged(IDLE)
+    expect(due[0].activity).toEqual(['Step 2', 'Step 3', 'Step 4', 'Edit plan.md', 'WebSearch'])
+  })
+
+  test('disposed: nothing of the old conversation is left', () => {
+    const { watch, due, turn, begin } = setUp()
+    begin()
+    watch.toolCalled({ tool: 'Bash', description: 'Old work' })()
+    watch.dispose()
+    watch.promptSubmitted('new')
+    turn()
+    watch.stateChanged(IDLE)
+    expect(due[0]).toMatchObject({ prompt: 'new', earlier: [], activity: [] })
   })
 })
 
@@ -106,13 +219,13 @@ describe('background work', () => {
   test('subagent: nothing at first, one after it ended', () => {
     const { watch, due, advance, turn, begin } = setUp()
     begin()
-    turn('answer', 'Started.')
-    advance(20_000)
+    turn('answer', 1000)
+    advance(LONG)
     expect(due).toEqual([])
-    turn('answer', 'Finished.')
+    turn('answer', 1000)
     watch.stateChanged(IDLE)
     advance(LIMIT)
-    expect(due.map(d => [d.prompt, d.answer])).toEqual([['write the plan', 'Finished.']])
+    expect(due.map(d => d.prompt)).toEqual(['write the plan'])
   })
 
   test('subagent past the limit: one message, and one more after its end', () => {

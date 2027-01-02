@@ -1,19 +1,20 @@
 // Tells the watch what the session does, and sends a message when one is due.
 // Every hook passes its event on unchanged, and none waits for a message.
-import { buildText, sentence } from './message.js'
+import { buildText, details } from './message.js'
 import { isSwitchedOn, send } from './send.js'
 import { createWatch } from './watch.js'
 
-const atLeastOne = (value, fallback) => (Number.isFinite(value) && value >= 1 ? value : fallback)
+const atLeast = (least, value, fallback) => (Number.isFinite(value) && value >= least ? value : fallback)
 
 const readOptions = (options = {}) => ({
-  waitMs: atLeastOne(options.wait_seconds, 60) * 1000,
-  backgroundLimitMs: atLeastOne(options.background_limit_minutes, 30) * 60_000,
+  waitMs: atLeast(1, options.wait_seconds, 60) * 1000,
+  backgroundLimitMs: atLeast(1, options.background_limit_minutes, 30) * 60_000,
+  minWorkMs: atLeast(0, options.finished_after_minutes, 5) * 60_000,
   language: options.language || 'English',
   model: options.model || 'haiku',
 })
 
-const folderName = path => path.split(/[\\/]/).filter(Boolean).pop() ?? path
+const lastPart = path => path.split(/[\\/]/).filter(Boolean).pop() ?? path
 
 const pass = ($, e, next) => next(e)
 
@@ -22,19 +23,19 @@ const isNewPrompt = e => !e.isMeta && e.origin?.kind !== 'task-notification'
 
 async function deliver($, event, isOpen, { folder, language, model }) {
   if (!(await isSwitchedOn($))) return
-  const words = await sentence($, event, { language, model })
-  if (isOpen()) await send($, buildText({ folder, sentence: words, event }))
+  const known = await details($, event, { language, model })
+  if (isOpen()) await send($, buildText({ folder, details: known, event }))
 }
 
 export function register(on, options) {
-  const { waitMs, backgroundLimitMs, language, model } = readOptions(options)
+  const { waitMs, backgroundLimitMs, minWorkMs, language, model } = readOptions(options)
   let watch = null // stays null in a headless session, where nobody is at the prompt
 
   on('session.start', ($, e, next) => {
     watch?.dispose()
     watch = null
     if (!e.isInteractive) return next(e)
-    const folder = folderName(e.cwd)
+    const folder = lastPart(e.cwd)
     let hasFailed = false
     const failed = error => {
       if (hasFailed) return
@@ -44,6 +45,7 @@ export function register(on, options) {
     watch = createWatch({
       waitMs,
       backgroundLimitMs,
+      minWorkMs,
       after: (ms, fn) => $.clock.after(ms, fn),
       onDue: (event, isOpen) => {
         deliver($, event, isOpen, { folder, language, model }).catch(failed)
@@ -73,12 +75,17 @@ export function register(on, options) {
   }).catch(pass)
 
   on('turn.complete', ($, e, next) => {
-    if (e.agentId === undefined) watch?.turnEnded({ reason: e.reason, answer: e.answer })
+    if (e.agentId === undefined) watch?.turnEnded({ reason: e.reason })
     return next(e)
   }).catch(pass)
 
   on('tool.call', async ($, e, next) => {
-    const ended = watch?.toolCalled({ tool: e.tool, description: e.description, question: e.questions?.[0]?.question })
+    const ended = watch?.toolCalled({
+      tool: e.tool,
+      description: e.description,
+      file: typeof e.file_path === 'string' ? lastPart(e.file_path) : undefined,
+      question: e.questions?.[0]?.question,
+    })
     try {
       return await next(e)
     } finally {

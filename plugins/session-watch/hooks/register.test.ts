@@ -3,6 +3,8 @@ import { expect, mock, test } from 'claude-code/testing'
 const PERMISSION = { status: 'waiting', waitingFor: 'permission prompt' }
 const BUSY = { status: 'busy' }
 const IDLE = { status: 'idle' }
+const LONG = 300_000
+const FINISHED = 'demo\nWorking on: Đã viết xong.\nStatus: done'
 const SWITCH = ['dev-cli', '--send-telegram', '--notifications', 'status', '--json']
 const SEND = ['dev-cli', '--send-telegram', '--message', '-', '-f', '--claude-topic']
 
@@ -23,7 +25,8 @@ const beneath = (on: any, { messages = true, send = () => ran(), model }: any = 
   on('model.complete', async (_: unknown, e: any) => {
     requests.push(e)
     await model?.()
-    return { value: { isAnswered: true, text: 'Đã viết xong.', usage: { input_tokens: 1, output_tokens: 1 } } }
+    const text = JSON.stringify({ work: 'Đã viết xong.' })
+    return { value: { isAnswered: true, text, usage: { input_tokens: 1, output_tokens: 1 } } }
   })
   on('ui.toast', (_: unknown, e: any) => {
     toasts.push(e.text)
@@ -33,6 +36,7 @@ const beneath = (on: any, { messages = true, send = () => ran(), model }: any = 
   on('ui.log', () => ({ value: undefined }))
   on('session.start', (_: unknown, e: any) => ({ cwd: e.cwd }))
   on('session.end', (_: unknown, e: any) => ({ sessionId: e.sessionId }))
+  on('prompt.submit', (_: unknown, e: any) => ({ text: e.text }))
   on('session.state', (_: unknown, e: any) => ({ status: e.status }))
   on('turn.start', (_: unknown, e: any) => ({ turnId: e.turnId }))
   on('turn.complete', (_: unknown, e: any) => ({ text: e.answer }))
@@ -43,16 +47,18 @@ const beneath = (on: any, { messages = true, send = () => ran(), model }: any = 
 const start = ($: any, isInteractive = true, cwd = '/work/demo') =>
   $.session.start({ cwd, surface: isInteractive ? 'terminal' : null, isInteractive })
 
-const turn = async ($: any, agentId?: string) => {
+const turn = async ($: any, clock: any, { agentId, ms = LONG }: { agentId?: string; ms?: number } = {}) => {
   const loop = agentId ? { agentId } : {}
   await $.turn.start({ text: 'write the plan', turnId: 't1', ...loop })
+  await clock.advance(ms)
   await $.turn.complete({ answer: 'Done.', durationMs: 1, isAborted: false, turnId: 't1', reason: 'answer', ...loop })
 }
 
 // One prompt from its start to the idle session; gives what the last hook returned.
-const finish = async ($: any, clock: any) => {
+const finish = async ($: any, clock: any, ms = LONG) => {
+  await $.prompt.submit({ text: 'write the plan' })
   await $.session.state(BUSY)
-  await turn($)
+  await turn($, clock, { ms })
   const result = await $.session.state(IDLE)
   await clock.settle()
   return result
@@ -63,14 +69,14 @@ test('a finished prompt: the switch is read, then the message is sent', async ($
   await start($)
   await finish($, clock)
   expect(runs.map(r => r.argv)).toEqual([SWITCH, SEND])
-  expect(runs[1].init).toMatchObject({ stdin: 'demo: Đã viết xong. Status: done', env: { PYTHONUTF8: '1' } })
+  expect(runs[1].init).toMatchObject({ stdin: FINISHED, env: { PYTHONUTF8: '1' } })
 })
 
 test('a Windows folder: its last part is the name', async ($: any, on: any) => {
   const { clock, sent } = beneath(on)
   await start($, true, 'C:\\work\\demo\\')
   await finish($, clock)
-  expect(sent()).toEqual(['demo: Đã viết xong. Status: done'])
+  expect(sent()).toEqual([FINISHED])
 })
 
 test('switched off: no model call, no message', async ($: any, on: any) => {
@@ -79,6 +85,28 @@ test('switched off: no model call, no message', async ($: any, on: any) => {
   await finish($, clock)
   expect(runs.map(r => r.argv)).toEqual([SWITCH])
   expect(requests).toEqual([])
+})
+
+test('a prompt finished within 5 minutes: no process, no model call, no message', async ($: any, on: any) => {
+  const { clock, runs, requests } = beneath(on)
+  await start($)
+  await finish($, clock, LONG - 1)
+  await clock.advance(LONG)
+  expect(runs).toEqual([])
+  expect(requests).toEqual([])
+})
+
+test('the model sees the prompt and what Claude does, with the name of a file only', async ($: any, on: any) => {
+  const { clock, requests } = beneath(on)
+  on('tool.call', async () => ({ deny: 'not in a test' }))
+  await start($)
+  await $.prompt.submit({ text: 'fix the export' })
+  await $.tool.call({ tool: 'Read', file_path: '/home/someone/demo/export.py', tool_use_id: 'u1' }).catch(() => {})
+  await turn($, clock)
+  await clock.settle()
+  expect(requests[0].prompt).toContain('fix the export')
+  expect(requests[0].prompt).toContain('Read export.py')
+  expect(requests[0].prompt).not.toContain('someone')
 })
 
 test('a headless session: no process and no model call', async ($: any, on: any) => {
@@ -95,7 +123,7 @@ test('the turn of a subagent is not the end of the prompt', async ($: any, on: a
   const { clock, runs } = beneath(on)
   await start($)
   await $.session.state(BUSY)
-  await turn($, 'a1')
+  await turn($, clock, { agentId: 'a1' })
   await $.session.state(IDLE)
   await clock.settle()
   expect(runs).toEqual([])
@@ -108,10 +136,10 @@ test('a permission left open is reported after a minute', async ($: any, on: any
   await clock.advance(59_999)
   expect(sent()).toEqual([])
   await clock.advance(1)
-  expect(sent()).toEqual(['demo. Status: waiting for a permission'])
+  expect(sent()).toEqual(['demo\nStatus: waiting for a permission'])
 })
 
-test('a permission answered while the sentence is written: nothing is sent', async ($: any, on: any) => {
+test('a permission answered while the message is written: nothing is sent', async ($: any, on: any) => {
   const { clock, requests, sent } = beneath(on, { model: () => clock.sleep(5000) })
   on('tool.call', async () => {
     await clock.sleep(600_000)
@@ -160,15 +188,18 @@ test('after /clear the next prompt is reported, the open wait is not', async ($:
   expect(sent().length).toBe(1)
 })
 
-const OPTIONS = { wait_seconds: 5, background_limit_minutes: 1, language: 'Vietnamese', model: 'sonnet' }
+const OPTIONS = {
+  wait_seconds: 5, background_limit_minutes: 1, finished_after_minutes: 0, language: 'Vietnamese', model: 'sonnet',
+}
 test('the options are used', { options: OPTIONS }, async ($: any, on: any) => {
   const { clock, requests, sent } = beneath(on)
   await start($)
+  await $.prompt.submit({ text: 'write the plan' })
   await $.session.state(PERMISSION)
   await clock.advance(5000)
   expect(sent().length).toBe(1)
   await $.session.state(BUSY)
-  await turn($)
+  await turn($, clock, { ms: 0 })
   await clock.advance(60_000)
   expect(sent()[1]).toContain('a subagent is still running')
   expect(requests[0].model).toBe('sonnet')

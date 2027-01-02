@@ -1,24 +1,27 @@
 import { describe, expect, test } from 'claude-code/testing'
-import { buildText, isSafe, sentence } from './message.js'
+import { buildText, details, isSafe } from './message.js'
 
 const OPTIONS = { model: 'haiku', language: 'English' }
 const done = (more = {}) => ({
-  kind: 'done', prompt: 'write the plan', answer: 'I wrote it in four parts.', tool: null, stillRunning: false, ...more,
+  kind: 'done', prompt: 'write the plan', earlier: [], activity: [], tool: null, stillRunning: false, ...more,
 })
-const permission = (tool: any) => done({ kind: 'permission', answer: '', tool })
-const question = (tool: any) => done({ kind: 'question', answer: '', tool })
+const permission = (tool: any) => done({ kind: 'permission', tool })
+const question = (tool: any) => done({ kind: 'question', tool })
+const DETAILS = { work: 'The export page.', request: 'Allow the tests to run.', purpose: 'Check the fix.' }
 
 describe('the text of a message', () => {
-  const cases: [string | null, any, string][] = [
-    ['The plan is written.', { kind: 'done', stillRunning: false }, 'demo: The plan is written. Status: done'],
-    [null, { kind: 'done', stillRunning: false }, 'demo. Status: done'],
-    [null, { kind: 'done', stillRunning: true }, 'demo. Status: done, a subagent is still running'],
-    [null, { kind: 'permission' }, 'demo. Status: waiting for a permission'],
-    [null, { kind: 'question' }, 'demo. Status: waiting for an answer'],
-    [null, { kind: 'error' }, 'demo. Status: stopped on an error'],
+  const cases: [any, any, string[]][] = [
+    [DETAILS, { kind: 'permission' }, [
+      'demo', 'Working on: The export page.', 'Request: Allow the tests to run.', 'Purpose: Check the fix.',
+      'Status: waiting for a permission',
+    ]],
+    [{ work: 'The export page.' }, { kind: 'done' }, ['demo', 'Working on: The export page.', 'Status: done']],
+    [{}, { kind: 'done', stillRunning: true }, ['demo', 'Status: done, a subagent is still running']],
+    [{}, { kind: 'question' }, ['demo', 'Status: waiting for an answer']],
+    [{}, { kind: 'error' }, ['demo', 'Status: stopped on an error']],
   ]
-  for (const [words, event, text] of cases) {
-    test(text, () => expect(buildText({ folder: 'demo', sentence: words, event })).toBe(text))
+  for (const [known, event, lines] of cases) {
+    test(lines.join(' / '), () => expect(buildText({ folder: 'demo', details: known, event })).toBe(lines.join('\n')))
   }
 })
 
@@ -49,36 +52,26 @@ describe('the filter', () => {
     '32 letters and digits in one run': 'id ' + 'a1'.repeat(16),
   }
   for (const [name, text] of Object.entries(bad)) {
-    test(`refuses ${name}`, () => expect(isSafe(text, done())).toBe(false))
+    test(`refuses ${name}`, () => expect(isSafe(text)).toBe(false))
   }
 
   test('lets a plain sentence through', () => {
-    expect(isSafe('The plan is written and the tokens are counted.', done())).toBe(true)
-    expect(isSafe('x '.repeat(100), done())).toBe(true)
+    expect(isSafe('The plan is written and the tokens are counted.')).toBe(true)
+    expect(isSafe('x '.repeat(100))).toBe(true)
   })
 
   test('lets a Vietnamese sentence through', () => {
-    expect(isSafe('Đã viết xong kế hoạch.', done())).toBe(true)
+    expect(isSafe('Đã viết xong kế hoạch.')).toBe(true)
   })
 
   test('refuses a Vietnamese word for a password with a value', () => {
-    expect(isSafe('Mật khẩu: abc', done())).toBe(false)
-    expect(isSafe('Mật khẩu là abc', done())).toBe(false)
-  })
-
-  test('refuses a sentence copied from the prompt or the answer', () => {
-    const copied = 'The customer wants a refund today.'
-    expect(isSafe(copied, done({ prompt: `Read this. ${copied} Then answer.` }))).toBe(false)
-    expect(isSafe(copied, done({ answer: 'the customer wants\na refund today' }))).toBe(false)
-  })
-
-  test('lets a short sentence through that the answer holds too', () => {
-    expect(isSafe('Tests pass.', done({ answer: 'Tests pass.' }))).toBe(true)
+    expect(isSafe('Mật khẩu: abc')).toBe(false)
+    expect(isSafe('Mật khẩu là abc')).toBe(false)
   })
 })
 
-describe('the sentence', () => {
-  // `sentence` is called by itself here, so its engine is a plain object that keeps what it was asked.
+describe('the details', () => {
+  // `details` is called by itself here, so its engine is a plain object that keeps what it was asked.
   const engine = (reply: any, redact = async (text: string) => text) => {
     const requests: any[] = []
     const logged: string[] = []
@@ -96,45 +89,73 @@ describe('the sentence', () => {
     return { $, requests, logged }
   }
   const says = (text: string) => ({ isAnswered: true, text })
+  const answers = (known: any) => says(JSON.stringify(known))
 
-  test('is what the model answers', async () => {
-    const { $, requests } = engine(says(' The plan is written.\n'))
-    expect(await sentence($, done(), OPTIONS)).toBe('The plan is written.')
-    expect(requests[0]).toMatchObject({ model: 'haiku', maxTokens: 200, timeoutMs: 15000 })
+  test('are what the model answers', async () => {
+    const { $, requests } = engine(answers(DETAILS))
+    expect(await details($, done(), OPTIONS)).toEqual(DETAILS)
+    expect(requests[0]).toMatchObject({ model: 'haiku', timeoutMs: 15000 })
     expect(requests[0].system).toContain('English')
     expect(requests[0].prompt).toContain('write the plan')
-    expect(requests[0].prompt).toContain('I wrote it in four parts.')
   })
 
-  test('the prompt and the answer are cut to 4000 characters each', async () => {
-    const { $, requests } = engine(says('Fine.'))
-    await sentence($, done({ prompt: 'p'.repeat(5000), answer: 'q'.repeat(5000) }), OPTIONS)
-    expect(requests[0].prompt).toContain('p'.repeat(4000))
-    expect(requests[0].prompt).not.toContain('p'.repeat(4001))
-    expect(requests[0].prompt).not.toContain('q'.repeat(4001))
+  test('are read from an answer in a code block', async () => {
+    const { $ } = engine(says('```json\n' + JSON.stringify(DETAILS) + '\n```'))
+    expect(await details($, done(), OPTIONS)).toEqual(DETAILS)
   })
 
-  test('a permission: the tool and its description, never the command', async () => {
-    const { $, requests } = engine(says('Claude wants to run the tests.'))
-    const tool = { tool: 'Bash', description: 'Run the tests', command: 'pytest --secret-flag' }
-    await sentence($, permission(tool), OPTIONS)
+  test('the prompts before and the work under way are given too', async () => {
+    const { $, requests } = engine(answers(DETAILS))
+    await details($, done({ prompt: 'go on', earlier: ['fix the export'], activity: ['Run the tests'] }), OPTIONS)
+    expect(requests[0].prompt).toContain('fix the export')
+    expect(requests[0].prompt).toContain('Run the tests')
+  })
+
+  test('long texts are cut: the prompt to 4000 characters, the others to 1000', async () => {
+    const { $, requests } = engine(answers(DETAILS))
+    const long = (letter: string) => letter.repeat(5000)
+    await details($, done({ prompt: long('p'), earlier: [long('q')], activity: [long('r')] }), OPTIONS)
+    const longestRun = (letter: string) =>
+      Math.max(...requests[0].prompt.match(new RegExp(`${letter}+`, 'g')).map((run: string) => run.length))
+    expect(['p', 'q', 'r'].map(longestRun)).toEqual([4000, 1000, 1000])
+  })
+
+  test('a permission: the work, the tool, its description and file, never the command', async () => {
+    const { $, requests } = engine(answers(DETAILS))
+    const tool = { tool: 'Bash', description: 'Run the tests', file: 'plan.md', command: 'pytest --secret-flag' }
+    await details($, permission(tool), OPTIONS)
     const sent = JSON.stringify(requests[0])
-    expect(sent).toContain('Run the tests')
+    for (const text of ['write the plan', 'Bash', 'Run the tests', 'plan.md']) expect(sent).toContain(text)
     expect(sent).not.toContain('secret-flag')
-    expect(sent).not.toContain('write the plan')
   })
 
   test('a question: its text', async () => {
-    const { $, requests } = engine(says('Claude asks for the colour.'))
-    await sentence($, question({ tool: 'AskUserQuestion', question: 'Which colour?' }), OPTIONS)
+    const { $, requests } = engine(answers(DETAILS))
+    await details($, question({ tool: 'AskUserQuestion', question: 'Which colour?' }), OPTIONS)
     expect(requests[0].prompt).toContain('Which colour?')
   })
 
-  test('nothing is known of what waits: no model call', async () => {
-    const { $, requests } = engine(says('Something.'))
-    expect(await sentence($, permission(null), OPTIONS)).toBe(null)
-    expect(await sentence($, question(null), OPTIONS)).toBe(null)
+  test('which tool asks is not known: the work is still told, a request is not made up', async () => {
+    const { $ } = engine(answers(DETAILS))
+    expect(await details($, permission(null), OPTIONS)).toEqual({ work: DETAILS.work, purpose: DETAILS.purpose })
+  })
+
+  test('nothing is known at all: no model call', async () => {
+    const { $, requests } = engine(answers(DETAILS))
+    expect(await details($, { ...permission(null), prompt: '' }, OPTIONS)).toEqual({})
     expect(requests).toEqual([])
+  })
+
+  test('one unsafe part is left out, the others stay, and the log does not hold it', async () => {
+    const { $, logged } = engine(answers({ ...DETAILS, request: 'See https://example.com/private-page' }))
+    expect(await details($, done(), OPTIONS)).toEqual({ work: DETAILS.work, purpose: DETAILS.purpose })
+    expect(logged.length).toBe(1)
+    expect(logged[0]).not.toContain('private-page')
+  })
+
+  test('a part that is empty or not a text is left out', async () => {
+    const { $ } = engine(answers({ work: ' The export page. ', request: '', purpose: 7, other: 'x' }))
+    expect(await details($, done(), OPTIONS)).toEqual({ work: 'The export page.' })
   })
 
   const redactions: Record<string, any> = {
@@ -142,9 +163,9 @@ describe('the sentence', () => {
     'the engine cannot check it': async () => { throw new Error('refused') },
   }
   for (const [name, redact] of Object.entries(redactions)) {
-    test(`${name}: null`, async () => {
-      const { $, logged } = engine(says('Used private-value.'), redact)
-      expect(await sentence($, done(), OPTIONS)).toBe(null)
+    test(`${name}: left out`, async () => {
+      const { $, logged } = engine(answers({ work: 'Used private-value.' }), redact)
+      expect(await details($, done(), OPTIONS)).toEqual({})
       expect(logged.length).toBe(1)
       expect(logged[0]).not.toContain('private-value')
     })
@@ -154,12 +175,14 @@ describe('the sentence', () => {
     'a refused call': new Error('refused'),
     'no answer': { isAnswered: false, reason: 'timeout' },
     'an empty answer': says('  '),
-    'an unsafe answer': says('See https://example.com/private-page'),
+    'an answer that is not JSON': says('The private-page is ready.'),
+    'an answer that was cut off': says('{"work": "The private-page'),
+    'an answer that is null': says('null'),
   }
   for (const [name, reply] of Object.entries(failures)) {
-    test(`${name}: null, and the log does not hold the text`, async () => {
+    test(`${name}: nothing, and the log does not hold the text`, async () => {
       const { $, logged } = engine(reply)
-      expect(await sentence($, done(), OPTIONS)).toBe(null)
+      expect(await details($, done(), OPTIONS)).toEqual({})
       expect(logged.length).toBe(1)
       expect(logged[0]).not.toContain('private-page')
     })

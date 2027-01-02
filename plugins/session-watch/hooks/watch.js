@@ -1,4 +1,5 @@
-// Decides when the person should hear of the session: a prompt is finished, or something has waited for them.
+// Decides when the person should hear of the session: a prompt that took long is finished, work stopped on an
+// error, or something has waited for them.
 // It knows nothing of the engine: the events come in as calls, the time as `after`, the result goes to
 // `onDue(event, isOpen)`; for a wait, `isOpen()` tells whether it is still open.
 
@@ -16,20 +17,39 @@ const ENDS = { answer: 'done', refusal: 'done', error: 'error' }
 // This call stays under way while the tools of its subagent run and ask.
 const RUNS_A_SUBAGENT = 'Agent'
 
-export function createWatch({ waitMs, backgroundLimitMs, after, onDue }) {
+const EARLIER_PROMPTS = 2
+const LAST_CALLS = 5
+
+const describe = ({ tool, description, file }) => description || (file ? `${tool} ${file}` : tool)
+
+export function createWatch({ waitMs, backgroundLimitMs, minWorkMs, after, onDue }) {
   let prompt = ''
+  let earlier = [] // the prompts before it, which tell what a "go on" is about
+  let activity = [] // the last tool calls of this prompt
+  let isTurnRunning = false
+  let workTimer = null // set as long as the work of a prompt is measured
+  let isLong = false
   let state = { status: 'idle' }
   let ended = null // the end of the last turn, until it is reported or a new turn starts
   let timer = null
   const calls = new Set()
 
   const report = (kind, more, isOpen = () => true) =>
-    onDue({ kind, prompt, answer: '', tool: null, stillRunning: false, ...more }, isOpen)
+    onDue({ kind, prompt, earlier, activity, tool: null, stillRunning: false, ...more }, isOpen)
 
   const reportEnd = stillRunning => {
-    const { kind, answer } = ended
+    const { kind } = ended
     ended = null
-    report(kind, { answer, stillRunning })
+    if (kind === 'error' || isLong) report(kind, { stillRunning })
+  }
+
+  const startWork = () => {
+    workTimer?.cancel()
+    activity = []
+    isLong = minWorkMs === 0
+    workTimer = after(minWorkMs, () => {
+      isLong = true
+    })
   }
 
   // With two calls under way the one that asks is not known, so none is named.
@@ -66,20 +86,27 @@ export function createWatch({ waitMs, backgroundLimitMs, after, onDue }) {
 
   return {
     promptSubmitted(text) {
+      if (prompt) earlier = [...earlier, prompt].slice(-EARLIER_PROMPTS)
       prompt = text
+      // Typed while Claude or a subagent works, it belongs to the work under way.
+      if (!isTurnRunning && !ended) startWork()
     },
     turnStarted() {
+      if (!workTimer) startWork()
+      isTurnRunning = true
       ended = null
       stopTimer()
     },
     // Returns what to call when the tool has ended.
     toolCalled(call) {
       calls.add(call)
+      activity = [...activity, describe(call)].slice(-LAST_CALLS)
       return () => calls.delete(call)
     },
-    turnEnded({ reason, answer }) {
+    turnEnded({ reason }) {
+      isTurnRunning = false
       const kind = ENDS[reason]
-      ended = kind ? { kind, answer } : null
+      ended = kind ? { kind } : null
       settle()
     },
     stateChanged({ status, waitingFor }) {
@@ -91,8 +118,14 @@ export function createWatch({ waitMs, backgroundLimitMs, after, onDue }) {
     // Forgets the conversation. After /clear the session goes on, and so does the watch.
     dispose() {
       stopTimer()
+      workTimer?.cancel()
+      workTimer = null
+      isLong = false
+      isTurnRunning = false
       calls.clear()
       prompt = ''
+      earlier = []
+      activity = []
       ended = null
       state = { status: 'idle' }
     },
