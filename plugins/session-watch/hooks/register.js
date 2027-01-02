@@ -16,6 +16,9 @@ const readOptions = (options = {}) => ({
 
 const lastPart = path => path.split(/[\\/]/).filter(Boolean).pop() ?? path
 
+// In these tools `description` is a label of the call. Elsewhere it can be the content, such as the text of a ticket.
+const HAS_LABEL = new Set(['Bash', 'PowerShell', 'Agent', 'Monitor'])
+
 const pass = ($, e, next) => next(e)
 
 // The end of background work wakes Claude with a prompt of its own; it belongs to the prompt before.
@@ -82,9 +85,9 @@ export function register(on, options) {
   on('tool.call', async ($, e, next) => {
     const ended = watch?.toolCalled({
       tool: e.tool,
-      description: e.description,
+      description: HAS_LABEL.has(e.tool) ? e.description : undefined,
       file: typeof e.file_path === 'string' ? lastPart(e.file_path) : undefined,
-      question: e.questions?.[0]?.question,
+      question: e.tool === 'AskUserQuestion' ? e.questions?.[0]?.question : undefined,
     })
     try {
       return await next(e)

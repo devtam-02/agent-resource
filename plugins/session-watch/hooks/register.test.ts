@@ -109,6 +109,23 @@ test('the model sees the prompt and what Claude does, with the name of a file on
   expect(requests[0].prompt).not.toContain('someone')
 })
 
+test('a description is given only for a tool where it is a label', async ($: any, on: any) => {
+  const { clock, requests, sent } = beneath(on)
+  on('tool.call', async () => ({ deny: 'not in a test' }))
+  const call = (input: any) => $.tool.call({ tool_use_id: 'u1', ...input }).catch(() => {})
+  await start($)
+  await $.prompt.submit({ text: 'fix the export' })
+  await call({ tool: 'Bash', command: 'pytest', description: 'Run the tests' })
+  await call({ tool: 'mcp__tickets__create', description: 'the body of a private ticket' })
+  await call({ tool: 'mcp__tickets__update', description: { type: 'doc' }, questions: [{ question: { a: 1 } }] })
+  await turn($, clock)
+  await clock.settle()
+  expect(requests[0].prompt).toContain('Run the tests')
+  expect(requests[0].prompt).toContain('mcp__tickets__create')
+  expect(requests[0].prompt).not.toContain('private ticket')
+  expect(sent().length).toBe(1)
+})
+
 test('a headless session: no process and no model call', async ($: any, on: any) => {
   const { clock, runs, requests } = beneath(on)
   await start($, false)

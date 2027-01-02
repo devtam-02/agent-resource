@@ -25,8 +25,10 @@ const describe = ({ tool, description, file }) => description || (file ? `${tool
 export function createWatch({ waitMs, backgroundLimitMs, minWorkMs, after, onDue }) {
   let prompt = ''
   let earlier = [] // the prompts before it, which tell what a "go on" is about
+  let first = '' // the prompt that started the work under way; later ones may be short remarks on it
   let activity = [] // the last tool calls of this prompt
   let isTurnRunning = false
+  let isWorking = false // from the first turn until nothing runs any more, subagents included
   let workTimer = null // set as long as the work of a prompt is measured
   let isLong = false
   let state = { status: 'idle' }
@@ -34,8 +36,11 @@ export function createWatch({ waitMs, backgroundLimitMs, minWorkMs, after, onDue
   let timer = null
   const calls = new Set()
 
+  const promptsBefore = () =>
+    !first || first === prompt || earlier.includes(first) ? earlier : [first, ...earlier]
+
   const report = (kind, more, isOpen = () => true) =>
-    onDue({ kind, prompt, earlier, activity, tool: null, stillRunning: false, ...more }, isOpen)
+    onDue({ kind, prompt, earlier: promptsBefore(), activity, tool: null, stillRunning: false, ...more }, isOpen)
 
   const reportEnd = stillRunning => {
     const { kind } = ended
@@ -72,6 +77,7 @@ export function createWatch({ waitMs, backgroundLimitMs, minWorkMs, after, onDue
 
   const settle = () => {
     stopTimer()
+    if (state.status === 'idle' && !isTurnRunning) isWorking = false
     if (state.status === 'waiting') {
       const kind = WAITS[state.waitingFor]
       const opened = state
@@ -89,11 +95,14 @@ export function createWatch({ waitMs, backgroundLimitMs, minWorkMs, after, onDue
       if (prompt) earlier = [...earlier, prompt].slice(-EARLIER_PROMPTS)
       prompt = text
       // Typed while Claude or a subagent works, it belongs to the work under way.
-      if (!isTurnRunning && !ended) startWork()
+      if (isWorking) return
+      first = text
+      startWork()
     },
     turnStarted() {
       if (!workTimer) startWork()
       isTurnRunning = true
+      isWorking = true
       ended = null
       stopTimer()
     },
@@ -122,8 +131,10 @@ export function createWatch({ waitMs, backgroundLimitMs, minWorkMs, after, onDue
       workTimer = null
       isLong = false
       isTurnRunning = false
+      isWorking = false
       calls.clear()
       prompt = ''
+      first = ''
       earlier = []
       activity = []
       ended = null

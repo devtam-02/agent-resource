@@ -46,6 +46,11 @@ describe('the filter', () => {
     'a password with a value': 'The Password = abc',
     'an API key with a value': 'api_key=abc',
     'a secret with a value': 'secret : abc',
+    'a password without a sign': 'Log in with password hunter2.',
+    'a password of digits': 'Log in with the password 123456.',
+    'a short word for a password': 'Use pwd: abc',
+    'a passphrase': 'The passphrase is abc.',
+    'a Vietnamese password without marks': 'mat khau: abc',
     'code': 'run `rm x`',
     'more than 200 characters': 'a b '.repeat(50) + 'a',
     'a line break': 'one\ntwo',
@@ -58,6 +63,8 @@ describe('the filter', () => {
   test('lets a plain sentence through', () => {
     expect(isSafe('The plan is written and the tokens are counted.')).toBe(true)
     expect(isSafe('x '.repeat(100))).toBe(true)
+    expect(isSafe('Show the token count per prompt and add a password reset page.')).toBe(true)
+    expect(isSafe('Keep a token for 5 minutes.')).toBe(true)
   })
 
   test('lets a Vietnamese sentence through', () => {

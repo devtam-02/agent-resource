@@ -172,6 +172,27 @@ describe('how long a prompt took', () => {
     expect(due).toEqual([])
   })
 
+  test('a prompt typed after "still running" does not start the time again', () => {
+    const { watch, due, advance, turn, begin } = setUp()
+    begin()
+    turn('answer', 60_000)
+    advance(LIMIT)
+    watch.promptSubmitted('status?')
+    turn('answer', 1000)
+    watch.stateChanged(IDLE)
+    expect(due.map(d => [d.prompt, d.stillRunning])).toEqual([['write the plan', true], ['status?', false]])
+  })
+
+  test('interrupted while a subagent runs on: the next prompt does not start the time again', () => {
+    const { watch, due, advance, turn, begin } = setUp()
+    begin()
+    turn('aborted', LONG - 1000)
+    watch.promptSubmitted('go on')
+    turn('answer', 1000)
+    watch.stateChanged(IDLE)
+    expect(due.map(d => d.prompt)).toEqual(['go on'])
+  })
+
   test('a limit of 0: every finished prompt is reported', () => {
     const { watch, due, turn, begin } = setUp(0)
     begin()
@@ -188,6 +209,16 @@ describe('what is being worked on', () => {
     turn()
     watch.stateChanged(IDLE)
     expect(due[0]).toMatchObject({ prompt: 'go on', earlier: ['two', 'three'] })
+  })
+
+  test('the prompt that started the work is given, however many were typed since', () => {
+    const { watch, due, turn, begin } = setUp()
+    begin()
+    watch.turnStarted()
+    for (const text of ['yes', 'port 3000', 'fix the typo']) watch.promptSubmitted(text)
+    turn()
+    watch.stateChanged(IDLE)
+    expect(due[0]).toMatchObject({ prompt: 'fix the typo', earlier: ['write the plan', 'yes', 'port 3000'] })
   })
 
   test('the last five tool calls of this prompt', () => {

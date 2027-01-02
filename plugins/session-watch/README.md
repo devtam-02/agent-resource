@@ -62,9 +62,10 @@ A message holds the folder name, up to three texts of at most 200 characters eac
 purpose), and the status. **Everyone in the
 Telegram group can read it.**
 
-A small model writes the texts. It sees the first 4000 characters of your prompt, the two prompts before it, and
-the last five tool calls: their description, or the name of the tool and of the file. For a permission it also
-sees the tool that asks with its description and file name, not the command. For a question it sees the first
+A small model writes the texts. It sees the first 4000 characters of your prompt, the two prompts before it, the
+prompt that started the work under way, and the last five tool calls: the description of a command or a subagent,
+otherwise the name of the tool and of the file. For a permission it also sees the tool that asks in the same way,
+not the command. For a question it sees the first
 question. It does not see Claude's answer. The call goes to the same provider as your session.
 
 The model is told to leave out credentials, customer data, names, addresses, hosts, code and commands. The mod
@@ -72,7 +73,8 @@ then checks each text, and leaves it out when it holds:
 
 - a line break, a backtick, or more than 200 characters;
 - a URL, an IPv4 address or an e-mail address;
-- a word such as `password`, `token`, `secret` or `api key` followed by `=` or `:`;
+- a word such as `password`, `token`, `secret` or `api key` followed by `=`, `:`, `is` or `was`, or by a word of
+  5 or more characters with a digit in it;
 - a known form of token, or 32 or more letters and digits in one run;
 - something the engine of Claude Code takes for a credential.
 
@@ -82,7 +84,8 @@ status.
 Known limits:
 
 - The check knows forms, not meanings. A name of a person or a customer that the model writes in spite of its
-  instructions is not recognized. Keep the messages off when that is not acceptable for your group.
+  instructions is not recognized, and neither is a host name, a phone number or a password that is a plain word.
+  Keep the messages off when that is not acceptable for your group.
 - When several tools run at the same time, the mod cannot tell which one asks. The message then has no
   `Request`.
 
